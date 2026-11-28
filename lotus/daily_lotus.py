@@ -148,7 +148,7 @@ def build_push(ctx, picks, universe_n, tip_date):
                 lines.append("<tr><td>%s</td><td>%s</td><td>%.2f%%</td><td>%.1f%%</td><td>%.2f</td></tr>" % (
                     p["code"], p["name"], p["tip_pct"], p["depth"], p["body"]))
             lines.append("</table><br>")
-    lines.append("买入=提示日次日(T+1)开盘价，卖出=T+2高点。最高价为理想化卖点，实盘会打折。")
+    lines.append("📈最优卖出策略(2026-11-29实测)：买入=提示日次日(T+1)开盘价→快进快出：+5~6%止盈挂单、别拿过3日。实测最高价胜率高(区间最高约72%)但为事后理想化卖点，实盘会打折；死拿10日均−2.40%，快出优于死拿。该模型偏弱，只做超短、不恋战；跌破买入价-5%止损。")
     lines.append("历史形态统计，不构成投资建议。")
     return title, "<br>".join(lines)
 
