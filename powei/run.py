@@ -54,6 +54,18 @@ for _p in (REPO, os.path.join(REPO, "common")):
     if _p not in sys.path:
         sys.path.insert(0, _p)
 
+def _resonance_mark(code):
+    """行业共振标签：读 industry_trend/state/strong_codes.json，失败静默返回空。"""
+    try:
+        _p = os.path.join(REPO, "industry_trend", "state", "strong_codes.json")
+        _d = json.load(open(_p, encoding="utf-8"))
+        _c = "".join(ch for ch in str(code) if ch.isdigit())[-6:]
+        _m = _d.get("code2theme", {}).get(_c)
+        return " 🔥行业共振(%s)" % _m["theme"] if _m and _m.get("theme") else ""
+    except Exception:
+        return ""
+
+
 MODEL_NAME = "powei"
 MODEL_LABEL = "破位后上涨模型（假破位收复）"
 
@@ -79,7 +91,8 @@ CONST = {
     "RECLAIM_BODY_MIN": 0.03,  # 收复日实体最小涨幅（长阳底线；排除小短线/十字/阴线收复）
     "RECLAIM_UPPER_MAX": 0.40, # 收复日上影/振幅 上限（排除长上影冲高回落假收复）
     "RECLAIM_FAIL_DROP": 0.05, # 【已废弃·兜底保留】旧规则：收盘较收复日收盘跌超5%剔除
-    "RECLAIM_FAIL_FIB": 0.618, # 收复后失效门槛（现行·2026-11-26定稿）：收复日实体0.618 = 收复收盘-0.618×(收复收盘-收复开盘)，跌破即剔除
+    "RECLAIM_FAIL_FIB": 0.618, # 收复后失效门槛（2026-11-27定稿）：收复日实体0.618 = 收复收盘-0.618×(收复收盘-收复开盘)
+    "FIB_FAIL_WINDOW": 5,      # 0.618失效线观察窗（2026-11-27改）：只看收复后5日是否跌破，消除"盯到末根"的前视/幸存者偏差
     "START_BODY_MIN": 0.05,    # 启动阳线最小实体：破位后实体≥5%的阳线中最强者定为收复日（修超越11-11漏判）
     # ── 暴跌V反硬过滤（2026-11-25 全市场回溯落地）──
     # 收复前若是「连续暴跌+末日大阴+创新低」的深V反抽（如捷安高科11-23型下跌中继），
@@ -155,9 +168,8 @@ def _support(win):
             bestcnt = cnt; best = cand
     if best is None or bestcnt < TOUCH_MIN:
         return None, False
-    above = sum(1 for x in win if x["high"] >= best * 1.10)
-    if above < len(win) * 0.05:   # 放宽：真横盘须有少量时间明显高于地板（区分纯单触底）
-        return None, False
+    # above约束已移除（2026-11-27 用户定稿）：原"高于地板10%的天数≥5%"会误杀凯众式
+    # 标准窄幅平台。全市场验证准确率/收益率基本不变，新增信号交给评分系统按质量排序。
     return best, True
 
 def detect(bars, const=None):
@@ -168,6 +180,7 @@ def detect(bars, const=None):
     MAX_GAP = c["MAX_GAP"]; RECLAIM_BODY_MIN = c["RECLAIM_BODY_MIN"]; RECLAIM_UPPER_MAX = c["RECLAIM_UPPER_MAX"]
     RECLAIM_FAIL_DROP = c.get("RECLAIM_FAIL_DROP", 0.05)
     RECLAIM_FAIL_FIB = c.get("RECLAIM_FAIL_FIB", 0.618)
+    FIB_FAIL_WINDOW = c.get("FIB_FAIL_WINDOW", 5)
     # 暴跌V反硬过滤参数
     VREV_PRE3_MAX = c.get("VREV_PRE3_MAX", -0.09)
     VREV_BODY_MAX = c.get("VREV_BODY_MAX", -0.06)
@@ -281,9 +294,11 @@ def detect(bars, const=None):
         # 验证：星源11-24防线40.18(11-25收37.75跌破✓剔)、大西洋防线4.62(收4.35跌破✓剔)；
         #       超越收复日修正为11-11后防线17.45，后续9日全守住、不误杀。
         fib_floor = rb_close - RECLAIM_FAIL_FIB * (rb_close - rb_open)
-        fail = any(bars[j]["close"] < fib_floor for j in range(sig + 1, N))
+        # 5日确认窗（2026-11-27 用户定稿）：只看收复后 FIB_FAIL_WINDOW 日内是否收盘跌破防线，
+        # 替代旧"盯到末根"的前视/幸存者偏差口径。
+        fail = any(bars[j]["close"] < fib_floor for j in range(sig + 1, min(sig + 1 + FIB_FAIL_WINDOW, N)))
         if fail:
-            t = sig + 1; continue
+            t = max(sig + 1, break_idx + 1); continue
         # ── 暴跌V反硬过滤（收复前无缩量/无企稳的连续暴跌深V反抽）──
         # 用收复日之前已知的数据判定，三条件同时成立即剔除：
         #   ① 收复前3日累计跌幅 ≤ -9%   : close[sig-1]/close[sig-3]-1
@@ -298,7 +313,7 @@ def detect(bars, const=None):
             prior5 = [bars[j]["close"] for j in range(sig - 1 - VREV_NEWLOW_WIN, sig - 1)]
             newlow = last["close"] <= min(prior5) if prior5 else False
             if pre3 <= VREV_PRE3_MAX and body <= VREV_BODY_MAX and newlow:
-                t = sig + 1; continue
+                t = max(sig + 1, break_idx + 1); continue
         avgvol = sum(x["volume"] for x in win[-20:]) / 20
         def ret(n):
             j = min(sig + n, N - 1)
@@ -338,7 +353,7 @@ def detect(bars, const=None):
             "op": op, "hold3_ret": op.get("hold3_ret"),
             "second_confirm": second_confirm,
         })
-        t = sig + 1   # 步进越过收复日：避免同一结构里相邻破位日重复映射同一收复（消重），又不漏后续独立破位
+        t = max(sig + 1, break_idx + 1)   # 步进越过收复日：避免同一结构里相邻破位日重复映射同一收复（消重），又不漏后续独立破位
     return events
 
 
@@ -382,9 +397,9 @@ OPER_RULE = """**操作策略（本模型「管三天」，每次推荐必附）
   · 若 **缩量小涨** → 当天可买；
   · 若 **上影线 / 绿阴线**（诱空）→ 等第三天（T+2）**开盘低位**买入。
 - **买入后第三天必须卖出**（固定持有 ≤3 日，不恋战）。
-- **买点量能（分层参考·非硬过滤）**：回测显示「买点放量 + 破位→收复间隔≤3」组合未来 3 日胜率最高（71.5%），列为**量能精选层（优先关注）**；缩量承接型仍保留但排序靠后。两者均不剔除。
+- **买点量能（分层参考·非硬过滤）**：2026-11-29实测确认——**优先缩量收复（量比<1.0）信号**：官方全量回测显示缩量收复组持有10日 +0.44%（唯一正期望子条件），放量收复组 −1.71%（越放量越差）；缩量收复列为**第一优先级（优先关注）**，放量型保留但排序靠后。两者均不剔除。铁律：破位绝不无脑死拿（全量10日−1.08%），只挑缩量信号才有中线价值。
 - **二次确认（二次提示点）**：收复后 1~5 日内再现「放量上涨（收涨≥3%）」即确认非单纯反弹；**仅当确认日距今 ≤1 交易日**才列为**第一优先级**推送，确认日距今 >1 交易日（涨势已兑现/回落）则**自动降级为观察样本**，避免旧信号霸榜。**二次确认是「优先级提示」而非「买点」**：回测确认日追高买入为负期望（3日胜率44.5%／均收−0.57%），正期望买点仍在收复日 T+1/T+2；未达确认条件的作为**观察样本**继续跟踪。
-- **收复后失效剔除（0.618 黄金分割）**：以「破位低点→收复日最高」为一波拉升，取 0.618 黄金回撤位作防线（floor = 收复日最高 − 0.618×(收复日最高−破位低点)）；收复日后任一交易日**收盘跌破该防线**即视为有效跌破黄金支撑、收复失败，直接剔除，不再推送、不再"管三天"（如北方长龙/内蒙一机/华联股份）。仅盘中插针不算，以收盘为准。
+- **收复后失效剔除（实体 0.618 · 5日确认窗）**：以「收复日启动长阳实体」为锚，防线 = 收复收盘 − 0.618×(收复收盘−收复开盘)；**只看收复后 5 个交易日内**是否收盘跌破该防线，跌破即收复失败、剔除（如星源卓镁/大西洋次日跌破）。5日内守住即确认成功（如凯众10-19/20守住后大涨46%、超越11-11全程守住）。仅盘中插针不算，以收盘为准。旧"盯到末根"口径有前视/幸存者偏差，2026-11-27 已废弃。
 - **暴跌V反硬过滤（2026-11-25）**：收复前若「连续暴跌+末日大阴+创新低」——前3日累计跌幅≤-9%、末日实体≤-6%、末日收盘创近5日新低，三条件同时成立——判为无缩量/无企稳的下跌中继深V反抽，直接剔除（非洗盘）。全市场回溯剔39只、四黄金样本误伤0。
 - 风控：跌破支撑下 3~5% 止损；到达 +8~12% 或放量滞涨可提前止盈。"""
 
@@ -645,7 +660,7 @@ def _push_report(cands, today):
         for i, e in enumerate(confirmed, 1):
             sc = e["second_confirm"]
             lines.append("| %d | %s | %s | %.2f | %s | %s | %s(间隔%d日·涨%.1f%%) | %d | %s | %d |" % (
-                i, e["code"], e.get("name", ""), e["support"], e["break_day"], e["sig_day"],
+                i, e["code"], e.get("name", "") + _resonance_mark(e["code"]), e["support"], e["break_day"], e["sig_day"],
                 sc["day"], sc["gap"], sc["chg"] * 100, e["age"], e.get("vol_ratio"), score(e)))
     # ── 观察样本 ──
     if watch:
@@ -654,7 +669,7 @@ def _push_report(cands, today):
                   "|---|---|---|---|---|---|---|---|---|"]
         for i, e in enumerate(watch, 1):
             lines.append("| %d | %s | %s | %.2f | %s | %s | %d | %s | %d |" % (
-                i, e["code"], e.get("name", ""), e["support"], e["break_day"],
+                i, e["code"], e.get("name", "") + _resonance_mark(e["code"]), e["support"], e["break_day"],
                 e["sig_day"], e["age"], e.get("vol_ratio"), score(e)))
     # 量能精选层（买点放量 + 破位→收复间隔≤3，回测3日胜率71.5%）：优先关注视图
     elite = [e for e in cands
@@ -664,7 +679,7 @@ def _push_report(cands, today):
         lines += ["", "### 量能精选层（买点放量 + 破位→收复间隔≤3，回测3日胜率 71.5%，优先关注）"]
         for e in elite:
             lines.append("- %s %s：支撑 %.2f ｜ 破位 %s → 收复 %s ｜ 量比 %s ｜ 买点量比 %.2f ｜ 评分 %d" % (
-                e["code"], e.get("name", ""), e["support"], e["break_day"], e["sig_day"],
+                e["code"], e.get("name", "") + _resonance_mark(e["code"]), e["support"], e["break_day"], e["sig_day"],
                 e.get("vol_ratio"), (e["op"].get("vol_ratio_buy") or 0), score(e)))
     # 固定操作策略（每次必附）+ 模型原始样本标注（便于回忆）
     lines += ["", OPER_RULE, "", ORIGINAL_SAMPLES]
