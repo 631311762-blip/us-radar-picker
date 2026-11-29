@@ -132,6 +132,8 @@ def scan_oya(STK, lo, hi):
 
 
 P_BASE = dict(cv=0.09, amp=0.30, brk=9.0, vr=1.5, vcv=0.50)
+P_LEAN = dict(body_min=0.5, depth_lo=20, depth_hi=150, tip_lo=-2, tip_hi=3)
+P_WANE = dict(amp15=28.0, cv15=5.0, shrink=1.0)
 def scan_lotus(STK, lo, hi):
     out = []
     for code, s in STK.items():
@@ -161,7 +163,16 @@ def scan_lotus(STK, lo, hi):
                 mv = v[b + 1:t + 1]
                 if len(mv) < 3 or (mv.std() / mv.mean() if mv.mean() > 0 else 9) > P_BASE["vcv"]:
                     continue
-                out.append((code, d))
+                depth = (mid - l[t]) / body * 100
+                tpct = (c[t] / c[t - 1] - 1) * 100 if t > 0 else 0
+                w15h, w15l, w15c, w15v = h[b - 15:b], l[b - 15:b], c[b - 15:b], v[b - 15:b]
+                amp15 = (w15h.max() - w15l.min()) / w15l.min() * 100 if len(w15h) == 15 else 999
+                cv15 = w15c.std() / w15c.mean() * 100 if len(w15c) == 15 and w15c.mean() > 0 else 999
+                shrink = (w15v[-5:].mean() / w15v[:5].mean()) if len(w15v) == 15 and w15v[:5].mean() > 0 else 9
+                lean = (P_LEAN["tip_lo"] <= tpct <= P_LEAN["tip_hi"] and body >= P_LEAN["body_min"]
+                        and P_LEAN["depth_lo"] <= depth <= P_LEAN["depth_hi"]
+                        and amp15 <= P_WANE["amp15"] and cv15 <= P_WANE["cv15"] and shrink < P_WANE["shrink"])
+                out.append((code, d, "精选池" if lean else "主策略"))
                 break
     return out
 
@@ -202,8 +213,12 @@ ADAPTERS = {"yida": scan_yida, "oya": scan_oya, "lotus": scan_lotus, "powei": sc
 
 # ---------------- 统计 ----------------
 def report(name, signals, STK, trade_days):
-    df = pd.DataFrame(signals, columns=["code", "date"]).drop_duplicates()
+    ncol = len(signals[0]) if signals else 2
+    df = pd.DataFrame(signals, columns=["code", "date", "level"][:ncol]).drop_duplicates()
     df = df[(df.date >= trade_days[0]) & (df.date <= trade_days[-1])]
+    if "level" in df.columns:
+        print("莲花：主策略 %d → 精选池 %d（默认统计精选池，与微信推送一致）" % (len(df), int((df.level == "精选池").sum())))
+        df = df[df.level == "精选池"].copy()
     nday = len(trade_days)
     g = df.groupby("date").size().reindex(trade_days, fill_value=0)
     nz = g[g > 0]

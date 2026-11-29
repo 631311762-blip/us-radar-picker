@@ -42,7 +42,7 @@ description: "按仓库统一口径(BACKTEST_SPEC_v2)回测 us-radar-picker 的�
 | 模型 | 定位 | 评估持有期 | 必看指标 |
 |---|---|---|---|
 | 怡达 yida | **短线** | 1 / 3 日 | r1_high/r1_close、r3_high/r3_close |
-| 莲花 lotus | **短线** | 1 / 3 日 | r1_high/r1_close、r3_high/r3_close |
+| 莲花 lotus | **短线** | 1 / 3 日 | 同上；**只统计精选池**（level=="精选池"，与微信推送一致），不要用主策略全样本 |
 | 奥雅 oya | **中线** | 5 / 10 日（一周/两周） | r5_high/r5_close、r10_close |
 | 破位 powei | **中线** | 5 / 10 日（一周/两周） | r5_high/r5_close、r10_close |
 
@@ -66,7 +66,7 @@ description: "按仓库统一口径(BACKTEST_SPEC_v2)回测 us-radar-picker 的�
 |---|---|---|---|
 | 怡达 yida | `yida/daily_yida.py: detect(bars,cfg,code)`，返回 `signal` 字段 | date/open/high/low/close/volume | `signal==当日` 才算当日新提示（recent_window 去重） |
 | 奥雅 zhushanglang | `stock-v3/oya_model.py: detect(code,b,idx,PARAMS,ma=volma20(b))` | date/open/high/low/**last**/volume | idx=当日 |
-| 莲花 lotus | `lotus/daily_lotus.py: scan_one`（G6-Lite + 四闸门精选池） | 同左 | 下探回升当日 |
+| 莲花 lotus | `lotus/daily_lotus.py: scan_one`（G6-Lite + 四闸门精选池） | 同左；引擎 scan_lotus 已内置四闸门，**默认只统计精选池** | 下探回升当日 |
 | 破位 powei | `powei/run.py: detect(bars)` → events | day/open/high/low/close/volume | `event.sig_day`（收复日）；**必须逐日截取** |
 | 领湃 lingpei | `lingpei/回踩长期均线企稳模型.py: detect_coil_v2(bars)` | d/o/c/h/l/v | 当日 |
 | 凯众 kaizhong | `kaizhong/shrink_breakout.py: scan_one(code,df,as_of)` | date/open/high/low/close/volume | 当日 |
