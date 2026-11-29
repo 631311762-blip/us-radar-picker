@@ -123,31 +123,22 @@ def scan_one(ctx, code, name):
 
 
 def build_push(ctx, picks, universe_n, tip_date):
-    """生成微信推送内容（PushPlus html 模板友好）。"""
+    """生成微信推送内容（PushPlus html 模板友好）。
+    只推精选池，主策略信号不进微信（仅落台账供回溯统计）。"""
     lean = [p for p in picks if p["level"] == "精选池"]
-    base = [p for p in picks if p["level"] == "主策略"]
-    title = "莲花模型 · %s 提示（精选%d/主策略%d）" % (tip_date, len(lean), len(base))
-    lines = ["<b>莲花模型 · %s</b>｜样本池 %d｜提示日=下探回升日" % (tip_date, universe_n), ""]
-    if not picks:
-        lines.append("<b>今日无信号。</b>满足条件的股票本就不多，空仓也是一种操作，勿为凑数追高。")
+    title = "莲花模型 · %s 精选池（%d只）" % (tip_date, len(lean))
+    lines = ["<b>莲花模型精选池 · %s</b>｜样本池 %d｜提示日=下探回升日" % (tip_date, universe_n), ""]
+    if not lean:
+        lines.append("<b>今日精选池无标的。</b>四闸门全过的票本就稀少，空仓也是一种操作，勿为凑数追高。")
     else:
-        if lean:
-            lines.append("<b>精选池 V1.4（四闸门全过·优先）——%d只</b>" % len(lean))
-            lines.append("<table border='1' cellpadding='4' cellspacing='0' style='border-collapse:collapse;font-size:12px'>")
-            lines.append("<tr><th>代码</th><th>名称</th><th>提示日涨幅</th><th>深度</th><th>实体</th><th>前15振幅/CV</th><th>萎缩比</th></tr>")
-            for p in lean:
-                lines.append("<tr><td>%s</td><td>%s</td><td>%.2f%%</td><td>%.1f%%</td><td>%.2f</td><td>%.1f%%/%.2f%%</td><td>%.3f</td></tr>" % (
-                    p["code"], p["name"], p["tip_pct"], p["depth"], p["body"],
-                    p["amp15"], p["cv15"], p["shrink"]))
-            lines.append("</table><br>")
-        if base:
-            lines.append("<b>主策略 V1.2（放宽版）——%d只</b>" % len(base))
-            lines.append("<table border='1' cellpadding='4' cellspacing='0' style='border-collapse:collapse;font-size:12px'>")
-            lines.append("<tr><th>代码</th><th>名称</th><th>提示日涨幅</th><th>深度</th><th>实体</th></tr>")
-            for p in base:
-                lines.append("<tr><td>%s</td><td>%s</td><td>%.2f%%</td><td>%.1f%%</td><td>%.2f</td></tr>" % (
-                    p["code"], p["name"], p["tip_pct"], p["depth"], p["body"]))
-            lines.append("</table><br>")
+        lines.append("<b>精选池 V1.4（四闸门全过·优先）——%d只</b>" % len(lean))
+        lines.append("<table border='1' cellpadding='4' cellspacing='0' style='border-collapse:collapse;font-size:12px'>")
+        lines.append("<tr><th>代码</th><th>名称</th><th>提示日涨幅</th><th>深度</th><th>实体</th><th>前15振幅/CV</th><th>萎缩比</th></tr>")
+        for p in lean:
+            lines.append("<tr><td>%s</td><td>%s</td><td>%.2f%%</td><td>%.1f%%</td><td>%.2f</td><td>%.1f%%/%.2f%%</td><td>%.3f</td></tr>" % (
+                p["code"], p["name"], p["tip_pct"], p["depth"], p["body"],
+                p["amp15"], p["cv15"], p["shrink"]))
+        lines.append("</table><br>")
     lines.append("📈最优卖出策略(2026-11-29实测)：买入=提示日次日(T+1)开盘价→快进快出：+5~6%止盈挂单、别拿过3日。实测最高价胜率高(区间最高约72%)但为事后理想化卖点，实盘会打折；死拿10日均−2.40%，快出优于死拿。该模型偏弱，只做超短、不恋战；跌破买入价-5%止损。")
     lines.append("历史形态统计，不构成投资建议。")
     return title, "<br>".join(lines)
