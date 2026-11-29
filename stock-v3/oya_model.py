@@ -42,6 +42,14 @@ PARAMS = dict(
     sig_chg=5.0, sig_vr=2.0, vol_vs_probe=0.9,
     break_tol=1.0, require_breakdown=True, break_mode="intraday",
     conf_lo=1.0, conf_hi=2.0,     # 次日跟踪确认区间（T+1 用）
+    # 2026-11-29 首日突破约束：提示日必须是试盘后「首次」放量站上压力线的日子。
+    # 若试盘→提示之间已出现收盘站上压力线且量比≥sig_vr的日子，说明当日是
+    # 已突破后的第二波赶顶（如有方科技 2026-01-30），不算新提示日。
+    require_first_break=True, first_break_vr=2.0,
+    # 2026-11-29 放量过猛约束：提示日量/试盘日量(vol_x)>=3.5 属拉高出货，
+    # 次日暴跌率20.9%(其余3.3%,z=6.0)、10日浮盈最差(9.04%)。设上限剔除。
+    # 回退对照：把 max_vol_x 设为很大(如99)即关闭该闸门。
+    max_vol_x=3.5,
 )
 MODEL_TAG = "v5-oya"
 
@@ -241,6 +249,20 @@ def detect(code, b, idx, p, ma=None):
         return None
     bd, bd_pct = breakdown(b, pday, idx, box["lo"], p)
     if p["require_breakdown"] and not bd:
+        return None
+    # 首日突破约束（2026-11-29）：试盘后至提示日前，若已有「收盘站上压力线
+    # 且量比≥first_break_vr」的日子，则压力线早已被有效突破，当日属第二波
+    # 赶顶而非首次突破 → 拒绝。避免把已突破后的加速当成新提示日。
+    if p.get("require_first_break", False):
+        for j in range(pday + 1, idx):
+            if (b[j]["last"] >= pressure * (1 - p["break_tol"] / 100.0)
+                    and ma[j] > 0
+                    and b[j]["volume"] / ma[j] >= p.get("first_break_vr", 2.0)):
+                return None
+    # 放量过猛约束（2026-11-29）：提示日量/试盘日量 >= max_vol_x 视为拉高出货，
+    # 次日暴跌率显著偏高(20.9% vs 3.3%)、中线收益最差 → 拒绝命中。
+    _vol_x = b[idx]["volume"] / pvol if pvol else 0
+    if _vol_x >= p.get("max_vol_x", 99):
         return None
     # 中间段缩量特征（试盘日→突破日之间，仅作软标注，不参与准入）：
     # 2026-11-20 回测显示这是弱正向信号（p>0.35），故只标注不筛票。

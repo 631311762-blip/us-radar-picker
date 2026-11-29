@@ -246,9 +246,22 @@ def main():
         print("  [警告] 标杆样本段生成失败，不影响主流程：", e)
 
     md.append("---")
-    md.append("风控：收盘价买；破位/突破日最低×0.96离场；持有5日；高开>7%不追；单票≤1/5仓。")
-    # 原型说明已在 render_samples_md()（📐 模型原型样本）详列三只标杆，此处不再重复，避免原型写两次。
-    md.append("📈 策略：D+1开盘买，D+2最高卖（2026回溯胜率66%/均收益+3.6%）；破买入价-5%止损。")
+    # 次日买入决策记忆（2026-11-29 用户要求，每日强化；2026全样本1640条验证，单调有效）
+    md.append("🧠 **次日买入决策记忆**（买点=提示次日开盘价，命中票次日对照执行）：")
+    md.append("② 平开/±3%内 + 当日收阳 → **重点买**（5日+3.5%、胜60%）")
+    md.append("③ 低开>3% 但盘中翻红 → 可买、控仓（+0.5%）；① 高开>3% → 不追、等回踩")
+    md.append("④ 低开>3% 且续跌 → **回避**（5日-5.6%、胜20%）；⑤ 当日走弱收阴 → 观察")
+    md.append("止损：跌破买入价-5% 或 破位/突破日最低×0.96；持有≤5日；单票≤1/5仓。")
+    # 台账中已到 T+1 的推荐票：附上实盘决策，强化记忆 + 积累验证
+    try:
+        _led = json.load(open(os.path.join(HERE, "score_ledger.json"), encoding="utf-8"))
+        _t1 = [x for x in _led if x.get("t1_action") and x["t1_action"] != "待D+1"]
+        if _t1:
+            md.append("📒 台账次日决策：" + "；".join(
+                f"{x.get('name') or x['code']} 缺口{x['t1_gap']:+.1f}%{'收'+x.get('t1_yin_yang','')}→{x['t1_action']}"
+                for x in _t1[-6:]))
+    except Exception:
+        pass
     md.append("统计研究，不构成投资建议。")
 
     body = "\n".join(md)

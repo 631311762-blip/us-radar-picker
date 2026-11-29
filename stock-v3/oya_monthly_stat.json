@@ -1,0 +1,88 @@
+{
+ "months": {
+  "2026-01": {
+   "days": 20,
+   "hits": 674,
+   "avg_hits": 33.7,
+   "fresh": 500,
+   "avg_fresh": 25.0
+  },
+  "2026-02": {
+   "days": 14,
+   "hits": 215,
+   "avg_hits": 15.4,
+   "fresh": 146,
+   "avg_fresh": 10.43
+  },
+  "2026-03": {
+   "days": 22,
+   "hits": 366,
+   "avg_hits": 16.6,
+   "fresh": 246,
+   "avg_fresh": 11.18
+  },
+  "2026-04": {
+   "days": 21,
+   "hits": 260,
+   "avg_hits": 12.4,
+   "fresh": 171,
+   "avg_fresh": 8.14
+  },
+  "2026-05": {
+   "days": 18,
+   "hits": 343,
+   "avg_hits": 19.1,
+   "fresh": 244,
+   "avg_fresh": 13.56
+  },
+  "2026-06": {
+   "days": 21,
+   "hits": 241,
+   "avg_hits": 11.5,
+   "fresh": 153,
+   "avg_fresh": 7.29
+  },
+  "2026-07": {
+   "days": 23,
+   "hits": 140,
+   "avg_hits": 6.1,
+   "fresh": 101,
+   "avg_fresh": 4.39
+  },
+  "2026-08": {
+   "days": 21,
+   "hits": 154,
+   "avg_hits": 7.3,
+   "fresh": 114,
+   "avg_fresh": 5.43
+  },
+  "2026-09": {
+   "days": 21,
+   "hits": 219,
+   "avg_hits": 10.4,
+   "fresh": 171,
+   "avg_fresh": 8.14
+  },
+  "2026-10": {
+   "days": 17,
+   "hits": 258,
+   "avg_hits": 15.2,
+   "fresh": 185,
+   "avg_fresh": 10.88
+  },
+  "2026-11": {
+   "days": 6,
+   "hits": 75,
+   "avg_hits": 12.5,
+   "fresh": 47,
+   "avg_fresh": 7.83
+  }
+ },
+ "summary": {
+  "days": 204,
+  "hits": 2945,
+  "fresh": 2078,
+  "avg_hits": 14.4,
+  "avg_fresh": 10.19
+ }
+}
