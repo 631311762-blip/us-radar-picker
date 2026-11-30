@@ -2179,10 +2179,10 @@
         "done": true
       },
       "t10": {
-        "date": null,
-        "close": null,
-        "ret": null,
-        "done": false
+        "date": "2026-11-27",
+        "close": 8.56,
+        "ret": -0.036,
+        "done": true
       }
     },
     {
@@ -2220,10 +2220,10 @@
         "done": true
       },
       "t10": {
-        "date": null,
-        "close": null,
-        "ret": null,
-        "done": false
+        "date": "2026-11-27",
+        "close": 6.15,
+        "ret": -0.0113,
+        "done": true
       }
     },
     {
@@ -2261,10 +2261,10 @@
         "done": true
       },
       "t10": {
-        "date": null,
-        "close": null,
-        "ret": null,
-        "done": false
+        "date": "2026-11-30",
+        "close": 25.73,
+        "ret": 0.0094,
+        "done": true
       }
     },
     {
@@ -2302,10 +2302,10 @@
         "done": true
       },
       "t10": {
-        "date": null,
-        "close": null,
-        "ret": null,
-        "done": false
+        "date": "2026-11-30",
+        "close": 6.09,
+        "ret": -0.1471,
+        "done": true
       }
     },
     {
@@ -2782,10 +2782,10 @@
       "entry_close": 126.76,
       "position": "MA60上方",
       "t3": {
-        "date": null,
-        "close": null,
-        "ret": null,
-        "done": false
+        "date": "2026-11-27",
+        "close": 130.16,
+        "ret": 0.0268,
+        "done": true
       },
       "t5": {
         "date": null,
@@ -2823,10 +2823,10 @@
       "entry_close": 25.79,
       "position": "深破MA60",
       "t3": {
-        "date": null,
-        "close": null,
-        "ret": null,
-        "done": false
+        "date": "2026-11-27",
+        "close": 25.98,
+        "ret": 0.0074,
+        "done": true
       },
       "t5": {
         "date": null,
