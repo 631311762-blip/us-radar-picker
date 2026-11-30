@@ -368,6 +368,31 @@ def _latest_ledger(model, repo_root=None, lookback=7):
     return picks
 
 
+def _latest_oya_ledger(repo_root=None, lookback=7):
+    """读取奥雅(主升浪) stock-v3/今日推荐.json 的 PICKS，统一成台账格式。
+    该文件字段为大写 PICKS，code 带 sh/sz 前缀（如 sh688545），此处归一化。"""
+    if repo_root is None:
+        repo_root = os.path.abspath(os.path.join(HERE, ".."))
+    path = os.path.join(repo_root, "stock-v3", "今日推荐.json")
+    data = _load_json(path, {}) or {}
+    base = str(data.get("base_date", ""))[:10]
+    cutoff = (datetime.now() - pd.Timedelta(days=lookback)).strftime("%Y-%m-%d")
+    if not base or base < cutoff:
+        return {}
+    picks = {}
+    for p in data.get("PICKS", []) or []:
+        raw = str(p.get("code", "")).strip().lower().lstrip("shz")
+        code = raw.zfill(6)
+        if not code or not code.isdigit():
+            continue
+        try:
+            sc = float(p.get("score", 0) or 0)
+        except Exception:
+            sc = 0.0
+        picks[code] = {"code": code, "name": p.get("name", ""), "score": sc, "date": base}
+    return picks
+
+
 def overlay_model_picks(resonance_list, model_picks=None, repo_root=None, lookback=7):
     """
     把破位/奥雅/怡达选股按行业归类，落在强共振行业的标记【行业共振·重点】。
@@ -383,9 +408,10 @@ def overlay_model_picks(resonance_list, model_picks=None, repo_root=None, lookba
 
     if model_picks is None:
         model_picks = {
-            "破位": _latest_ledger("powei", repo_root, lookback),
-            "奥雅": _latest_ledger("stock-v3", repo_root, lookback),
             "怡达": _latest_ledger("yida", repo_root, lookback),
+            "破位": _latest_ledger("powei", repo_root, lookback),
+            "莲花": _latest_ledger("lotus", repo_root, lookback),
+            "奥雅": _latest_oya_ledger(repo_root, lookback),
         }
 
     emphasized = []
@@ -410,7 +436,7 @@ def overlay_model_picks(resonance_list, model_picks=None, repo_root=None, lookba
 # ============ 【C】周度推送文本 ============
 def build_weekly_push(resonance_list, emphasized=None, stats=None):
     """生成行业趋势周度推送文本。"""
-    lines = ["📊【行业趋势 · 周线共振播报】"]
+    lines = ["📊【行业趋势 · 四模型共振播报】"]
     strong = [r for r in resonance_list if r.get("强共振")]
     trend = [r for r in resonance_list if r.get("等级") == "趋势向上"]
     if strong:
@@ -429,7 +455,7 @@ def build_weekly_push(resonance_list, emphasized=None, stats=None):
 
     if emphasized:
         lines.append("")
-        lines.append("⭐【行业共振·重点】三模型选股命中强共振行业：")
+        lines.append("⭐【行业共振·重点】四大模型选股命中强共振行业：")
         for e in emphasized[:20]:
             lines.append("  • [%s] %s(%s) 分%s <- %s行业" % (
                 e["model"], e["name"], e["code"], e["score"], e["theme"]))
@@ -441,7 +467,7 @@ def build_weekly_push(resonance_list, emphasized=None, stats=None):
             "%s %d/%d" % (m, s["in_strong"], s["total"]) for m, s in stats.items()))
 
     lines.append("")
-    lines.append(f"（生成于 {datetime.now().strftime('%Y-%m-%d %H:%M')}，每周更新；非投资建议）")
+    lines.append(f"（生成于 {datetime.now().strftime('%Y-%m-%d %H:%M')}，每日更新；非投资建议）")
     return "\n".join(lines)
 
 
@@ -568,8 +594,79 @@ def run_weekly(do_refresh_etf=True, do_refresh_members=True, do_push=True,
                               "codes": len(payload["code2theme"])}
 
     if do_push:
-        title = "行业趋势·周线共振播报 %s" % datetime.now().strftime("%m-%d")
+        title = "行业趋势·四模型共振播报 %s" % datetime.now().strftime("%m-%d")
         push_weekly(title, text)
+    return text, report
+
+
+def build_daily_push(resonance_list=None, emphasized=None, stats=None):
+    """【每日】生成四模型共振推送文本（跟随怡达/破位/莲花/奥雅每日运行）。"""
+    lines = ["📊【行业趋势 · 四模型共振播报】"]
+    strong = [r for r in (resonance_list or []) if r.get("强共振")]
+    if strong:
+        lines.append("")
+        lines.append("🔥 强共振行业（周线向上+放量）%d个：" % len(strong))
+        for r in strong:
+            lines.append("  • %s（%s）近月%+.1f%% | 周量比%.2f" % (
+                r["theme"], r.get("etf_code", ""), r.get("近月涨幅%", 0), r.get("周量比", 0)))
+    else:
+        lines.append("")
+        lines.append("🔥 今日无强共振行业（无行业同时满足周线向上+放量）。")
+        trend = [r for r in (resonance_list or []) if r.get("等级") == "趋势向上"]
+        latent = [r for r in (resonance_list or []) if r.get("等级") == "资金潜伏"]
+        if trend:
+            lines.append("   · 趋势向上（待放量确认）：" + "、".join(r["theme"] for r in trend[:8]))
+        if latent:
+            lines.append("   · 资金潜伏（待趋势确认）：" + "、".join(r["theme"] for r in latent[:8]))
+    if emphasized:
+        lines.append("")
+        lines.append("⭐【行业共振·重点】四大模型选股命中强共振行业 + 技术确认：")
+        for e in emphasized[:20]:
+            star = " ★金叉+MA20拐头" if e.get("确认等级") == "重点样本" else (" · 金叉" if e.get("金叉") else "")
+            lines.append("  • [%s] %s(%s) 分%s <- %s行业 | 技术:%s%s" % (
+                e["model"], e["name"], e["code"], e["score"], e["theme"], e.get("确认等级", "-"), star))
+        if len(emphasized) > 20:
+            lines.append("  …… 另有 %d 只" % (len(emphasized) - 20))
+    else:
+        lines.append("")
+        lines.append("⭐【行业共振·重点】今日四大模型选股暂无落在强共振行业的标的。")
+    if stats:
+        lines.append("")
+        lines.append("📌 命中统计：" + "；".join(
+            "%s %d/%d" % (m, s["in_strong"], s["total"]) for m, s in stats.items()))
+    lines.append("")
+    lines.append("（每日跟随怡达/破位/莲花/奥雅四大模型；金叉+MA20拐头二次确认；非投资建议）")
+    return "\n".join(lines)
+
+
+def run_daily(do_push=True, repo_root=None):
+    """【每日主入口】跟随四大模型：共振分析→四模型叠加→技术确认→微信推送。
+    返回 (推送文本, 报告dict)。供每日 workflow 一键调用。"""
+    report = {}
+    members = load_sector_members()
+    if not members:
+        n, fail = refresh_sector_members()
+        report["sector_members"] = {"ok": n, "fail": fail}
+        print("[每日] 首次运行，已刷新行业成分映射: %d行业" % n)
+    res = weekly_resonance_all()
+    save_strong_codes(res)
+    emph, stats = overlay_model_picks(res, repo_root=repo_root)
+    codes = [e["code"] for e in emph]
+    names = {e["code"]: e["name"] for e in emph}
+    details = batch_confirm(codes, names)
+    dmap = {d["代码"]: d for d in details}
+    for e in emph:
+        d = dmap.get(e["code"], {})
+        e["确认等级"] = d.get("等级", "-")
+        e["金叉"] = d.get("金叉", False)
+        e["MA20拐头"] = d.get("MA20拐头", False)
+    text = build_daily_push(res, emph, stats)
+    report["strong"] = strong_themes(res)
+    report["emphasized"] = len(emph)
+    report["stats"] = stats
+    report["focus"] = [e for e in emph if e.get("确认等级") == "重点样本"]
+    if do_push:
+        push_weekly("行业趋势·四模型共振 %s" % datetime.now().strftime("%m-%d"), text)
     return text, report
 
 
