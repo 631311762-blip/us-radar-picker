@@ -1,0 +1,269 @@
+{
+ "positions": [
+  {
+   "code": "002687",
+   "name": "乔治白",
+   "entry": 6.16,
+   "stop": 6.02,
+   "start_date": "2026-11-27",
+   "status": "持有中",
+   "exit_date": null,
+   "exit_price": null,
+   "final_ret": 10.39,
+   "path": [
+    {
+     "date": "2026-11-30",
+     "close": 6.59,
+     "ret_pct": 6.98,
+     "stop_hit": false
+    },
+    {
+     "date": "2026-12-01",
+     "close": 6.8,
+     "ret_pct": 10.39,
+     "stop_hit": false
+    }
+   ]
+  },
+  {
+   "code": "000034",
+   "name": "神州数码",
+   "entry": 21.35,
+   "stop": 20.95,
+   "start_date": "2026-11-27",
+   "status": "持有中",
+   "exit_date": null,
+   "exit_price": null,
+   "final_ret": 11.43,
+   "path": [
+    {
+     "date": "2026-11-30",
+     "close": 23.49,
+     "ret_pct": 10.02,
+     "stop_hit": false
+    },
+    {
+     "date": "2026-12-01",
+     "close": 23.79,
+     "ret_pct": 11.43,
+     "stop_hit": false
+    }
+   ]
+  },
+  {
+   "code": "600628",
+   "name": "新世界",
+   "entry": 6.71,
+   "stop": 6.24,
+   "start_date": "2026-11-27",
+   "status": "已止损",
+   "exit_date": "2026-12-01",
+   "exit_price": 6.21,
+   "final_ret": -7.45,
+   "path": [
+    {
+     "date": "2026-11-30",
+     "close": 6.53,
+     "ret_pct": -2.68,
+     "stop_hit": false
+    },
+    {
+     "date": "2026-12-01",
+     "close": 6.21,
+     "ret_pct": -7.45,
+     "stop_hit": true
+    }
+   ]
+  },
+  {
+   "code": "603586",
+   "name": "金麒麟",
+   "entry": 13.54,
+   "stop": 13.48,
+   "start_date": "2026-11-27",
+   "status": "已止损",
+   "exit_date": "2026-12-01",
+   "exit_price": 12.6,
+   "final_ret": -6.94,
+   "path": [
+    {
+     "date": "2026-11-30",
+     "close": 13.49,
+     "ret_pct": -0.37,
+     "stop_hit": false
+    },
+    {
+     "date": "2026-12-01",
+     "close": 12.6,
+     "ret_pct": -6.94,
+     "stop_hit": true
+    }
+   ]
+  },
+  {
+   "code": "002261",
+   "name": "拓维信息",
+   "entry": 23.06,
+   "stop": 21.13,
+   "start_date": "2026-11-27",
+   "status": "持有中",
+   "exit_date": null,
+   "exit_price": null,
+   "final_ret": 21.03,
+   "path": [
+    {
+     "date": "2026-11-30",
+     "close": 25.37,
+     "ret_pct": 10.02,
+     "stop_hit": false
+    },
+    {
+     "date": "2026-12-01",
+     "close": 27.91,
+     "ret_pct": 21.03,
+     "stop_hit": false
+    }
+   ]
+  },
+  {
+   "code": "001228",
+   "name": "永泰运",
+   "entry": 32.23,
+   "stop": 31.35,
+   "start_date": "2026-11-27",
+   "status": "持有中",
+   "exit_date": null,
+   "exit_price": null,
+   "final_ret": -0.87,
+   "path": [
+    {
+     "date": "2026-11-30",
+     "close": 32.1,
+     "ret_pct": -0.4,
+     "stop_hit": false
+    },
+    {
+     "date": "2026-12-01",
+     "close": 31.95,
+     "ret_pct": -0.87,
+     "stop_hit": false
+    }
+   ]
+  },
+  {
+   "code": "000676",
+   "name": "智度股份",
+   "entry": 7.0,
+   "stop": 6.63,
+   "start_date": "2026-11-30",
+   "status": "已止损",
+   "exit_date": "2026-12-01",
+   "exit_price": 6.55,
+   "final_ret": -6.43,
+   "path": [
+    {
+     "date": "2026-12-01",
+     "close": 6.55,
+     "ret_pct": -6.43,
+     "stop_hit": true
+    }
+   ]
+  },
+  {
+   "code": "301280",
+   "name": "珠城科技",
+   "entry": 37.07,
+   "stop": 35.75,
+   "start_date": "2026-11-30",
+   "status": "持有中",
+   "exit_date": null,
+   "exit_price": null,
+   "final_ret": -1.83,
+   "path": [
+    {
+     "date": "2026-12-01",
+     "close": 36.39,
+     "ret_pct": -1.83,
+     "stop_hit": false
+    }
+   ]
+  },
+  {
+   "code": "000922",
+   "name": "佳电股份",
+   "entry": 9.96,
+   "stop": 9.46,
+   "start_date": "2026-11-30",
+   "status": "持有中",
+   "exit_date": null,
+   "exit_price": null,
+   "final_ret": -4.02,
+   "path": [
+    {
+     "date": "2026-12-01",
+     "close": 9.56,
+     "ret_pct": -4.02,
+     "stop_hit": false
+    }
+   ]
+  },
+  {
+   "code": "600699",
+   "name": "均胜电子",
+   "entry": 20.38,
+   "stop": 20.35,
+   "start_date": "2026-11-30",
+   "status": "已止损",
+   "exit_date": "2026-12-01",
+   "exit_price": 19.54,
+   "final_ret": -4.12,
+   "path": [
+    {
+     "date": "2026-12-01",
+     "close": 19.54,
+     "ret_pct": -4.12,
+     "stop_hit": true
+    }
+   ]
+  },
+  {
+   "code": "300946",
+   "name": "恒而达",
+   "entry": 34.74,
+   "stop": 32.12,
+   "start_date": "2026-11-30",
+   "status": "持有中",
+   "exit_date": null,
+   "exit_price": null,
+   "final_ret": 2.19,
+   "path": [
+    {
+     "date": "2026-12-01",
+     "close": 35.5,
+     "ret_pct": 2.19,
+     "stop_hit": false
+    }
+   ]
+  },
+  {
+   "code": "300984",
+   "name": "金沃股份",
+   "entry": 31.27,
+   "stop": 30.64,
+   "start_date": "2026-11-30",
+   "status": "持有中",
+   "exit_date": null,
+   "exit_price": null,
+   "final_ret": 19.99,
+   "path": [
+    {
+     "date": "2026-12-01",
+     "close": 37.52,
+     "ret_pct": 19.99,
+     "stop_hit": false
+    }
+   ]
+  }
+ ],
+ "note": "精选Top6持仓台账；收盘跌破stop即结束观察；持有满5日到期"
+}
