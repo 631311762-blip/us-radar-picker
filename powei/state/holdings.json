@@ -263,6 +263,114 @@
      "stop_hit": false
     }
    ]
+  },
+  {
+   "code": "002037",
+   "name": "保利联合",
+   "entry": 7.26,
+   "stop": 6.66,
+   "start_date": "2026-12-01",
+   "status": "持有中",
+   "exit_date": null,
+   "exit_price": null,
+   "final_ret": 0.0,
+   "path": [
+    {
+     "date": "2026-12-01",
+     "close": 7.26,
+     "ret_pct": 0.0
+    }
+   ]
+  },
+  {
+   "code": "002048",
+   "name": "宁波华翔",
+   "entry": 19.79,
+   "stop": 18.26,
+   "start_date": "2026-12-01",
+   "status": "持有中",
+   "exit_date": null,
+   "exit_price": null,
+   "final_ret": 0.0,
+   "path": [
+    {
+     "date": "2026-12-01",
+     "close": 19.79,
+     "ret_pct": 0.0
+    }
+   ]
+  },
+  {
+   "code": "301356",
+   "name": "天振股份",
+   "entry": 21.48,
+   "stop": 19.51,
+   "start_date": "2026-12-01",
+   "status": "持有中",
+   "exit_date": null,
+   "exit_price": null,
+   "final_ret": 0.0,
+   "path": [
+    {
+     "date": "2026-12-01",
+     "close": 21.48,
+     "ret_pct": 0.0
+    }
+   ]
+  },
+  {
+   "code": "300100",
+   "name": "双林股份",
+   "entry": 20.38,
+   "stop": 19.98,
+   "start_date": "2026-12-01",
+   "status": "持有中",
+   "exit_date": null,
+   "exit_price": null,
+   "final_ret": 0.0,
+   "path": [
+    {
+     "date": "2026-12-01",
+     "close": 20.38,
+     "ret_pct": 0.0
+    }
+   ]
+  },
+  {
+   "code": "300278",
+   "name": "华昌达",
+   "entry": 3.53,
+   "stop": 3.51,
+   "start_date": "2026-12-01",
+   "status": "持有中",
+   "exit_date": null,
+   "exit_price": null,
+   "final_ret": 0.0,
+   "path": [
+    {
+     "date": "2026-12-01",
+     "close": 3.53,
+     "ret_pct": 0.0
+    }
+   ]
+  },
+  {
+   "code": "002009",
+   "name": "天奇股份",
+   "entry": 16.12,
+   "stop": 15.58,
+   "start_date": "2026-12-01",
+   "status": "持有中",
+   "exit_date": null,
+   "exit_price": null,
+   "final_ret": 0.0,
+   "path": [
+    {
+     "date": "2026-12-01",
+     "close": 16.12,
+     "ret_pct": 0.0
+    }
+   ]
   }
  ],
  "note": "精选Top6持仓台账；收盘跌破stop即结束观察；持有满5日到期"
