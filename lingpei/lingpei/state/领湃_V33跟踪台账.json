@@ -2788,10 +2788,10 @@
         "done": true
       },
       "t5": {
-        "date": null,
-        "close": null,
-        "ret": null,
-        "done": false
+        "date": "2026-12-01",
+        "close": 127.5,
+        "ret": 0.0058,
+        "done": true
       },
       "t10": {
         "date": null,
@@ -2829,10 +2829,10 @@
         "done": true
       },
       "t5": {
-        "date": null,
-        "close": null,
-        "ret": null,
-        "done": false
+        "date": "2026-12-01",
+        "close": 25.51,
+        "ret": -0.0109,
+        "done": true
       },
       "t10": {
         "date": null,
@@ -2864,10 +2864,10 @@
       "entry_close": 7.6,
       "position": "MA60上方",
       "t3": {
-        "date": null,
-        "close": null,
-        "ret": null,
-        "done": false
+        "date": "2026-12-01",
+        "close": 8.87,
+        "ret": 0.1671,
+        "done": true
       },
       "t5": {
         "date": null,
@@ -2905,10 +2905,10 @@
       "entry_close": 8.49,
       "position": "贴线/略破",
       "t3": {
-        "date": null,
-        "close": null,
-        "ret": null,
-        "done": false
+        "date": "2026-12-01",
+        "close": 9.08,
+        "ret": 0.0695,
+        "done": true
       },
       "t5": {
         "date": null,
@@ -2946,10 +2946,10 @@
       "entry_close": 8.4,
       "position": "贴线/略破",
       "t3": {
-        "date": null,
-        "close": null,
-        "ret": null,
-        "done": false
+        "date": "2026-12-01",
+        "close": 8.36,
+        "ret": -0.0048,
+        "done": true
       },
       "t5": {
         "date": null,
@@ -2987,10 +2987,10 @@
       "entry_close": 7.1,
       "position": "深破MA60",
       "t3": {
-        "date": null,
-        "close": null,
-        "ret": null,
-        "done": false
+        "date": "2026-12-01",
+        "close": 7.52,
+        "ret": 0.0592,
+        "done": true
       },
       "t5": {
         "date": null,
@@ -3028,10 +3028,10 @@
       "entry_close": 4.46,
       "position": "深破MA60",
       "t3": {
-        "date": null,
-        "close": null,
-        "ret": null,
-        "done": false
+        "date": "2026-12-01",
+        "close": 4.68,
+        "ret": 0.0493,
+        "done": true
       },
       "t5": {
         "date": null,

@@ -31,7 +31,7 @@
   "start_from": "2026-11-18",
   "groups": {
    "control": {
-    "n_recorded": 60,
+    "n_recorded": 66,
     "n_settled": 6,
     "stat": {
      "n": 6,
@@ -40,7 +40,7 @@
     }
    },
    "experiment": {
-    "n_recorded": 60,
+    "n_recorded": 66,
     "n_settled": 6,
     "stat": {
      "n": 6,
@@ -49,6 +49,6 @@
     }
    }
   },
-  "n_days_recorded": 10
+  "n_days_recorded": 11
  }
 }
