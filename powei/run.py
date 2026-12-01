@@ -105,6 +105,7 @@ CONST = {
     "MAX_AGE": 3,       # 仅输出近 N 个交易日发生收复的信号
     "TOP_N": 30,        # 进入推荐台账的前 N 只
     "TOP_PUSH_N": 6,    # 样本多时仅推送评分最高的 6 只
+    "DEDUP_DAYS": 5,    # 近N个交易日已推荐过的票，当日不再重复推荐
     "KLINE_COUNT": 330, # 拉取的 K 线根数
     # ── 二次确认（二次提示点）── 收复后 1~WIN 日内出现「收涨≥UP + 放量」确认K线，
     #    表明非单纯反弹、后续上涨概率更高（锚点：幸福蓝海11-06 / 仁信11-09 / 均普10-23）。
@@ -634,11 +635,19 @@ def run_review(ctx, max_age=None, top_n=None):
     log("ctx.record 落盘 %d 只（common/state/recommendations/%s/）" % (n, MODEL_NAME))
 
     write_state(candidates, today)
-    # 持仓跟进：先按最新价更新历史持仓并判定退出，再把当日精选Top6写入台账
+    # 持仓跟进：先按最新价更新历史持仓并判定退出
     positions = _update_holdings(ctx, today)
-    _add_holdings(today, picks, stop_lookup={})   # 止损价用support；如需0.618可在此注入
-    positions = [p for p in _load_holdings()["positions"]]
-    _push_report(candidates[:top_n], today, positions=positions)
+    all_pos = _load_holdings()["positions"]
+    # 去重：近N个交易日已推荐过的票，当日不再重复推荐
+    recommended = _recent_recommended_codes(today, all_pos)
+    fresh = [e for e in candidates if e["code"] not in recommended]
+    skipped = len(candidates) - len(fresh)
+    top_picks = sorted(fresh, key=score, reverse=True)[:CONST["TOP_PUSH_N"]]
+    # 当日新精选写入台账（仅写未重复推荐的）
+    _add_holdings(today, top_picks, stop_lookup={})
+    positions = _load_holdings()["positions"]
+    log("当日去重：跳过近%d日已推荐 %d 只，新精选 %d 只" % (CONST["DEDUP_DAYS"], skipped, len(top_picks)))
+    _push_report(top_picks, today, positions=positions, skipped=skipped)
     return candidates
 
 
@@ -725,12 +734,34 @@ def _add_holdings(today, picks, stop_lookup):
 
 
 
-def _push_report(cands, today, positions=None):
+
+def _recent_recommended_codes(today, positions, window=None):
+    """近 window 个交易日内已推荐过的 code 集合（含推荐当日），用于当日去重。"""
+    window = window or CONST.get("DEDUP_DAYS", 5)
+    recent = set()
+    for p in positions:
+        sd = p.get("start_date")
+        if not sd:
+            continue
+        # 自然日差近似交易日（周末不致误判：5自然日内最多跨1个周末，保守去重）
+        try:
+            from datetime import date as _date
+            y, m, dd = [int(x) for x in sd.split("-")]
+            d0 = _date(y, m, dd)
+            y, m, dd = [int(x) for x in today.split("-")]
+            d1 = _date(y, m, dd)
+            if 0 <= (d1 - d0).days <= window + 2:   # +2 容忍周末
+                recent.add(p["code"])
+        except Exception:
+            recent.add(p["code"])   # 无法判定则保守去重
+    return recent
+
+
+def _push_report(top_picks, today, positions=None, skipped=0):
     """精简推送：Top6一行一只 + 历史持仓跟进 + 退出规则。无表格。"""
-    # 当日精选：按评分取前 TOP_PUSH_N 只
-    top_picks = sorted(cands, key=score, reverse=True)[:CONST["TOP_PUSH_N"]]
+    _dup = ("（已剔除近%d日推荐过的%d只）" % (CONST["DEDUP_DAYS"], skipped)) if skipped else ""
     lines = ["### 破位精选 · %s" % today,
-             "近3日收复候选 %d 只，精选评分最高 %d 只：" % (len(cands), len(top_picks)),
+             "精选评分最高 %d 只%s：" % (len(top_picks), _dup),
              ""]
     for e in top_picks:
         sc = e.get("second_confirm")
