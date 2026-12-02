@@ -17,7 +17,7 @@
          落在强共振行业的个股标记【行业共振·重点】，在推送中强调显示。
 
   【C】个股二次确认（保留原接口）
-       - confirm/batch_confirm/filter_focus：对单只个股做金叉+MA20拐头确认。
+       - confirm/batch_confirm/filter_focus：对单只个股做 MA5金叉MA10 确认（MA20仅参考，不作门槛）。
 
 数据源：
   - ETF 周线：akshare fund_etf_hist_em(adjust='qfq') 抓日线 → 聚合周线。
@@ -53,7 +53,8 @@ VOL_LOOKBACK     = 5       # 周量能回看周数
 MONTH_DAYS       = 20      # 近1个月表现（交易日）
 GOLDEN_MAX_AGE   = 5       # 个股金叉有效天数
 WINDOW_DAYS      = 5       # 个股确认窗口
-MA20_LOOKBACK    = 3       # 个股MA20拐头回看
+MA20_LOOKBACK    = 3       # 个股MA20拐头回看（仅参考，不作确认门槛）
+CRITICAL_GAP     = 1.0     # 临界金叉阈值：MA5距MA10低于该%视为即将上穿
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ETF_UNIVERSE_FILE = os.path.join(HERE, "etf_universe.json")
@@ -483,7 +484,7 @@ def _load_kline():
 
 
 def confirm(code, name="", end_date=None):
-    """对单只个股做金叉+MA20拐头确认（共享行情表 qfq，只读本地）。"""
+    """对单只个股做 MA5金叉MA10 确认（短线启动；MA20/MA60仅作参考，不作门槛）。"""
     try:
         load_kline = _load_kline()
         bars = load_kline(str(code), count=210, end=end_date, offline=True)
@@ -518,19 +519,28 @@ def confirm(code, name="", end_date=None):
     above60 = bool(last["收盘"] > last["MA60"]) if pd.notna(last["MA60"]) else False
     vol_ratio = last["成交量"] / last["VMA20"] if last["VMA20"] > 0 else 0
 
-    if golden and ma20_up and above20:
-        level, desc = "重点样本", "金叉+MA20拐头+站上MA20，三条件共振"
-    elif ma20_up and above60 and ma_bull:
-        level, desc = "重点样本", "多头排列+MA20拐头+站上MA60，趋势稳健"
-    elif golden and not ma20_up:
-        level, desc = "观察样本", "金叉成立但MA20仍下行，反弹初期"
-    elif ma20_up and above20:
-        level, desc = "观察样本", "MA20拐头但未金叉，蓄势中"
+    # ===== 确认核心：MA5 金叉 MA10（MA20/MA60 仅作参考，不再作为门槛）=====
+    above10 = bool(last["收盘"] > last["MA10"]) if pd.notna(last["MA10"]) else False
+    gap5_10 = (last["MA5"] / last["MA10"] - 1) * 100 if (pd.notna(last["MA10"]) and last["MA10"]) else 0.0
+    if golden and ma_bull and above10:
+        if golden_age <= 1:
+            level, desc = "重点样本", "MA5当日金叉MA10+站稳MA10，短线启动（最新鲜）"
+        else:
+            level, desc = "重点样本", "MA5金叉MA10(%d日内)+站稳MA10，短线启动确认" % golden_age
+    elif golden and ma_bull and not above10:
+        level, desc = "观察样本", "MA5金叉MA10成立，但价格回落MA10下方，待站稳"
+    elif golden and not ma_bull:
+        level, desc = "观察样本", "金叉后MA5已回落至MA10下方，动能转弱"
+    elif ma_bull and not golden:
+        level, desc = "观察样本", "MA5/MA10多头排列延续（金叉已过%d日），趋势延续" % golden_age
+    elif (not ma_bull) and gap5_10 > -CRITICAL_GAP:
+        level, desc = "观察样本", "MA5临界上穿MA10（偏离%+.2f%%），启动前夜" % gap5_10
     else:
-        level, desc = "未命中", "技术信号未达确认标准"
+        level, desc = "未命中", "MA5未有效上穿MA10，技术信号未达确认标准"
     return {
         "代码": code, "名称": name, "等级": level,
         "金叉": golden, "金叉距今天数": golden_age, "MA5>MA10": bool(ma_bull),
+        "站上MA10": bool(above10), "MA5偏离MA10%": round(float(gap5_10), 2),
         "MA20斜率%": round(float(ma20_slope), 2), "MA20拐头": bool(ma20_up),
         "站上MA20": bool(above20), "站上MA60": above60, "量比": round(float(vol_ratio), 2),
         "说明": desc, "基准日": str(last["日期"].date()) if pd.notna(last["日期"]) else "",
@@ -622,7 +632,7 @@ def build_daily_push(resonance_list=None, emphasized=None, stats=None):
         lines.append("")
         lines.append("⭐【行业共振·重点】四大模型选股命中强共振行业 + 技术确认：")
         for e in emphasized[:20]:
-            star = " ★金叉+MA20拐头" if e.get("确认等级") == "重点样本" else (" · 金叉" if e.get("金叉") else "")
+            star = " ★MA5金叉MA10" if e.get("确认等级") == "重点样本" else (" · 金叉" if e.get("金叉") else "")
             lines.append("  • [%s] %s(%s) 分%s <- %s行业 | 技术:%s%s" % (
                 e["model"], e["name"], e["code"], e["score"], e["theme"], e.get("确认等级", "-"), star))
         if len(emphasized) > 20:
@@ -635,7 +645,7 @@ def build_daily_push(resonance_list=None, emphasized=None, stats=None):
         lines.append("📌 命中统计：" + "；".join(
             "%s %d/%d" % (m, s["in_strong"], s["total"]) for m, s in stats.items()))
     lines.append("")
-    lines.append("（每日跟随怡达/破位/莲花/奥雅四大模型；金叉+MA20拐头二次确认；非投资建议）")
+    lines.append("（每日跟随怡达/破位/莲花/奥雅四大模型；MA5金叉MA10二次确认；非投资建议）")
     return "\n".join(lines)
 
 
@@ -659,7 +669,8 @@ def run_daily(do_push=True, repo_root=None):
         d = dmap.get(e["code"], {})
         e["确认等级"] = d.get("等级", "-")
         e["金叉"] = d.get("金叉", False)
-        e["MA20拐头"] = d.get("MA20拐头", False)
+        e["站上MA10"] = d.get("站上MA10", False)
+        e["MA5偏离MA10%"] = d.get("MA5偏离MA10%", 0)
     text = build_daily_push(res, emph, stats)
     report["strong"] = strong_themes(res)
     report["emphasized"] = len(emph)
