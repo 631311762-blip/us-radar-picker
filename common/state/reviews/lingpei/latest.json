@@ -1,10 +1,10 @@
 {
   "model": "lingpei",
   "spec": "v2.0 (D+1开盘买; 1/3/5日high+close, 10日close; 胜率R>3%)",
-  "generated_at": "2026-12-01T17:49:05+08:00",
-  "batches": 9,
+  "generated_at": "2026-12-02T17:47:05+08:00",
+  "batches": 10,
   "samples": 48,
-  "win_rate": 0.0486,
+  "win_rate": 0.0597,
   "win_rate_basis": "t5_close",
   "by_horizon": {
     "t1_high": {
@@ -18,29 +18,29 @@
       "avg_return": -0.0172
     },
     "t3_high": {
-      "samples": 42,
-      "win_rate": 0.0714,
-      "avg_return": -0.0236
+      "samples": 47,
+      "win_rate": 0.1489,
+      "avg_return": -0.0133
     },
     "t3_close": {
-      "samples": 42,
-      "win_rate": 0.0238,
-      "avg_return": -0.0592
+      "samples": 47,
+      "win_rate": 0.1064,
+      "avg_return": -0.046
     },
     "t5_high": {
-      "samples": 40,
-      "win_rate": 0.025,
-      "avg_return": -0.0456
+      "samples": 42,
+      "win_rate": 0.0238,
+      "avg_return": -0.0433
     },
     "t5_close": {
-      "samples": 40,
+      "samples": 42,
       "win_rate": 0.0,
-      "avg_return": -0.0779
+      "avg_return": -0.0744
     },
     "t10_close": {
-      "samples": 22,
-      "win_rate": 0.0,
-      "avg_return": -0.1448
+      "samples": 30,
+      "win_rate": 0.0333,
+      "avg_return": -0.1129
     }
   },
   "details": [
@@ -317,7 +317,8 @@
       "t3_high": 0.0096,
       "t3_close": -0.0152,
       "t5_high": -0.014,
-      "t5_close": -0.0749
+      "t5_close": -0.0749,
+      "t10_close": 0.0208
     },
     {
       "code": "300999",
@@ -328,7 +329,8 @@
       "t3_high": 0.0016,
       "t3_close": -0.0016,
       "t5_high": 0.0008,
-      "t5_close": -0.0142
+      "t5_close": -0.0142,
+      "t10_close": -0.0281
     },
     {
       "code": "920896",
@@ -339,7 +341,8 @@
       "t3_high": -0.0869,
       "t3_close": -0.137,
       "t5_high": -0.0619,
-      "t5_close": -0.1214
+      "t5_close": -0.1214,
+      "t10_close": 0.0235
     },
     {
       "code": "600587",
@@ -350,7 +353,8 @@
       "t3_high": -0.0375,
       "t3_close": -0.0701,
       "t5_high": -0.0897,
-      "t5_close": -0.1126
+      "t5_close": -0.1126,
+      "t10_close": -0.1044
     },
     {
       "code": "688213",
@@ -361,7 +365,8 @@
       "t3_high": 0.0104,
       "t3_close": -0.0226,
       "t5_high": 0.005,
-      "t5_close": -0.0468
+      "t5_close": -0.0468,
+      "t10_close": -0.1522
     },
     {
       "code": "002244",
@@ -372,7 +377,8 @@
       "t3_high": -0.0058,
       "t3_close": -0.0232,
       "t5_high": 0.0035,
-      "t5_close": -0.0209
+      "t5_close": -0.0209,
+      "t10_close": 0.0105
     },
     {
       "code": "300188",
@@ -383,7 +389,8 @@
       "t3_high": -0.0465,
       "t3_close": -0.0812,
       "t5_high": -0.0743,
-      "t5_close": -0.1079
+      "t5_close": -0.1079,
+      "t10_close": 0.0475
     },
     {
       "code": "600267",
@@ -394,7 +401,8 @@
       "t3_high": -0.0243,
       "t3_close": -0.0524,
       "t5_high": -0.0172,
-      "t5_close": -0.0446
+      "t5_close": -0.0446,
+      "t10_close": -0.0188
     },
     {
       "code": "300999",
@@ -513,7 +521,9 @@
       "t1_high": 0.0201,
       "t1_close": 0.0193,
       "t3_high": 0.0349,
-      "t3_close": 0.0079
+      "t3_close": 0.0079,
+      "t5_high": 0.0196,
+      "t5_close": 0.012
     },
     {
       "code": "603351",
@@ -522,42 +532,54 @@
       "t1_high": 0.0108,
       "t1_close": -0.0166,
       "t3_high": 0.0042,
-      "t3_close": -0.0185
+      "t3_close": -0.0185,
+      "t5_high": -0.0119,
+      "t5_close": -0.0193
     },
     {
       "code": "920873",
       "name": "中设咨询",
       "date": "2026-11-26",
       "t1_high": 0.107,
-      "t1_close": 0.0836
+      "t1_close": 0.0836,
+      "t3_high": 0.1593,
+      "t3_close": 0.1423
     },
     {
       "code": "002960",
       "name": "青鸟智控",
       "date": "2026-11-26",
       "t1_high": 0.0947,
-      "t1_close": 0.0842
+      "t1_close": 0.0842,
+      "t3_high": 0.0737,
+      "t3_close": 0.062
     },
     {
       "code": "600548",
       "name": "深高速",
       "date": "2026-11-26",
       "t1_high": 0.0119,
-      "t1_close": -0.0107
+      "t1_close": -0.0107,
+      "t3_high": -0.0048,
+      "t3_close": -0.0107
     },
     {
       "code": "001979",
       "name": "招商蛇口",
       "date": "2026-11-26",
       "t1_high": 0.0423,
-      "t1_close": 0.0423
+      "t1_close": 0.0423,
+      "t3_high": 0.0691,
+      "t3_close": 0.0663
     },
     {
       "code": "603183",
       "name": "建研院",
       "date": "2026-11-26",
       "t1_high": 0.0448,
-      "t1_close": 0.0314
+      "t1_close": 0.0314,
+      "t3_high": 0.0695,
+      "t3_close": 0.065
     },
     {
       "code": "603198",

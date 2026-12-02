@@ -1,85 +1,85 @@
 {
-  "generated_at": "2026-12-01T17:49:05+08:00",
+  "generated_at": "2026-12-02T17:47:05+08:00",
   "results": [
     {
       "name": "low_shadow2",
       "label": "低位上影模型2（双栏拆分·低位栏）",
       "exit": 0,
-      "seconds": 144.6
+      "seconds": 142.4
     },
     {
       "name": "lingpei",
       "label": "领湃模型 B_V3.4.1（前置试探·回落企稳）",
       "exit": 0,
-      "seconds": 328.2
+      "seconds": 435.1
     },
     {
       "name": "kaizhong",
       "label": "反包阳线前期入选模型 RY（2026-11-21 替换缩量二次突破V3作主提示）",
       "exit": 0,
-      "seconds": 143.6
+      "seconds": 126.2
     },
     {
       "name": "yida",
       "label": "怡达模型（阴跌+平台温和放量·D2提示）",
       "exit": 0,
-      "seconds": 125.7
+      "seconds": 121.7
     },
     {
       "name": "lotus",
       "label": "莲花模型 V1.4（下探实体一半战法·主策略V1.2+精选池四闸门）",
       "exit": 0,
-      "seconds": 120.4
+      "seconds": 117.2
     },
     {
       "name": "powei",
       "label": "破位后上涨模型（假破位收复）",
       "exit": 0,
-      "seconds": 197.4
+      "seconds": 178.5
     },
     {
       "name": "zhushanglang",
       "label": "主升浪 V5·奥雅式突破",
       "exit": 0,
-      "seconds": 135.4
+      "seconds": 133.6
     }
   ],
   "settlements": [
     {
       "model": "low_shadow2",
-      "batches": 10,
+      "batches": 11,
       "samples": 99,
-      "win_rate": 0.0715
+      "win_rate": 0.1035
     },
     {
       "model": "lingpei",
-      "batches": 9,
+      "batches": 10,
       "samples": 48,
-      "win_rate": 0.0486
+      "win_rate": 0.0597
     },
     {
       "model": "kaizhong",
-      "batches": 11,
-      "samples": 44,
-      "win_rate": 0.1476
+      "batches": 12,
+      "samples": 48,
+      "win_rate": 0.1705
     },
     {
       "model": "yida",
-      "batches": 4,
-      "samples": 788,
-      "win_rate": 0.6289
+      "batches": 5,
+      "samples": 1150,
+      "win_rate": 0.7176
     },
     {
       "model": "lotus",
-      "batches": 1,
-      "samples": 16,
-      "win_rate": null
+      "batches": 2,
+      "samples": 20,
+      "win_rate": 0.25
     },
     {
       "model": "powei",
-      "batches": 9,
-      "samples": 135,
-      "win_rate": 0.1207
+      "batches": 10,
+      "samples": 165,
+      "win_rate": 0.1611
     }
   ]
 }

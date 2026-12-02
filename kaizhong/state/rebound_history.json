@@ -345,7 +345,7 @@
     "hit_dates": [
       "2026-11-26"
     ],
-    "last_check": "2026-12-01",
+    "last_check": "2026-12-02",
     "note": "反包阳线入选，跟踪5日"
   },
   {
@@ -367,7 +367,7 @@
     "break_vol_x": 3.1,
     "score": 0.3165,
     "status": "tracking",
-    "ret": 1.9,
+    "ret": 1.99,
     "out_date": null,
     "out_reason": "",
     "v3_date": null,
@@ -378,7 +378,7 @@
       "2026-11-27",
       "2026-12-01"
     ],
-    "last_check": "2026-12-01",
+    "last_check": "2026-12-02",
     "note": "反包阳线入选，跟踪5日"
   },
   {
@@ -400,7 +400,7 @@
     "break_vol_x": 8.7,
     "score": 0.9917,
     "status": "tracking",
-    "ret": 5.23,
+    "ret": 6.13,
     "out_date": null,
     "out_reason": "",
     "v3_date": null,
@@ -409,9 +409,10 @@
     "hit_dates": [
       "2026-11-27",
       "2026-11-30",
-      "2026-12-01"
+      "2026-12-01",
+      "2026-12-02"
     ],
-    "last_check": "2026-12-01",
+    "last_check": "2026-12-02",
     "note": "反包阳线入选，跟踪5日"
   },
   {
@@ -433,7 +434,7 @@
     "break_vol_x": 6.68,
     "score": 0.9907,
     "status": "tracking",
-    "ret": -1.11,
+    "ret": 6.21,
     "out_date": null,
     "out_reason": "",
     "v3_date": null,
@@ -441,9 +442,10 @@
     "industry": "信息技术-通信设备-通信配套服务",
     "hit_dates": [
       "2026-11-27",
-      "2026-11-30"
+      "2026-11-30",
+      "2026-12-02"
     ],
-    "last_check": "2026-12-01",
+    "last_check": "2026-12-02",
     "note": "反包阳线入选，跟踪5日"
   },
   {
@@ -465,7 +467,7 @@
     "break_vol_x": 7.4,
     "score": 0.9762,
     "status": "tracking",
-    "ret": 0.77,
+    "ret": 7.81,
     "out_date": null,
     "out_reason": "",
     "v3_date": null,
@@ -474,7 +476,7 @@
     "hit_dates": [
       "2026-11-27"
     ],
-    "last_check": "2026-12-01",
+    "last_check": "2026-12-02",
     "note": "反包阳线入选，跟踪5日"
   },
   {
@@ -496,7 +498,7 @@
     "break_vol_x": 9.71,
     "score": 0.9111,
     "status": "tracking",
-    "ret": -0.77,
+    "ret": 7.39,
     "out_date": null,
     "out_reason": "",
     "v3_date": null,
@@ -504,9 +506,10 @@
     "industry": "机械设备-通用设备-其他通用机械",
     "hit_dates": [
       "2026-11-27",
-      "2026-11-30"
+      "2026-11-30",
+      "2026-12-02"
     ],
-    "last_check": "2026-12-01",
+    "last_check": "2026-12-02",
     "note": "反包阳线入选，跟踪5日"
   },
   {
@@ -559,7 +562,7 @@
     "break_vol_x": 3.72,
     "score": 0.8568,
     "status": "v3",
-    "ret": -4.03,
+    "ret": 0.16,
     "out_date": null,
     "out_reason": "",
     "v3_date": "2026-11-30",
@@ -568,7 +571,7 @@
     "hit_dates": [
       "2026-11-27"
     ],
-    "last_check": "2026-12-01",
+    "last_check": "2026-12-02",
     "note": "反包阳线入选，跟踪5日"
   },
   {
@@ -590,7 +593,7 @@
     "break_vol_x": 5.86,
     "score": 0.8541,
     "status": "v3",
-    "ret": 6.72,
+    "ret": 6.91,
     "out_date": null,
     "out_reason": "",
     "v3_date": "2026-12-01",
@@ -598,9 +601,10 @@
     "industry": "交运设备-铁路设备-其他铁路设备",
     "hit_dates": [
       "2026-11-27",
-      "2026-12-01"
+      "2026-12-01",
+      "2026-12-02"
     ],
-    "last_check": "2026-12-01",
+    "last_check": "2026-12-02",
     "note": "反包阳线入选，跟踪5日"
   },
   {
@@ -622,7 +626,7 @@
     "break_vol_x": 4.04,
     "score": 0.7722,
     "status": "tracking",
-    "ret": 2.44,
+    "ret": 1.38,
     "out_date": null,
     "out_reason": "",
     "v3_date": null,
@@ -632,7 +636,7 @@
       "2026-11-27",
       "2026-11-30"
     ],
-    "last_check": "2026-12-01",
+    "last_check": "2026-12-02",
     "note": "反包阳线入选，跟踪5日"
   },
   {
@@ -654,7 +658,7 @@
     "break_vol_x": 3.93,
     "score": 0.7605,
     "status": "tracking",
-    "ret": -0.88,
+    "ret": -0.36,
     "out_date": null,
     "out_reason": "",
     "v3_date": null,
@@ -662,9 +666,10 @@
     "industry": "交运设备-铁路设备-铁路专用设备及器材",
     "hit_dates": [
       "2026-11-27",
-      "2026-11-30"
+      "2026-11-30",
+      "2026-12-02"
     ],
-    "last_check": "2026-12-01",
+    "last_check": "2026-12-02",
     "note": "反包阳线入选，跟踪5日"
   },
   {
@@ -686,7 +691,7 @@
     "break_vol_x": 4.49,
     "score": 0.7528,
     "status": "tracking",
-    "ret": -0.59,
+    "ret": 1.19,
     "out_date": null,
     "out_reason": "",
     "v3_date": null,
@@ -695,7 +700,7 @@
     "hit_dates": [
       "2026-11-27"
     ],
-    "last_check": "2026-12-01",
+    "last_check": "2026-12-02",
     "note": "反包阳线入选，跟踪5日"
   },
   {
@@ -717,7 +722,7 @@
     "break_vol_x": 3.7,
     "score": 0.7513,
     "status": "tracking",
-    "ret": 6.01,
+    "ret": 6.36,
     "out_date": null,
     "out_reason": "",
     "v3_date": null,
@@ -726,7 +731,7 @@
     "hit_dates": [
       "2026-11-27"
     ],
-    "last_check": "2026-12-01",
+    "last_check": "2026-12-02",
     "note": "反包阳线入选，跟踪5日"
   },
   {
@@ -748,7 +753,7 @@
     "break_vol_x": 9.58,
     "score": 0.7503,
     "status": "tracking",
-    "ret": -0.15,
+    "ret": 0.0,
     "out_date": null,
     "out_reason": "",
     "v3_date": null,
@@ -757,7 +762,7 @@
     "hit_dates": [
       "2026-11-27"
     ],
-    "last_check": "2026-12-01",
+    "last_check": "2026-12-02",
     "note": "反包阳线入选，跟踪5日"
   },
   {
@@ -779,7 +784,7 @@
     "break_vol_x": 4.42,
     "score": 0.7363,
     "status": "tracking",
-    "ret": 0.08,
+    "ret": 1.74,
     "out_date": null,
     "out_reason": "",
     "v3_date": null,
@@ -787,9 +792,10 @@
     "industry": "互联网-互联网服务-游戏娱乐",
     "hit_dates": [
       "2026-11-27",
-      "2026-11-30"
+      "2026-11-30",
+      "2026-12-02"
     ],
-    "last_check": "2026-12-01",
+    "last_check": "2026-12-02",
     "note": "反包阳线入选，跟踪5日"
   },
   {
@@ -842,7 +848,7 @@
     "break_vol_x": 4.96,
     "score": 0.6847,
     "status": "v3",
-    "ret": 3.67,
+    "ret": 3.11,
     "out_date": null,
     "out_reason": "",
     "v3_date": "2026-11-30",
@@ -852,7 +858,7 @@
       "2026-11-27",
       "2026-11-30"
     ],
-    "last_check": "2026-12-01",
+    "last_check": "2026-12-02",
     "note": "反包阳线入选，跟踪5日"
   },
   {
@@ -874,7 +880,7 @@
     "break_vol_x": 5.42,
     "score": 0.673,
     "status": "tracking",
-    "ret": 1.1,
+    "ret": 6.13,
     "out_date": null,
     "out_reason": "",
     "v3_date": null,
@@ -883,7 +889,7 @@
     "hit_dates": [
       "2026-11-27"
     ],
-    "last_check": "2026-12-01",
+    "last_check": "2026-12-02",
     "note": "反包阳线入选，跟踪5日"
   },
   {
@@ -905,7 +911,7 @@
     "break_vol_x": 6.42,
     "score": 0.6728,
     "status": "tracking",
-    "ret": 6.61,
+    "ret": 7.54,
     "out_date": null,
     "out_reason": "",
     "v3_date": null,
@@ -914,7 +920,7 @@
     "hit_dates": [
       "2026-11-27"
     ],
-    "last_check": "2026-12-01",
+    "last_check": "2026-12-02",
     "note": "反包阳线入选，跟踪5日"
   },
   {
@@ -936,7 +942,7 @@
     "break_vol_x": 5.02,
     "score": 0.6461,
     "status": "tracking",
-    "ret": -2.27,
+    "ret": -1.94,
     "out_date": null,
     "out_reason": "",
     "v3_date": null,
@@ -946,7 +952,7 @@
       "2026-11-27",
       "2026-11-30"
     ],
-    "last_check": "2026-12-01",
+    "last_check": "2026-12-02",
     "note": "反包阳线入选，跟踪5日"
   },
   {
@@ -968,7 +974,7 @@
     "break_vol_x": 5.03,
     "score": 0.6161,
     "status": "tracking",
-    "ret": 20.99,
+    "ret": 28.33,
     "out_date": null,
     "out_reason": "",
     "v3_date": null,
@@ -977,7 +983,7 @@
     "hit_dates": [
       "2026-11-27"
     ],
-    "last_check": "2026-12-01",
+    "last_check": "2026-12-02",
     "note": "反包阳线入选，跟踪5日"
   },
   {
@@ -999,7 +1005,7 @@
     "break_vol_x": 7.01,
     "score": 0.5581,
     "status": "tracking",
-    "ret": 2.99,
+    "ret": 4.61,
     "out_date": null,
     "out_reason": "",
     "v3_date": null,
@@ -1008,7 +1014,7 @@
     "hit_dates": [
       "2026-11-27"
     ],
-    "last_check": "2026-12-01",
+    "last_check": "2026-12-02",
     "note": "反包阳线入选，跟踪5日"
   },
   {
@@ -1030,7 +1036,7 @@
     "break_vol_x": 3.64,
     "score": 0.4851,
     "status": "tracking",
-    "ret": 2.43,
+    "ret": 3.7,
     "out_date": null,
     "out_reason": "",
     "v3_date": null,
@@ -1039,7 +1045,7 @@
     "hit_dates": [
       "2026-11-27"
     ],
-    "last_check": "2026-12-01",
+    "last_check": "2026-12-02",
     "note": "反包阳线入选，跟踪5日"
   },
   {
@@ -1061,7 +1067,7 @@
     "break_vol_x": 7.33,
     "score": 0.4376,
     "status": "tracking",
-    "ret": 1.63,
+    "ret": 3.14,
     "out_date": null,
     "out_reason": "",
     "v3_date": null,
@@ -1070,7 +1076,7 @@
     "hit_dates": [
       "2026-11-27"
     ],
-    "last_check": "2026-12-01",
+    "last_check": "2026-12-02",
     "note": "反包阳线入选，跟踪5日"
   },
   {
@@ -1092,7 +1098,7 @@
     "break_vol_x": 3.51,
     "score": 0.4184,
     "status": "tracking",
-    "ret": -1.2,
+    "ret": -0.84,
     "out_date": null,
     "out_reason": "",
     "v3_date": null,
@@ -1102,7 +1108,7 @@
       "2026-11-27",
       "2026-11-30"
     ],
-    "last_check": "2026-12-01",
+    "last_check": "2026-12-02",
     "note": "反包阳线入选，跟踪5日"
   },
   {
@@ -1124,16 +1130,17 @@
     "break_vol_x": 4.44,
     "score": 0.4083,
     "status": "tracking",
-    "ret": -1.1,
+    "ret": -0.49,
     "out_date": null,
     "out_reason": "",
     "v3_date": null,
     "concepts": "西部大开发,中药概念,养老概念,央国企改革,独角兽,青蒿素,化妆品概念,创新药,特色药,融资融券,上证380,沪股通,富时罗素,标准普尔,破增发价股,2026中报首亏,基金减仓",
     "industry": "医药生物-中药生产-中药生产",
     "hit_dates": [
-      "2026-11-27"
+      "2026-11-27",
+      "2026-12-02"
     ],
-    "last_check": "2026-12-01",
+    "last_check": "2026-12-02",
     "note": "反包阳线入选，跟踪5日"
   },
   {
@@ -1155,7 +1162,7 @@
     "break_vol_x": 7.26,
     "score": 0.3511,
     "status": "out",
-    "ret": -3.67,
+    "ret": -4.28,
     "out_date": "2026-12-01",
     "out_reason": "收盘跌破0.5黄金分割线3.24",
     "v3_date": null,
@@ -1164,7 +1171,7 @@
     "hit_dates": [
       "2026-11-27"
     ],
-    "last_check": "2026-12-01",
+    "last_check": "2026-12-02",
     "note": "反包入选后破0.5线出局，持有2日"
   },
   {
@@ -1186,16 +1193,17 @@
     "break_vol_x": 11.26,
     "score": 0.6431,
     "status": "out",
-    "ret": -3.96,
+    "ret": -2.46,
     "out_date": "2026-12-01",
     "out_reason": "收盘跌破0.5黄金分割线7.16",
     "v3_date": null,
     "concepts": "网络安全,燃料电池概念,央国企改革,无人机,人工智能,工业互联网,数字孪生,数据中心,C2M概念,数据安全,机器人概念,新型工业化,电池技术,深股通,创业板综,QFII新进,基金减仓",
     "industry": "电气设备-输变电设备-电气仪表",
     "hit_dates": [
-      "2026-11-30"
+      "2026-11-30",
+      "2026-12-02"
     ],
-    "last_check": "2026-12-01",
+    "last_check": "2026-12-02",
     "note": "反包入选后破0.5线出局，持有1日"
   },
   {
@@ -1217,7 +1225,7 @@
     "break_vol_x": 5.7,
     "score": 0.6279,
     "status": "out",
-    "ret": -5.25,
+    "ret": -5.1,
     "out_date": "2026-12-01",
     "out_reason": "收盘跌破0.5黄金分割线19.48",
     "v3_date": null,
@@ -1226,7 +1234,7 @@
     "hit_dates": [
       "2026-11-30"
     ],
-    "last_check": "2026-12-01",
+    "last_check": "2026-12-02",
     "note": "反包入选后破0.5线出局，持有1日"
   },
   {
@@ -1248,7 +1256,7 @@
     "break_vol_x": 5.66,
     "score": 0.5789,
     "status": "out",
-    "ret": -4.89,
+    "ret": -2.9,
     "out_date": "2026-12-01",
     "out_reason": "收盘跌破0.5黄金分割线5.43",
     "v3_date": null,
@@ -1257,7 +1265,7 @@
     "hit_dates": [
       "2026-11-30"
     ],
-    "last_check": "2026-12-01",
+    "last_check": "2026-12-02",
     "note": "反包入选后破0.5线出局，持有1日"
   },
   {
@@ -1279,7 +1287,7 @@
     "break_vol_x": 4.99,
     "score": 0.5148,
     "status": "tracking",
-    "ret": -0.38,
+    "ret": -0.57,
     "out_date": null,
     "out_reason": "",
     "v3_date": null,
@@ -1288,7 +1296,7 @@
     "hit_dates": [
       "2026-11-30"
     ],
-    "last_check": "2026-12-01",
+    "last_check": "2026-12-02",
     "note": "反包阳线入选，跟踪5日"
   },
   {
@@ -1310,16 +1318,17 @@
     "break_vol_x": 7.57,
     "score": 0.5089,
     "status": "tracking",
-    "ret": -1.18,
+    "ret": -0.11,
     "out_date": null,
     "out_reason": "",
     "v3_date": null,
     "concepts": "智能电网,边缘计算,储能概念,发电机概念,电网概念,融资融券,创业板综,专精特新",
     "industry": "电气设备-输变电设备-电气自控设备",
     "hit_dates": [
-      "2026-11-30"
+      "2026-11-30",
+      "2026-12-02"
     ],
-    "last_check": "2026-12-01",
+    "last_check": "2026-12-02",
     "note": "反包阳线入选，跟踪5日"
   },
   {
@@ -1341,16 +1350,17 @@
     "break_vol_x": 4.35,
     "score": 0.4903,
     "status": "tracking",
-    "ret": -1.06,
+    "ret": 1.12,
     "out_date": null,
     "out_reason": "",
     "v3_date": null,
     "concepts": "智慧城市,国产软件,智慧政务,数据要素,房屋检测,AI应用,融资融券,沪股通,破发股,基金减仓",
     "industry": "信息技术-计算机软件-行业应用软件",
     "hit_dates": [
-      "2026-11-30"
+      "2026-11-30",
+      "2026-12-02"
     ],
-    "last_check": "2026-12-01",
+    "last_check": "2026-12-02",
     "note": "反包阳线入选，跟踪5日"
   },
   {
@@ -1372,16 +1382,17 @@
     "break_vol_x": 6.24,
     "score": 0.3905,
     "status": "out",
-    "ret": -0.55,
+    "ret": 2.53,
     "out_date": "2026-12-01",
     "out_reason": "收盘跌破0.5黄金分割线12.59",
     "v3_date": null,
     "concepts": "电商概念,猪肉概念,冷链物流,鸡肉概念,预制菜概念,转债标的,破发股,2026中报首亏,基金减仓",
     "industry": "农林牧渔-畜牧业-养殖",
     "hit_dates": [
-      "2026-11-30"
+      "2026-11-30",
+      "2026-12-02"
     ],
-    "last_check": "2026-12-01",
+    "last_check": "2026-12-02",
     "note": "反包入选后破0.5线出局，持有1日"
   },
   {
@@ -1403,7 +1414,7 @@
     "break_vol_x": 8.28,
     "score": 0.3343,
     "status": "out",
-    "ret": -3.0,
+    "ret": -2.83,
     "out_date": "2026-12-01",
     "out_reason": "收盘跌破0.5黄金分割线5.59",
     "v3_date": null,
@@ -1412,7 +1423,7 @@
     "hit_dates": [
       "2026-11-30"
     ],
-    "last_check": "2026-12-01",
+    "last_check": "2026-12-02",
     "note": "反包入选后破0.5线出局，持有1日"
   },
   {
@@ -1434,7 +1445,7 @@
     "break_vol_x": 6.22,
     "score": 0.7697,
     "status": "tracking",
-    "ret": 0.0,
+    "ret": -1.9,
     "out_date": null,
     "out_reason": "",
     "v3_date": null,
@@ -1443,7 +1454,100 @@
     "hit_dates": [
       "2026-12-01"
     ],
-    "last_check": "2026-12-01",
+    "last_check": "2026-12-02",
+    "note": "反包阳线入选，跟踪5日"
+  },
+  {
+    "code": "600728",
+    "name": "佳都科技",
+    "date": "2026-12-02",
+    "buy_price": 4.68,
+    "gold_500": 4.48,
+    "gold_382": 4.53,
+    "gold_618": 4.43,
+    "gold_h": 4.68,
+    "gold_l": 4.28,
+    "bd_date": "2026-11-26",
+    "b1_date": "2026-10-29",
+    "platform_top": 4.77,
+    "support": 4.4,
+    "plat_conc": 0.981,
+    "body": 9.35,
+    "break_vol_x": 6.92,
+    "score": 0.8723,
+    "status": "tracking",
+    "ret": 0.0,
+    "out_date": null,
+    "out_reason": "",
+    "v3_date": null,
+    "concepts": "移动支付,云计算,智慧城市,大数据,安防概念,人工智能,生物识别,独角兽,华为概念,超清视频,数字孪生,数据中心,蚂蚁金服概念,华为昇腾,元宇宙概念,数据安全,数字经济,机器人概念,信创,Web3.0,数据要素,空间计算,多模态AI,AI制药（医疗）,AI应用,融资融券,沪股通,富时罗素,标准普尔,小盘股,小盘成长,2026中报预减,股权分散,高市盈率",
+    "industry": "信息技术-计算机软件-其他软件服务",
+    "hit_dates": [
+      "2026-12-02"
+    ],
+    "last_check": "2026-12-02",
+    "note": "反包阳线入选，跟踪5日"
+  },
+  {
+    "code": "603332",
+    "name": "苏州龙杰",
+    "date": "2026-12-02",
+    "buy_price": 11.24,
+    "gold_500": 11.01,
+    "gold_382": 11.06,
+    "gold_618": 10.96,
+    "gold_h": 11.3,
+    "gold_l": 10.78,
+    "bd_date": "2026-11-26",
+    "b1_date": "2026-10-22",
+    "platform_top": 12.16,
+    "support": 11.21,
+    "plat_conc": 0.957,
+    "body": 4.27,
+    "break_vol_x": 7.35,
+    "score": 0.4408,
+    "status": "tracking",
+    "ret": 0.0,
+    "out_date": null,
+    "out_reason": "",
+    "v3_date": null,
+    "concepts": "机构重仓,标准普尔,2026中报预增,高成长股",
+    "industry": "基础化工-合成纤维及树脂-涤纶",
+    "hit_dates": [
+      "2026-12-02"
+    ],
+    "last_check": "2026-12-02",
+    "note": "反包阳线入选，跟踪5日"
+  },
+  {
+    "code": "600559",
+    "name": "老白干酒",
+    "date": "2026-12-02",
+    "buy_price": 10.96,
+    "gold_500": 10.8,
+    "gold_382": 10.84,
+    "gold_618": 10.77,
+    "gold_h": 11.15,
+    "gold_l": 10.59,
+    "bd_date": "2026-11-26",
+    "b1_date": "2026-11-03",
+    "platform_top": 11.74,
+    "support": 10.82,
+    "plat_conc": 0.98,
+    "body": 2.91,
+    "break_vol_x": 3.85,
+    "score": 0.4055,
+    "status": "tracking",
+    "ret": 0.0,
+    "out_date": null,
+    "out_reason": "",
+    "v3_date": null,
+    "concepts": "央国企改革,白酒,酿酒概念,味蕾经济,融资融券,上证380,沪股通,富时罗素,标准普尔,小盘股,小盘价值,反转股,基金减仓",
+    "industry": "食品饮料-饮料-白酒",
+    "hit_dates": [
+      "2026-12-02"
+    ],
+    "last_check": "2026-12-02",
     "note": "反包阳线入选，跟踪5日"
   }
 ]
