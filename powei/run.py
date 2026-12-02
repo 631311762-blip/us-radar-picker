@@ -175,8 +175,26 @@ def _support(win):
     # 标准窄幅平台。全市场验证准确率/收益率基本不变，新增信号交给评分系统按质量排序。
     return best, True
 
-def detect(bars, const=None):
-    """返回该股票所有「假破位+收复」事件。events 含支撑/破位日/信号日/量比/各周期收益/距今。"""
+def _limit_pct(code, name=""):
+    """按板块返回涨跌停幅度（用于封板涨停识别）。"""
+    s = (code or "").lower()
+    if "st" in (name or "").lower(): return 0.05
+    if s.startswith("bj"): return 0.30
+    if s.startswith("sh688") or s.startswith("sz30"): return 0.20
+    return 0.10
+
+def _is_sealed(bars, idx, code, name=""):
+    """判定该日是否「封板涨停」：收盘==当日最高 且 涨幅达该板块涨停阈值×0.98。"""
+    if idx < 1 or idx >= len(bars): return False
+    bar = bars[idx]
+    prev = bars[idx-1]["close"]
+    if prev <= 0 or bar["close"] <= 0: return False
+    chg = bar["close"]/prev - 1
+    return abs(bar["close"]-bar["high"]) < 1e-6 and chg >= _limit_pct(code,name)*0.98
+
+def detect(bars, const=None, code=None, name=""):
+    """返回该股票所有「假破位+收复」事件。events 含支撑/破位日/信号日/量比/各周期收益/距今。
+    code/name 仅用于识别封板涨停（评分卡折价因子）；不传则 sealed=False，不影响其余检测。"""
     c = const or CONST
     WIN = c["WIN"]; RANGE_MAX = c["RANGE_MAX"]; TOUCH_MIN = c["TOUCH_MIN"]
     BREAK_PCT = c["BREAK_PCT"]; RECLAIM_WIN = c["RECLAIM_WIN"]; RECLAIM_PCT = c["RECLAIM_PCT"]
@@ -353,6 +371,7 @@ def detect(bars, const=None):
             "vol_ratio": round(bars[sig]["volume"] / avgvol, 2) if avgvol else None,
             "body": round(rb_body / rb_open * 100, 2),       # 收复日实体%（v2评分卡用）
             "upper": round(rb_up / rb_open * 100, 2),        # 收复日上影%（v2评分卡用）
+            "sealed": _is_sealed(bars, sig, code, name),      # 提示日封板涨停（v3评分折价用）
             "r5": ret(5), "r10": ret(10), "r20": ret(20),
             "peak10": peak(10), "peak20": peak(20), "dd20": dd(20),
             "op": op, "hold3_ret": op.get("hold3_ret"),
@@ -393,14 +412,17 @@ def score(e):
         s += 15
     return s
 
-# ── v2 评分卡（5日收益Top50反推，2026-11-30定稿）──
-# 用户要求：与"当日提供样本"统一，改用同一套评分。特征：破位→收复间隔(gap)、
-# 收复日量比、收复日实体%、收复日上影%。均为信号日已知，无前视偏差。
+# ── v3 评分卡（2026-12-02 定稿：改用「次日开盘买入5日收益」为标尺 + 涨停折价）──
+# 用户归因发现：提示日封板涨停股次日高开回落，实盘收益反而更差（2026全市场：
+# 封板组次日开盘买5日 3.65%/胜率61.5%，非封板 4.34%/胜率77.2%）。
+# 故把标尺从「提示日收盘买入」换成可成交的「次日开盘买入」，重新对四特征分档定分，
+# 并对封板涨停加 -2 折价。时间外验证：上/下半年五档均单调递增，无过拟合。
 SCORE_V2_CARD = {
-    "GAP_EDGES": [0, 2, 4, 7, 11, 100],   "GAP_PTS": [0, 2, 4, 6, 3, 1],
-    "VOL_EDGES": [0, 0.7, 1.0, 1.5, 2.5, 4, 100], "VOL_PTS": [1, 3, 5, 7, 6, 2],
-    "BODY_EDGES": [0, 3, 5, 8, 12, 100],  "BODY_PTS": [0, 3, 5, 8, 6],
-    "UPPER_EDGES": [0, 0.01, 3, 8, 15, 100], "UPPER_PTS": [6, 5, 3, 1, 0],
+    "GAP_EDGES": [0, 2, 4, 7, 11, 100],   "GAP_PTS": [3, 3, 2, 3, 0],
+    "VOL_EDGES": [0, 0.7, 1.0, 1.5, 2.5, 4, 100], "VOL_PTS": [3, 3, 3, 3, 2, 2],
+    "BODY_EDGES": [0, 3, 5, 8, 12, 100],  "BODY_PTS": [0, 3, 3, 3, 3],
+    "UPPER_EDGES": [0, 0.01, 3, 8, 15, 100], "UPPER_PTS": [2, 3, 4, 0, 0],
+    "LIMITUP_DISCOUNT": 2,   # 提示日封板涨停扣2分（次日高开回落折价）
 }
 
 def _band(v, edges, pts):
@@ -410,12 +432,15 @@ def _band(v, edges, pts):
     return pts[-1]
 
 def score_v2(e):
-    """v2评分卡：gap + 量比 + 实体% + 上影%（越高越好，与本地推送一致）。"""
+    """v3评分卡：gap + 量比 + 实体% + 上影%，封板涨停折价（标尺=次日开盘买5日收益）。"""
     c = SCORE_V2_CARD
-    return (_band(e.get("break_to_sig") or 0, c["GAP_EDGES"], c["GAP_PTS"])
-            + _band(e.get("vol_ratio") or 0, c["VOL_EDGES"], c["VOL_PTS"])
-            + _band(e.get("body") or 0, c["BODY_EDGES"], c["BODY_PTS"])
-            + _band(e.get("upper") if e.get("upper") is not None else 99, c["UPPER_EDGES"], c["UPPER_PTS"]))
+    s = (_band(e.get("break_to_sig") or 0, c["GAP_EDGES"], c["GAP_PTS"])
+         + _band(e.get("vol_ratio") or 0, c["VOL_EDGES"], c["VOL_PTS"])
+         + _band(e.get("body") or 0, c["BODY_EDGES"], c["BODY_PTS"])
+         + _band(e.get("upper") if e.get("upper") is not None else 99, c["UPPER_EDGES"], c["UPPER_PTS"]))
+    if e.get("sealed"):
+        s -= c.get("LIMITUP_DISCOUNT", 0)
+    return s
 
 
 # ============================ 操作策略（本模型「管三天」） ============================
@@ -635,7 +660,7 @@ def run_review(ctx, max_age=None, top_n=None):
         if not bars:
             continue
         nb = _norm(bars)
-        for e in detect(nb):
+        for e in detect(nb, code=code, name=name):
             if e["age"] <= max_age:
                 e["code"] = code; e["name"] = name
                 e["board"] = u.get("board", ""); e["close"] = e.get("sig_close")
@@ -914,7 +939,7 @@ def run_selftest():
         bars = _norm(raw)
         if not bars:
             log(name, "无数据"); continue
-        evs = detect(bars)
+        evs = detect(bars, code=code, name=name)
         log("%s(%s) 全周期检出事件 %d 个" % (name, code, len(evs)))
         for e in evs[-4:]:
             log("   支撑=%.2f 破位=%s 信号=%s 量比=%s R20=%.1f%% PEAK20=%.1f%% age=%d" % (
