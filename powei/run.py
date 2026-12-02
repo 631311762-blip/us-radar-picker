@@ -796,6 +796,8 @@ def _push_report(top_picks, today, positions=None, skipped=0):
             e["code"], (e.get("name", "") + _resonance_mark(e["code"])), tag, score_v2(e), e["support"]))
     # 历史持仓跟进
     positions = positions if positions is not None else []
+    # 2026-12-02 用户要求：历史持仓累计跌幅≥7%(相对推荐基准价entry)→不再推送
+    positions = [p for p in positions if (p.get("final_ret") is None or p["final_ret"] > -7.0)]
     active = [p for p in positions if p.get("status") == "持有中"]
     closed = [p for p in positions if p.get("status") != "持有中"]
     if active or closed:
