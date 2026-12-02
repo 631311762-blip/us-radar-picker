@@ -134,6 +134,18 @@ def main():
         print("=" * 78)
         r = OY.build()
 
+        # ── ②a 评分Top6筛选（2026-11-30 用户要求：微信只推评分最高的6只）──
+        #    对 build 全部命中票用 11 维形态评分排序，取 Top6 覆盖 latpicks；
+        #    其余命中票写入对照组台账 score_control.json 滚动统计，供评分迭代。
+        try:
+            import oya_score as SC
+            _top6, _control = SC.select_from_build(r, topn=6)
+            r["latpicks"] = _top6          # 后续 record/正文/历史回顾都用这6只
+            r["allpicks"] = _top6
+            r["_control_n"] = len(_control)
+        except Exception as e:
+            print("  [警告] 评分Top6筛选异常，本次沿用build全名单：", e)
+
         # ── ②③b 推送前最终硬闸门（2026-11-13 用户：「立信审计票不该推送给我」）
         #    无条件生效：只要流水线共同前置层产出的 lixin_exclude.json 存在，
         #    主榜里出现名单内个股就直接 ABORT —— 不 record、不推送、不污染台账。
@@ -239,7 +251,7 @@ def main():
     #    一律不再进微信正文；各模块自身的计算/记账闭环照常执行，不受影响。
     md = [f"> **主升浪 V5·奥雅式突破**｜基准日 **{r['base_date']}**｜候选池 {r['universe']} 只\n"]
 
-    # 新模型当日样本（试盘→破位→盘中放量突破首日推）
+    # 新模型当日样本（评分Top6；试盘→破位→盘中放量突破首日推）
     try:
         md += OY.render_oya_md(r)
     except Exception as e:
@@ -247,9 +259,11 @@ def main():
         for i, p in enumerate(latpicks, 1):
             md.append(f"{i}. {fmt(p)}")
 
-    # 历史推荐持续表现（只跟涨的，破位/放量下跌/阴包阳即停）
+    # 历史推荐持续表现（微信展示：首推后5日内、曾进Top6、仍涨的；破位/单日大跌≥7%/放量下跌/阴包阳即停。后台g10结算不受影响）
     try:
-        md += OY.render_follow_md(r)
+        import oya_score as _SC
+        _wl = _SC.push_history_codes()
+        md += OY.render_follow_md(r, whitelist=_wl)
     except Exception as e:
         print("  [警告] 奥雅跟踪段生成失败，不影响主流程：", e)
 

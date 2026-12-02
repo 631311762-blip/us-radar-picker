@@ -42,10 +42,16 @@ for _f in ("predictions.json", "score_features.json", "top5_first.json"):
             pass
 CODES = list(CACHE.keys())
 P = O.PARAMS
+# 首推去重窗口（2026-11-30 用户修订：5日内推过才去重，30日跨度太长会漏掉二次启动）
+DEDUP_DAYS = 5
 
 MODEL_F = os.path.join(HERE, "score_model.json")
 LEDGER_F = os.path.join(HERE, "score_ledger.json")
 FEAT_F = os.path.join(HERE, "score_features.json")
+# 2026-11-30 用户要求：微信只推评分Top6；历史回顾也只跟这6只；
+# 其余满足奥雅形态但未入选的票做对照组台账，滚动统计收益供评分系统迭代。
+PUSH_F = os.path.join(HERE, "score_push.json")      # 每次实推的Top6（历史回顾白名单）
+CONTROL_F = os.path.join(HERE, "score_control.json")  # 对照组：命中未入选，带特征+收益
 
 # 特征维度与分档边界（试盘—压力—突破—低位）
 FEATURE_EDGES = {
@@ -140,14 +146,14 @@ def collect_features():
 
 
 def dedup_first(records):
-    """30 日内同票只留首次提示日（正式推送首推口径）"""
+    """DEDUP_DAYS 日内同票只留首次提示日（正式推送首推口径，2026-11-30 改为5日）"""
     records = sorted(records, key=lambda x: (x["code"], x["date"]))
     ref = max((b for b in CACHE.values() if b), key=lambda b: len(b))
     IDX = {x["date"]: i for i, x in enumerate(ref)}
     seen, out = {}, []
     for r in records:
         last = seen.get(r["code"])
-        if last and (IDX.get(r["date"], 0) - IDX.get(last, 0)) <= 30:
+        if last and (IDX.get(r["date"], 0) - IDX.get(last, 0)) <= DEDUP_DAYS:
             continue
         seen[r["code"]] = r["date"]
         out.append(r)
@@ -272,7 +278,7 @@ def feats_from_live(x, b, idx):
 
 
 def scan_hits(base):
-    """离线复现正式准入：扫 CACHE 中 base 日的奥雅命中票（detect 原样），再做30日首推去重"""
+    """离线复现正式准入：扫 CACHE 中 base 日的奥雅命中票（detect 原样），再做5日首推去重"""
     hits = []
     for code, b in CACHE.items():
         if not b or len(b) < 200:
@@ -291,13 +297,15 @@ def scan_hits(base):
         ev.update(code=code, name=NAME.get(code, ""), date=base,
                   close=b[idx]["last"], idx=idx)
         hits.append(ev)
-    # 30 日首推去重：读 predictions.json 历史首推日
+    # 5 日首推去重（2026-11-30 修订）：读 predictions.json 历史首推日
     hist = []
     pf = os.path.join(HERE, "predictions.json")
     if os.path.exists(pf):
         try:
             for d in json.load(open(pf, encoding="utf-8")):
-                if d.get("model") == O.MODEL_TAG and d.get("date") and d.get("code"):
+                # 只看基准日之前的历史推送；排除当天自身（重跑/重推场景会被自己过滤）
+                if (d.get("model") == O.MODEL_TAG and d.get("date")
+                        and d.get("code") and d["date"] < base):
                     hist.append((d["date"], d["code"]))
         except Exception:
             pass
@@ -312,7 +320,7 @@ def scan_hits(base):
     fresh = []
     for ev in hits:
         lp = last_push.get(ev["code"])
-        if lp and lp in di and base in di and (di[base] - di[lp]) <= 30:
+        if lp and lp in di and base in di and (di[base] - di[lp]) <= DEDUP_DAYS:
             continue
         fresh.append(ev)
     return fresh
@@ -391,6 +399,132 @@ def pick(target_date=None, topn=6):
     json.dump(ledger, open(LEDGER_F, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
     print(f"台账已更新：{LEDGER_F}（共 {len(ledger)} 条）")
     return top
+
+
+# ══════════════════════════════════════════════════════════════════════
+# 2026-11-30 用户要求：微信只推评分Top6；历史回顾只跟这6只；
+# 其余满足奥雅形态但未入选者入对照组，滚动统计收益供评分系统迭代。
+# ══════════════════════════════════════════════════════════════════════
+def _load_json(path, default):
+    if not os.path.exists(path):
+        return default
+    try:
+        return json.load(open(path, encoding="utf-8"))
+    except Exception:
+        return default
+
+
+def select_from_build(r, topn=6, write_control=True):
+    """对 OY.build() 的命中票（r['latpicks']，字段完整）用评分模型打分，
+    按评分排序取 TopN 作为推送名单；其余命中票写入对照组台账。
+    返回 (picks, control) —— picks 元素仍是原始 build 票（含 oya_stop 等完整字段），
+    额外挂上 _score / _score_detail，方便正文展示与 record。"""
+    model = _load_json(MODEL_F, None)
+    if not model:
+        # 评分模型缺失：降级为原 build 排序全部，绝不推空榜
+        print("  [警告] score_model.json 缺失，评分Top6降级为原build名单")
+        return r["latpicks"], []
+    base = r["base_date"]
+    # 名称补全（build 命中票通常已有 name，缺失时在线补）
+    fill_names([x.get("code") for x in r["latpicks"] if x.get("code")])
+    for x in r["latpicks"]:
+        if not x.get("name"):
+            x["name"] = NAME.get(x["code"], x["code"])
+    scored = []
+    for x in r["latpicks"]:
+        code = x["code"]
+        b = CACHE.get(code) or []
+        idxs = [i for i, z in enumerate(b) if z["date"] == base]
+        idx = idxs[0] if idxs else (len(b) - 1 if b else -1)
+        if idx < 0:
+            continue
+        ft = feats_from_live(x, b, idx)
+        if not ft:
+            continue
+        s, detail = score_row(ft, model)
+        y = dict(x)                      # 保留 build 全部字段
+        y["_score"] = s
+        y["_score_detail"] = detail
+        y["_features"] = ft
+        scored.append(y)
+    scored.sort(key=lambda x: -x["_score"])
+    picks = scored[:topn]
+    control = scored[topn:]
+    print(f"评分Top{topn}选股 {base}：build命中 {len(scored)} 只 → 推送 {len(picks)} 只、对照组 {len(control)} 只")
+    for i, x in enumerate(picks, 1):
+        print(f"  ⭐{i}. {x.get('name')}({x['code']}) 评分{x['_score']} "
+              f"突破{x.get('oya_break')}% 试盘{x.get('oya_probe_date')}")
+    # 记录推送台账（历史回顾白名单）：date+code 去重
+    push = _load_json(PUSH_F, [])
+    have = {(p.get("date"), p.get("code")) for p in push}
+    for x in picks:
+        if (base, x["code"]) not in have:
+            push.append(dict(date=base, code=x["code"], name=x.get("name", ""),
+                             score=x["_score"], close=x.get("close")))
+    json.dump(push, open(PUSH_F, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
+    # 对照组落盘（命中未入选，带特征+评分，待滚动统计收益）
+    if write_control:
+        ctrl = _load_json(CONTROL_F, [])
+        have_c = {(p.get("date"), p.get("code")) for p in ctrl}
+        for x in control:
+            if (base, x["code"]) in have_c:
+                continue
+            ctrl.append(dict(
+                date=base, code=x["code"], name=x.get("name", ""),
+                close=x.get("close"), score=x["_score"],
+                score_detail=x["_score_detail"], features=x["_features"],
+                oya_break=x.get("oya_break"), vol_x=x.get("oya_vol_x"),
+                oya_probe_date=x.get("oya_probe_date"),
+                oya_pressure=x.get("oya_pressure"),
+                is_limit_up=x.get("is_limit_up", False),
+                status="tracking", track=[], g5=None, r5=None, t1_ret5=None))
+        json.dump(ctrl, open(CONTROL_F, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
+        print(f"  对照组台账：{CONTROL_F}（累计 {len(ctrl)} 条）")
+    return picks, control
+
+
+def push_history_codes():
+    """返回推送历史白名单 {(code, date), ...} —— 供历史回顾只跟曾进Top6的票"""
+    push = _load_json(PUSH_F, [])
+    return {(p["code"], p["date"]) for p in push if p.get("code") and p.get("date")}
+
+
+def control_update():
+    """滚动更新对照组台账：每笔未入选票的5日收益 + 次日买入口径，供评分迭代"""
+    ctrl = _load_json(CONTROL_F, [])
+    if not ctrl:
+        print("对照组台账为空，先运行一次推送选股")
+        return
+    updated = 0
+    for rec in ctrl:
+        b = CACHE.get(rec["code"]) or []
+        idxs = [i for i, z in enumerate(b) if z["date"] == rec["date"]]
+        if not idxs:
+            continue
+        i = idxs[0]
+        c0 = rec["close"] or b[i]["last"]
+        seg = b[i + 1:i + 6]
+        if not seg:
+            continue
+        track = [dict(d=z["date"], ret=round((z["last"] / c0 - 1) * 100, 2),
+                      high=round((z["high"] / c0 - 1) * 100, 2)) for z in seg]
+        rec["track"] = track
+        rec["g5"] = round(max(t["high"] for t in track), 2)
+        rec["r5"] = round((seg[-1]["last"] / c0 - 1) * 100, 2)
+        if i + 1 < len(b):
+            o1 = b[i + 1]["open"]
+            rec["t1_gap"] = round((o1 / c0 - 1) * 100, 2)
+            if i + 5 < len(b):
+                rec["t1_ret5"] = round((b[i + 5]["last"] / o1 - 1) * 100, 2)
+        rec["days"] = len(track)
+        rec["status"] = "done" if len(track) >= 5 else "tracking"
+        updated += 1
+    json.dump(ctrl, open(CONTROL_F, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
+    done = [x for x in ctrl if x.get("status") == "done"]
+    print(f"对照组更新 {updated} 条；已结算 {len(done)} 条")
+    if done:
+        print(f"  对照组 g5均值 {statistics.mean(x['g5'] for x in done):.2f}% "
+              f">10%命中 {sum(1 for x in done if x['g5'] > 10) / len(done) * 100:.1f}%")
 
 
 def ledger_update():
@@ -513,7 +647,8 @@ if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("--train", action="store_true")
     ap.add_argument("--pick", nargs="?", const="", help="选Top6；可跟指定日期")
-    ap.add_argument("--ledger", action="store_true", help="更新5日跟踪台账")
+    ap.add_argument("--ledger", action="store_true", help="更新5日跟踪台账（Top6）")
+    ap.add_argument("--control-update", action="store_true", help="更新对照组台账收益")
     ap.add_argument("--report", action="store_true", help="回放验证评分有效性")
     args = ap.parse_args()
     if args.train:
@@ -522,6 +657,8 @@ if __name__ == "__main__":
         pick(args.pick or None)
     elif args.ledger:
         ledger_update()
+    elif args.control_update:
+        control_update()
     elif args.report:
         report()
     else:

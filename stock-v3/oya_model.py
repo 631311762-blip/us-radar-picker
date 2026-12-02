@@ -51,6 +51,8 @@ PARAMS = dict(
     # 回退对照：把 max_vol_x 设为很大(如99)即关闭该闸门。
     max_vol_x=3.5,
 )
+# 首推去重窗口（2026-11-30 用户修订：5日内推过才去重，30日跨度太长漏掉二次启动）
+DEDUP_DAYS = 5
 MODEL_TAG = "v5-oya"
 
 
@@ -420,7 +422,8 @@ def build():
     hist = _load_oya_history()
     last_push = {}
     for d, c in hist:
-        if c and d and (c not in last_push or d > last_push[c]):
+        # 只看基准日之前的历史推送，排除当天自身（重推场景）
+        if c and d and d < base_date and (c not in last_push or d > last_push[c]):
             last_push[c] = d
     # 2026-11-26 修复：把历史首推日并入日历再算间隔，避免历史日不在当前rows窗口时去重失效
     cal = sorted(set([x["date"] for x in rows] + list(last_push.values()) + [base_date]))
@@ -429,7 +432,7 @@ def build():
     followed = []
     for r in hits:
         lp = last_push.get(r["code"])
-        if lp and lp in di and base_date in di and (di[base_date] - di[lp]) <= 30:
+        if lp and lp in di and base_date in di and (di[base_date] - di[lp]) <= DEDUP_DAYS:
             r["oya_repeat"] = 1
             followed.append(r)
         else:
@@ -564,11 +567,15 @@ def render_oya_md(r):
     """当日主推：精简到每只 1 行关键信息（用户 2026-11-18 要求）"""
     md = []
     fp = r.get("latpicks", [])
-    md.append("### 🎯 今日主推（奥雅式放量突破·首日推）")
+    md.append("### 🎯 今日主推（奥雅形态评分 Top6）")
     if not fp:
         md.append("　今日无符合奥雅形态的新提示日（宁缺勿滥，不硬凑）。")
-    # 易点共振票置于最前并重点标识（build 已排序，这里 Doubly 保证）
-    fp = sorted(fp, key=lambda x: -x.get("oya_yd_prior", 0))
+    # 2026-11-30：若已按评分Top6筛选（带 _score），严格按评分降序展示，不再按易点重排；
+    # 否则沿用旧逻辑（易点共振票置顶）。
+    if any(x.get("_score") is not None for x in fp):
+        fp = sorted(fp, key=lambda x: -(x.get("_score") or 0))
+    else:
+        fp = sorted(fp, key=lambda x: -x.get("oya_yd_prior", 0))
     for i, x in enumerate(fp, 1):
         probe = x.get("oya_probe_date") or "—"
         tags = []
@@ -585,9 +592,10 @@ def render_oya_md(r):
         if x.get("oya_low_shadow"):
             tags.append(f"📍低位影{x['oya_ls_date'][5:]}")
         tag = f" [{'/'.join(tags)}]" if tags else ""
+        _sc = f" 评分{x['_score']}" if x.get("_score") is not None else ""
         md.append(
             f"{i}. **{x['name']}** `{x['code']}` 收{x['close']} ({x['day_chg']:+.1f}%) "
-            f"试盘{probe[5:]} 破+{x.get('oya_break', 0):.0f}% 量{x.get('oya_vol_x')}×{tag}")
+            f"试盘{probe[5:]} 破+{x.get('oya_break', 0):.0f}% 量{x.get('oya_vol_x')}×{tag}{_sc}")
     md.append("")
     return md
 
@@ -652,41 +660,58 @@ def _vol_ma(b, j, n=5):
     return sum(z.get("volume", 0) for z in w) / len(w)
 
 
-def _bad_signals(b, i, stop):
+def _bad_signals(b, i, stop, upto=None):
     """提示日之后逐根扫描，返回最早出现的看跌/终止信号 (日期, 原因, 说明)
-       终止信号三类：破位（收盘跌破止损线）/ 放量下跌 / 阴包阳"""
-    for j in range(i + 1, len(b)):
+       终止信号四类：破位（收盘跌破止损线）/ 单日大跌≥7% / 放量下跌 / 阴包阳
+       2026-12-02 用户修订：新增「单日大跌≥7%」硬止损（相对前收盘，不看量），
+       避免汇洲智能12-01缩量跌8%这类漏判。
+       upto：扫描上界（不含），用于微信5日展示窗口；None=扫到末尾。"""
+    end = upto if upto is not None else len(b)
+    for j in range(i + 1, end):
         z = b[j]
         prev = b[j - 1] if j > 0 else None
         # 1) 破位：收盘跌破止损线
         if z["last"] < stop:
             return z["date"], "破位", f"收盘{z['last']:.2f}跌破止损{stop}"
-        # 2) 放量下跌：跌幅≥5% 且 成交量≥前5日均量×1.5
+        # 2) 单日大跌：较前一日收盘跌幅≥7%（不看量，硬止损）
+        if prev and prev.get("last"):
+            daychg = (z["last"] / prev["last"] - 1) * 100
+            if daychg <= -7.0:
+                return z["date"], "单日大跌", f"较前收盘{prev['last']:.2f}单日{daychg:.1f}%（≥7%硬止损）"
+        # 3) 放量下跌：跌幅≥5% 且 成交量≥前5日均量×1.5
         if prev:
             vma = _vol_ma(b, j, 5)
             chg = (z["last"] / prev["last"] - 1) * 100 if prev["last"] else 0.0
             if chg <= -5.0 and vma > 0 and z.get("volume", 0) >= vma * 1.5:
                 return z["date"], "放量下跌", f"{chg:.1f}%且量{z.get('volume',0):.0f}≥前5日均量×1.5"
-        # 3) 阴包阳：当日阴线实体完全吞没前一日阳线实体
+        # 4) 阴包阳：当日阴线实体完全吞没前一日阳线实体
         if prev and prev["last"] > prev["open"] and z["last"] < z["open"]:
             if z["open"] >= prev["last"] and z["last"] <= prev["open"]:
                 return z["date"], "阴包阳", f"开{z['open']:.2f}收{z['last']:.2f}吞没前日阳线"
     return None, None, None
 
 
-def render_follow_md(r):
-    """历史推荐跟踪（用户 2026-11-18二次修订）：
+FOLLOW_DAYS = 5   # 微信「历史跟踪」窗口：首推后最多5个交易日（用户2026-12-02要求；后台g10结算不受影响）
+
+
+def render_follow_md(r, whitelist=None):
+    """历史推荐跟踪（微信正文展示口径）：
        · 只跟【当前仍上涨】（累计收益>0）的票，涨不动的不再展示；
-       · 终止信号三类：破位 / 放量下跌 / 阴包阳，命中即标注说明、写停止台账，之后不再推送；
-       · 已停止的票永久退出跟踪。"""
+       · 终止信号四类：破位 / 单日大跌≥7% / 放量下跌 / 阴包阳，命中即标注说明、写停止台账，之后不再推送；
+       · 已停止的票永久退出跟踪。
+       · 2026-11-30：whitelist 非空时只跟曾进入评分Top6的票（推送历史白名单）。
+       · 2026-12-02：微信历史跟踪窗口收敛为【首推后5个交易日】，超出即静默退出不再展示；
+                     注意——这只是微信展示口径，后台 feedback 的 g10 结算仍为10日，不受影响。"""
     picks = _first_picks()
+    if whitelist is not None:
+        picks = [x for x in picks if (x["code"], x["date"]) in whitelist]
     if not picks:
         return []
     cache, _ = R.load_cache()
     if not cache:
         return []
     stopped = _load_stopped()
-    md = ["### 🔁 历史推荐跟踪（只跟涨的｜破位/放量下跌/阴包阳即停）"]
+    md = [f"### 🔁 历史Top6跟踪（首推后{FOLLOW_DAYS}日内、仍上涨的｜破位/单日大跌≥7%/放量下跌/阴包阳即停）"]
     active, just_stopped = [], []
     for x in picks:
         code = x["code"]
@@ -701,9 +726,13 @@ def render_follow_md(r):
         i = idxs[0]
         c0 = x["close"] if x["close"] else b[i]["last"]
         stop = x["stop"] if x["stop"] else round(b[i]["low"] * 0.96, 2)
-        after = b[i + 1:]
-        sd, sreason, sdetail = _bad_signals(b, i, stop)
-        last = b[-1]["last"]
+        # 微信展示窗口：首推后最多 FOLLOW_DAYS 个交易日，超出即静默退出（不再展示）
+        # 只取窗口内的K线计算展示收益/最高，终止信号也只在窗口内扫描
+        after = b[i + 1:i + 1 + FOLLOW_DAYS]
+        if not after:            # 首推当日，尚无后续交易日
+            continue
+        sd, sreason, sdetail = _bad_signals(b, i, stop, upto=i + 1 + len(after))
+        last = after[-1]["last"]
         ret = (last / c0 - 1) * 100
         hi = max((z["high"] for z in after), default=c0)
         hi_ret = (hi / c0 - 1) * 100
@@ -713,6 +742,7 @@ def render_follow_md(r):
         elif ret > 0:
             # 只跟还涨的
             active.append((x, ret, hi_ret, stop, days))
+        # 窗口外（首推已超5日）且窗口内未触发终止信号：静默退出，不展示也不写台账
 
     # 未触发终止信号且仍上涨：一直跟
     for x, ret, hi_ret, stop, days in active:
