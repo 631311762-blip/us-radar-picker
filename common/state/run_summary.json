@@ -1,73 +1,85 @@
 {
-  "generated_at": "2026-11-27T16:40:29+08:00",
+  "generated_at": "2026-12-02T17:47:05+08:00",
   "results": [
     {
       "name": "low_shadow2",
       "label": "低位上影模型2（双栏拆分·低位栏）",
       "exit": 0,
-      "seconds": 86.7
+      "seconds": 142.4
     },
     {
       "name": "lingpei",
       "label": "领湃模型 B_V3.4.1（前置试探·回落企稳）",
       "exit": 0,
-      "seconds": 403.5
+      "seconds": 435.1
     },
     {
       "name": "kaizhong",
       "label": "反包阳线前期入选模型 RY（2026-11-21 替换缩量二次突破V3作主提示）",
       "exit": 0,
-      "seconds": 79.9
+      "seconds": 126.2
     },
     {
       "name": "yida",
       "label": "怡达模型（阴跌+平台温和放量·D2提示）",
       "exit": 0,
-      "seconds": 80.2
+      "seconds": 121.7
+    },
+    {
+      "name": "lotus",
+      "label": "莲花模型 V1.4（下探实体一半战法·主策略V1.2+精选池四闸门）",
+      "exit": 0,
+      "seconds": 117.2
     },
     {
       "name": "powei",
       "label": "破位后上涨模型（假破位收复）",
       "exit": 0,
-      "seconds": 124.1
+      "seconds": 178.5
     },
     {
       "name": "zhushanglang",
       "label": "主升浪 V5·奥雅式突破",
       "exit": 0,
-      "seconds": 128.4
+      "seconds": 133.6
     }
   ],
   "settlements": [
     {
       "model": "low_shadow2",
-      "batches": 8,
+      "batches": 11,
       "samples": 99,
-      "win_rate": 0.0766
+      "win_rate": 0.1035
     },
     {
       "model": "lingpei",
-      "batches": 7,
-      "samples": 47,
-      "win_rate": 0.0651
+      "batches": 10,
+      "samples": 48,
+      "win_rate": 0.0597
     },
     {
       "model": "kaizhong",
-      "batches": 9,
-      "samples": 32,
-      "win_rate": 0.1809
+      "batches": 12,
+      "samples": 48,
+      "win_rate": 0.1705
     },
     {
       "model": "yida",
+      "batches": 5,
+      "samples": 1150,
+      "win_rate": 0.7176
+    },
+    {
+      "model": "lotus",
       "batches": 2,
-      "samples": 248,
-      "win_rate": 1.0
+      "samples": 20,
+      "win_rate": 0.25
     },
     {
       "model": "powei",
-      "batches": 7,
-      "samples": 75,
-      "win_rate": 0.0871
+      "batches": 10,
+      "samples": 165,
+      "win_rate": 0.1611
     }
   ]
 }

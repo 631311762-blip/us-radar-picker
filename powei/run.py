@@ -74,6 +74,7 @@ STATE_DIR = os.path.join(HERE, "state")
 ARCHIVE_DIR = os.path.join(STATE_DIR, "archive")
 HISTORY_FILE = os.path.join(STATE_DIR, "history.jsonl")
 SUMMARY_FILE = os.path.join(STATE_DIR, "summary.json")
+HOLDINGS_FILE = os.path.join(STATE_DIR, "holdings.json")   # 精选Top6持仓台账（跟进+退出判定）
 PARAMS_FILE = os.path.join(HERE, "params.json")
 for _d in (STATE_DIR, ARCHIVE_DIR):
     os.makedirs(_d, exist_ok=True)
@@ -102,7 +103,9 @@ CONST = {
     "VREV_BODY_MAX": -0.06,   # 收复前1日实体上限：close[sig-1]/open[sig-1]-1 ≤ -6%
     "VREV_NEWLOW_WIN": 5,     # 创新低窗口：末日收盘 ≤ 其前5日最低收盘
     "MAX_AGE": 3,       # 仅输出近 N 个交易日发生收复的信号
-    "TOP_N": 30,        # 进入推荐台账 / 推送的前 N 只
+    "TOP_N": 30,        # 进入推荐台账的前 N 只
+    "TOP_PUSH_N": 6,    # 样本多时仅推送评分最高的 6 只
+    "DEDUP_DAYS": 5,    # 近N个交易日已推荐过的票，当日不再重复推荐
     "KLINE_COUNT": 330, # 拉取的 K 线根数
     # ── 二次确认（二次提示点）── 收复后 1~WIN 日内出现「收涨≥UP + 放量」确认K线，
     #    表明非单纯反弹、后续上涨概率更高（锚点：幸福蓝海11-06 / 仁信11-09 / 均普10-23）。
@@ -348,6 +351,8 @@ def detect(bars, const=None):
             "sig_day": bars[sig]["day"], "sig_close": round(sig_close, 2), "age": age,
             "break_to_sig": gap,
             "vol_ratio": round(bars[sig]["volume"] / avgvol, 2) if avgvol else None,
+            "body": round(rb_body / rb_open * 100, 2),       # 收复日实体%（v2评分卡用）
+            "upper": round(rb_up / rb_open * 100, 2),        # 收复日上影%（v2评分卡用）
             "r5": ret(5), "r10": ret(10), "r20": ret(20),
             "peak10": peak(10), "peak20": peak(20), "dd20": dd(20),
             "op": op, "hold3_ret": op.get("hold3_ret"),
@@ -387,6 +392,30 @@ def score(e):
     if isinstance(sc, dict) and sc.get("sc_age", 99) <= CONST["SECOND_CONFIRM_FRESH"]:
         s += 15
     return s
+
+# ── v2 评分卡（5日收益Top50反推，2026-11-30定稿）──
+# 用户要求：与"当日提供样本"统一，改用同一套评分。特征：破位→收复间隔(gap)、
+# 收复日量比、收复日实体%、收复日上影%。均为信号日已知，无前视偏差。
+SCORE_V2_CARD = {
+    "GAP_EDGES": [0, 2, 4, 7, 11, 100],   "GAP_PTS": [0, 2, 4, 6, 3, 1],
+    "VOL_EDGES": [0, 0.7, 1.0, 1.5, 2.5, 4, 100], "VOL_PTS": [1, 3, 5, 7, 6, 2],
+    "BODY_EDGES": [0, 3, 5, 8, 12, 100],  "BODY_PTS": [0, 3, 5, 8, 6],
+    "UPPER_EDGES": [0, 0.01, 3, 8, 15, 100], "UPPER_PTS": [6, 5, 3, 1, 0],
+}
+
+def _band(v, edges, pts):
+    for i in range(len(pts)):
+        if v < edges[i + 1]:
+            return pts[i]
+    return pts[-1]
+
+def score_v2(e):
+    """v2评分卡：gap + 量比 + 实体% + 上影%（越高越好，与本地推送一致）。"""
+    c = SCORE_V2_CARD
+    return (_band(e.get("break_to_sig") or 0, c["GAP_EDGES"], c["GAP_PTS"])
+            + _band(e.get("vol_ratio") or 0, c["VOL_EDGES"], c["VOL_PTS"])
+            + _band(e.get("body") or 0, c["BODY_EDGES"], c["BODY_PTS"])
+            + _band(e.get("upper") if e.get("upper") is not None else 99, c["UPPER_EDGES"], c["UPPER_PTS"]))
 
 
 # ============================ 操作策略（本模型「管三天」） ============================
@@ -613,7 +642,7 @@ def run_review(ctx, max_age=None, top_n=None):
         if done % 500 == 0:
             log("进度 %d/%d 命中 %d %.0fs" % (done, len(universe), len(candidates), time.time() - t0))
 
-    candidates.sort(key=score, reverse=True)
+    candidates.sort(key=score_v2, reverse=True)
     log("扫描完成 耗时 %.1fs 命中 %d 只" % (time.time() - t0, len(candidates)))
 
     # 进入推荐台账（按模型名隔离 → 与别的模型「区分」）
@@ -632,58 +661,168 @@ def run_review(ctx, max_age=None, top_n=None):
     log("ctx.record 落盘 %d 只（common/state/recommendations/%s/）" % (n, MODEL_NAME))
 
     write_state(candidates, today)
-    _push_report(candidates[:top_n], today)
+    # 持仓跟进：先按最新价更新历史持仓并判定退出
+    positions = _update_holdings(ctx, today)
+    all_pos = _load_holdings()["positions"]
+    # 去重：近N个交易日已推荐过的票，当日不再重复推荐
+    recommended = _recent_recommended_codes(today, all_pos)
+    fresh = [e for e in candidates if e["code"] not in recommended]
+    skipped = len(candidates) - len(fresh)
+    top_picks = sorted(fresh, key=score_v2, reverse=True)[:CONST["TOP_PUSH_N"]]
+    # 当日新精选写入台账（仅写未重复推荐的）
+    _add_holdings(today, top_picks, stop_lookup={})
+    positions = _load_holdings()["positions"]
+    log("当日去重：跳过今日之前近%d日已推荐 %d 只，新精选 %d 只" % (CONST["DEDUP_DAYS"], skipped, len(top_picks)))
+    _push_report(top_picks, today, positions=positions, skipped=skipped)
     return candidates
 
 
-def _push_report(cands, today):
-    if not cands:
-        push("%s %s（无信号）" % (MODEL_LABEL, today),
-             "### %s\n\n今日无「假破位后收复支撑」候选（近 %d 交易日）。\n\n%s" % (
-                 MODEL_LABEL, CONST["MAX_AGE"], ORIGINAL_SAMPLES))
-        return
-    _fresh = CONST["SECOND_CONFIRM_FRESH"]
-    confirmed = [e for e in cands if isinstance(e.get("second_confirm"), dict)
-                 and e["second_confirm"].get("sc_age", 99) <= _fresh]
-    watch = [e for e in cands if not (isinstance(e.get("second_confirm"), dict)
-             and e["second_confirm"].get("sc_age", 99) <= _fresh)]
-    lines = ["### %s · 每日候选（%s）" % (MODEL_LABEL, today),
-             "> 近 **%d** 交易日发生「收复支撑」的候选共 **%d** 只：其中 **第一优先级·二次确认 %d** 只（收复后放量上涨确认、且确认日距今 ≤%d 交易日），**观察样本 %d** 只（待确认或确认已过时效）。博反弹信号，须严格止盈止损，非投资建议。" % (
-                 CONST["MAX_AGE"], len(cands), len(confirmed), CONST["SECOND_CONFIRM_FRESH"], len(watch)),
-             "> ⚠️ **二次确认是「优先级提示」而非「买点」**：回测显示确认日追高买入为负期望（3日胜率 44.5%%／均收 −0.57%%，涨停确认更差）；真正正期望买点仍在收复日 T+1/T+2。确认日距今 >%d 交易日的信号自动降级为观察样本、不再列第一优先级。" % CONST["SECOND_CONFIRM_FRESH"],
+# ============================ 精选Top6持仓跟进（退出规则） ============================
+# 台账结构：{"positions":[{"code","name","entry","stop","start_date","status",
+#                          "exit_date","exit_price","final_ret","path":[{date,close,ret_pct}]}]}
+# 退出规则：收盘价跌破止损价(stop)即结束观察，按触发日收盘结算；持有满5个交易日自然到期。
+HOLD_DAYS = 5
+
+def _load_holdings():
+    try:
+        d = json.load(open(HOLDINGS_FILE, encoding="utf-8"))
+        if isinstance(d, dict) and isinstance(d.get("positions"), list):
+            return d
+    except Exception:
+        pass
+    return {"positions": []}
+
+
+def _save_holdings(d):
+    json.dump(d, open(HOLDINGS_FILE, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
+
+
+def _latest_close(ctx, code):
+    """取该股最新收盘价与日期（共同层K线缓存，前复权）。"""
+    try:
+        bars = _norm(ctx.kline(code, count=10))
+        if bars:
+            return bars[-1]["day"], bars[-1]["close"]
+    except Exception:
+        pass
+    return None, None
+
+
+def _update_holdings(ctx, today):
+    """用最新收盘价跟进历史持仓，判定退出；返回持仓列表（含已退出）。"""
+    d = _load_holdings()
+    for pos in d["positions"]:
+        if pos.get("status") != "持有中":
+            continue
+        day, close = _latest_close(ctx, pos["code"])
+        if close is None:
+            continue
+        entry = pos["entry"]
+        ret = round((close / entry - 1) * 100, 2)
+        # 去重同日
+        path = [p for p in pos.get("path", []) if p.get("date") != day]
+        path.append({"date": day, "close": close, "ret_pct": ret})
+        path.sort(key=lambda x: x.get("date", ""))
+        pos["path"] = path
+        # 退出判定：收盘跌破止损价
+        if close < pos["stop"]:
+            pos["status"] = "已止损"
+            pos["exit_date"] = day
+            pos["exit_price"] = close
+            pos["final_ret"] = ret
+        elif len(path) >= HOLD_DAYS:
+            pos["status"] = "到期"
+            pos["exit_date"] = day
+            pos["exit_price"] = close
+            pos["final_ret"] = ret
+        else:
+            pos["final_ret"] = ret  # 浮动收益
+    _save_holdings(d)
+    return d["positions"]
+
+
+def _add_holdings(today, picks, stop_lookup):
+    """把当日精选Top6写入持仓台账（若当日尚未写入）。"""
+    d = _load_holdings()
+    if any(p.get("start_date") == today for p in d["positions"]):
+        return  # 当日已写入，幂等
+    for e in picks:
+        code = e["code"]
+        stop = stop_lookup.get(code, e.get("support"))
+        d["positions"].append({
+            "code": code, "name": e.get("name", ""),
+            "entry": e.get("close"), "stop": round(stop, 2),
+            "start_date": today, "status": "持有中",
+            "exit_date": None, "exit_price": None, "final_ret": None,
+            "path": [{"date": today, "close": e.get("close"), "ret_pct": 0.0}],
+        })
+    _save_holdings(d)
+
+
+
+
+def _recent_recommended_codes(today, positions, window=None):
+    """近 window 个交易日"之前"已推荐过的 code 集合（不含推荐当日），用于当日去重；按自然日隔离，同日重跑结果一致。"""
+    window = window or CONST.get("DEDUP_DAYS", 5)
+    recent = set()
+    for p in positions:
+        sd = p.get("start_date")
+        if not sd:
+            continue
+        # 自然日差近似交易日（周末不致误判：5自然日内最多跨1个周末，保守去重）
+        try:
+            from datetime import date as _date
+            y, m, dd = [int(x) for x in sd.split("-")]
+            d0 = _date(y, m, dd)
+            y, m, dd = [int(x) for x in today.split("-")]
+            d1 = _date(y, m, dd)
+            # 方案2(2026-12-02)：按自然日隔离——只排除"今天之前"推荐过的票。
+            # 当天(start_date==today)写入的持仓不算"已推荐"，避免同日重复运行时
+            # 第一次推的票被第二次当成已推荐剔除，导致名单漂移。
+            if 1 <= (d1 - d0).days <= window + 2:   # d1>d0 严格早于今天；+2 容忍周末
+                recent.add(p["code"])
+        except Exception:
+            recent.add(p["code"])   # 无法判定则保守去重
+    return recent
+
+
+def _push_report(top_picks, today, positions=None, skipped=0):
+    """精简推送：Top6一行一只 + 历史持仓跟进 + 退出规则。无表格。"""
+    _dup = ("（已剔除近%d日推荐过的%d只）" % (CONST["DEDUP_DAYS"], skipped)) if skipped else ""
+    lines = ["### 破位精选 · %s" % today,
+             "精选评分最高 %d 只%s：" % (len(top_picks), _dup),
              ""]
-    # ── 第一优先级：二次确认 ──
-    if confirmed:
-        lines += ["## 第一优先级 · 二次确认（收复后放量上涨确认）",
-                  "| 排名 | 代码 | 名称 | 支撑 | 破位日 | 收复日 | 二次确认日 | 距今 | 量比 | 评分 |",
-                  "|---|---|---|---|---|---|---|---|---|---|"]
-        for i, e in enumerate(confirmed, 1):
-            sc = e["second_confirm"]
-            lines.append("| %d | %s | %s | %.2f | %s | %s | %s(间隔%d日·涨%.1f%%) | %d | %s | %d |" % (
-                i, e["code"], e.get("name", "") + _resonance_mark(e["code"]), e["support"], e["break_day"], e["sig_day"],
-                sc["day"], sc["gap"], sc["chg"] * 100, e["age"], e.get("vol_ratio"), score(e)))
-    # ── 观察样本 ──
-    if watch:
-        lines += ["", "## 观察样本（待二次确认）",
-                  "| 排名 | 代码 | 名称 | 支撑 | 破位日 | 收复日 | 距今 | 量比 | 评分 |",
-                  "|---|---|---|---|---|---|---|---|---|"]
-        for i, e in enumerate(watch, 1):
-            lines.append("| %d | %s | %s | %.2f | %s | %s | %d | %s | %d |" % (
-                i, e["code"], e.get("name", "") + _resonance_mark(e["code"]), e["support"], e["break_day"],
-                e["sig_day"], e["age"], e.get("vol_ratio"), score(e)))
-    # 量能精选层（买点放量 + 破位→收复间隔≤3，回测3日胜率71.5%）：优先关注视图
-    elite = [e for e in cands
-             if isinstance(e.get("op"), dict) and (e["op"].get("vol_ratio_buy") or 0) > 1.0
-             and (e.get("break_to_sig") or 99) <= 3]
-    if elite:
-        lines += ["", "### 量能精选层（买点放量 + 破位→收复间隔≤3，回测3日胜率 71.5%，优先关注）"]
-        for e in elite:
-            lines.append("- %s %s：支撑 %.2f ｜ 破位 %s → 收复 %s ｜ 量比 %s ｜ 买点量比 %.2f ｜ 评分 %d" % (
-                e["code"], e.get("name", "") + _resonance_mark(e["code"]), e["support"], e["break_day"], e["sig_day"],
-                e.get("vol_ratio"), (e["op"].get("vol_ratio_buy") or 0), score(e)))
-    # 固定操作策略（每次必附）+ 模型原始样本标注（便于回忆）
-    lines += ["", OPER_RULE, "", ORIGINAL_SAMPLES]
-    push("%s %s（%d只）" % (MODEL_LABEL, today, len(cands)), "\n".join(lines))
+    for e in top_picks:
+        sc = e.get("second_confirm")
+        tag = " 🔺二次确认" if isinstance(sc, dict) and sc.get("sc_age", 99) <= CONST["SECOND_CONFIRM_FRESH"] else ""
+        lines.append("- %s %s%s ｜ 评分%d ｜ 支撑%.2f" % (
+            e["code"], (e.get("name", "") + _resonance_mark(e["code"])), tag, score_v2(e), e["support"]))
+    # 历史持仓跟进
+    positions = positions if positions is not None else []
+    # 2026-12-02 用户要求：历史持仓累计跌幅≥7%(相对推荐基准价entry)→不再推送
+    positions = [p for p in positions if (p.get("final_ret") is None or p["final_ret"] > -7.0)]
+    active = [p for p in positions if p.get("status") == "持有中"]
+    closed = [p for p in positions if p.get("status") != "持有中"]
+    if active or closed:
+        lines += ["", "【持仓跟进】"]
+        for p in active:
+            last = p.get("path", [])[-1] if p.get("path") else {}
+            ret = p.get("final_ret") or 0
+            sign = "+" if ret > 0 else ""
+            # 首推第几天：path里已记录的交易日数（首推当天=第1天）
+            day_n = len(p.get("path", [])) or 1
+            lines.append("- %s %s ｜ 首推第%d天 ｜ 基准%.2f→现%.2f ｜ %s%.2f%% ｜ 止损%.2f" % (
+                p["code"], p["name"], day_n, p["entry"], last.get("close", p["entry"]), sign, ret, p["stop"]))
+        for p in closed:
+            ret = p.get("final_ret") or 0
+            sign = "+" if ret > 0 else ""
+            day_n = len(p.get("path", [])) or 1
+            sd = (p.get("start_date") or "")[5:]
+            lines.append("- %s %s ｜ 首推%s(第%d天) ｜ 基准%.2f→%.2f ｜ %s%.2f%% ｜ 已%s(%s)" % (
+                p["code"], p["name"], sd, day_n, p["entry"], p.get("exit_price", p["entry"]), sign, ret,
+                p.get("status", "平仓").replace("已",""), (p.get("exit_date") or "")[5:]))
+    lines += ["", "退出规则：收盘跌破止损价即结束观察；持有满5日自然到期。二次确认为优先级提示非买点。非投资建议。"]
+    push("%s %s（精选%d只）" % (MODEL_LABEL, today, len(top_picks)), "\n".join(lines))
 
 
 def run_backtest(ctx):

@@ -2179,10 +2179,10 @@
         "done": true
       },
       "t10": {
-        "date": null,
-        "close": null,
-        "ret": null,
-        "done": false
+        "date": "2026-11-27",
+        "close": 8.56,
+        "ret": -0.036,
+        "done": true
       }
     },
     {
@@ -2220,10 +2220,10 @@
         "done": true
       },
       "t10": {
-        "date": null,
-        "close": null,
-        "ret": null,
-        "done": false
+        "date": "2026-11-27",
+        "close": 6.15,
+        "ret": -0.0113,
+        "done": true
       }
     },
     {
@@ -2261,10 +2261,10 @@
         "done": true
       },
       "t10": {
-        "date": null,
-        "close": null,
-        "ret": null,
-        "done": false
+        "date": "2026-11-30",
+        "close": 25.73,
+        "ret": 0.0094,
+        "done": true
       }
     },
     {
@@ -2302,10 +2302,10 @@
         "done": true
       },
       "t10": {
-        "date": null,
-        "close": null,
-        "ret": null,
-        "done": false
+        "date": "2026-11-30",
+        "close": 6.09,
+        "ret": -0.1471,
+        "done": true
       }
     },
     {
@@ -2782,16 +2782,16 @@
       "entry_close": 126.76,
       "position": "MA60上方",
       "t3": {
-        "date": null,
-        "close": null,
-        "ret": null,
-        "done": false
+        "date": "2026-11-27",
+        "close": 130.16,
+        "ret": 0.0268,
+        "done": true
       },
       "t5": {
-        "date": null,
-        "close": null,
-        "ret": null,
-        "done": false
+        "date": "2026-12-01",
+        "close": 127.5,
+        "ret": 0.0058,
+        "done": true
       },
       "t10": {
         "date": null,
@@ -2823,16 +2823,16 @@
       "entry_close": 25.79,
       "position": "深破MA60",
       "t3": {
-        "date": null,
-        "close": null,
-        "ret": null,
-        "done": false
+        "date": "2026-11-27",
+        "close": 25.98,
+        "ret": 0.0074,
+        "done": true
       },
       "t5": {
-        "date": null,
-        "close": null,
-        "ret": null,
-        "done": false
+        "date": "2026-12-01",
+        "close": 25.51,
+        "ret": -0.0109,
+        "done": true
       },
       "t10": {
         "date": null,
@@ -2864,10 +2864,10 @@
       "entry_close": 7.6,
       "position": "MA60上方",
       "t3": {
-        "date": null,
-        "close": null,
-        "ret": null,
-        "done": false
+        "date": "2026-12-01",
+        "close": 8.87,
+        "ret": 0.1671,
+        "done": true
       },
       "t5": {
         "date": null,
@@ -2905,10 +2905,10 @@
       "entry_close": 8.49,
       "position": "贴线/略破",
       "t3": {
-        "date": null,
-        "close": null,
-        "ret": null,
-        "done": false
+        "date": "2026-12-01",
+        "close": 9.08,
+        "ret": 0.0695,
+        "done": true
       },
       "t5": {
         "date": null,
@@ -2946,10 +2946,10 @@
       "entry_close": 8.4,
       "position": "贴线/略破",
       "t3": {
-        "date": null,
-        "close": null,
-        "ret": null,
-        "done": false
+        "date": "2026-12-01",
+        "close": 8.36,
+        "ret": -0.0048,
+        "done": true
       },
       "t5": {
         "date": null,
@@ -2987,10 +2987,10 @@
       "entry_close": 7.1,
       "position": "深破MA60",
       "t3": {
-        "date": null,
-        "close": null,
-        "ret": null,
-        "done": false
+        "date": "2026-12-01",
+        "close": 7.52,
+        "ret": 0.0592,
+        "done": true
       },
       "t5": {
         "date": null,
@@ -3028,10 +3028,10 @@
       "entry_close": 4.46,
       "position": "深破MA60",
       "t3": {
-        "date": null,
-        "close": null,
-        "ret": null,
-        "done": false
+        "date": "2026-12-01",
+        "close": 4.68,
+        "ret": 0.0493,
+        "done": true
       },
       "t5": {
         "date": null,
@@ -3068,6 +3068,170 @@
       "near_ma": "MA60",
       "entry_close": 41.6,
       "position": "MA60上方",
+      "t3": {
+        "date": "2026-12-02",
+        "close": 44.38,
+        "ret": 0.0668,
+        "done": true
+      },
+      "t5": {
+        "date": null,
+        "close": null,
+        "ret": null,
+        "done": false
+      },
+      "t10": {
+        "date": null,
+        "close": null,
+        "ret": null,
+        "done": false
+      }
+    },
+    {
+      "code": "601111",
+      "name": "中国国航",
+      "date": "2026-12-02",
+      "batch": "2026-12-02",
+      "score": 70.17,
+      "dev_signed": -0.0083,
+      "dev60": 0.0083,
+      "drop_from_peak": 0.096,
+      "gap_days": 18,
+      "trial_date": "2026-11-05",
+      "fall_pp": 5.93,
+      "sig_vr40": 0.728,
+      "shrink_prev3": 0.557,
+      "trial_vr": 2.816,
+      "k_amp": 0.017,
+      "k_lower": 0.3,
+      "k_c_from_low": 0.0139,
+      "k_low_vs_prev": 0.0,
+      "near_ma": "MA60",
+      "entry_close": 5.84,
+      "position": "贴线/略破",
+      "t3": {
+        "date": null,
+        "close": null,
+        "ret": null,
+        "done": false
+      },
+      "t5": {
+        "date": null,
+        "close": null,
+        "ret": null,
+        "done": false
+      },
+      "t10": {
+        "date": null,
+        "close": null,
+        "ret": null,
+        "done": false
+      }
+    },
+    {
+      "code": "600115",
+      "name": "中国东航",
+      "date": "2026-12-02",
+      "batch": "2026-12-02",
+      "score": 64.17,
+      "dev_signed": -0.0182,
+      "dev60": 0.0182,
+      "drop_from_peak": 0.103,
+      "gap_days": 20,
+      "trial_date": "2026-11-03",
+      "fall_pp": 3.66,
+      "sig_vr40": 0.836,
+      "shrink_prev3": 0.799,
+      "trial_vr": 2.184,
+      "k_amp": 0.018,
+      "k_lower": 0.5,
+      "k_c_from_low": 0.0122,
+      "k_low_vs_prev": -0.0121,
+      "near_ma": "MA60",
+      "entry_close": 3.31,
+      "position": "贴线/略破",
+      "t3": {
+        "date": null,
+        "close": null,
+        "ret": null,
+        "done": false
+      },
+      "t5": {
+        "date": null,
+        "close": null,
+        "ret": null,
+        "done": false
+      },
+      "t10": {
+        "date": null,
+        "close": null,
+        "ret": null,
+        "done": false
+      }
+    },
+    {
+      "code": "600060",
+      "name": "海信视像",
+      "date": "2026-12-02",
+      "batch": "2026-12-02",
+      "score": 58.44,
+      "dev_signed": -0.0223,
+      "dev60": 0.0223,
+      "drop_from_peak": 0.0898,
+      "gap_days": 20,
+      "trial_date": "2026-11-03",
+      "fall_pp": 4.82,
+      "sig_vr40": 0.812,
+      "shrink_prev3": 0.548,
+      "trial_vr": 2.145,
+      "k_amp": 0.0191,
+      "k_lower": 0.569,
+      "k_c_from_low": 0.011,
+      "k_low_vs_prev": 0.0031,
+      "near_ma": "MA60",
+      "entry_close": 26.56,
+      "position": "贴线/略破",
+      "t3": {
+        "date": null,
+        "close": null,
+        "ret": null,
+        "done": false
+      },
+      "t5": {
+        "date": null,
+        "close": null,
+        "ret": null,
+        "done": false
+      },
+      "t10": {
+        "date": null,
+        "close": null,
+        "ret": null,
+        "done": false
+      }
+    },
+    {
+      "code": "300654",
+      "name": "世纪天鸿",
+      "date": "2026-12-02",
+      "batch": "2026-12-02",
+      "score": 35.65,
+      "dev_signed": -0.0503,
+      "dev60": 0.0503,
+      "drop_from_peak": 0.1577,
+      "gap_days": 18,
+      "trial_date": "2026-11-05",
+      "fall_pp": 4.05,
+      "sig_vr40": 0.762,
+      "shrink_prev3": 0.571,
+      "trial_vr": 1.955,
+      "k_amp": 0.019,
+      "k_lower": 0.5,
+      "k_c_from_low": 0.0139,
+      "k_low_vs_prev": 0.0,
+      "near_ma": "MA60",
+      "entry_close": 9.51,
+      "position": "深破MA60",
       "t3": {
         "date": null,
         "close": null,

@@ -5,7 +5,12 @@
 ================================================================
 源自怡达股份(300721) 2026-08~11 走势提炼，全A股回溯验证。
 
-【版本】v7.0 评分Top6+期后结算闭环版（2026-11-26）—— 历史沿革见下
+【版本】v7.1 高危区回撤止盈版（2026-11-30）—— 历史沿革见下
+  · v7.1：新增条件化移动回撤止盈——仅当D3收盘涨幅≥dd_stop_trigger(6%)时,启用
+    "持仓期收盘峰值回撤dd_stop_drawdown(2%)即离场"(收盘价判定,不用盘中最低,与破D1半口径一致,
+    D4起判定T+1约束)。全市场2316条回测:高危区258条收益8.51%→8.96%/命中68.2%→71.3%/深亏6→0,
+    4季度3正1微负稳健;全样本中性(增益≈0)故只在高危区启用;黄金5样本零误伤(曼卡龙触发但收益不变)。
+    对跳空低开一步到位(曼卡龙式)无解,只能事前不追高。config.dd_stop_enabled=false回退v7.0。
   · v7.0：逻辑回归评分(score.py,7因子D2当天可算无前视)→每日只推评分Top6(平台4+加速2);
     全信号落台账含评分字段;settle_score_ledger()后台自动T+3/T+5回填h3/h5/c3/c5到
     yida/state/score_ledger.json(随流水线git add回写);评分高1/3 h3+8.38% vs低1/3+5.40%单调有效。
@@ -84,18 +89,6 @@ except Exception as _e:
 
 CFG_PATH = os.path.join(HERE, "config.json")
 CFG = json.load(open(CFG_PATH, encoding="utf-8"))
-
-
-def _resonance_mark(code):
-    """行业共振标签：读 industry_trend/state/strong_codes.json，失败静默返回空。"""
-    try:
-        _p = os.path.join(REPO, "industry_trend", "state", "strong_codes.json")
-        _d = json.load(open(_p, encoding="utf-8"))
-        _c = "".join(ch for ch in str(code) if ch.isdigit())[-6:]
-        _m = _d.get("code2theme", {}).get(_c)
-        return " 🔥行业共振(%s)" % _m["theme"] if _m and _m.get("theme") else ""
-    except Exception:
-        return ""
 
 
 def load_cfg():
@@ -527,12 +520,28 @@ def _track_signal(sig, bars, cfg, latest_date, latest_trading_day=None):
     # ---- 跟踪窗口 D3..D(j+pat_hold) ----
     win_end = min(j + pat_hold, last_idx, len(c) - 1)
     stop_reason, stop_day, stop_ret = None, None, None
+    # v7.1 高危区回撤止盈:仅D3收盘涨幅≥trigger时启用,收盘峰值回撤dd%离场
+    # (收盘价判定避免盘中假破位;D4起判定守T+1;与破D1半同一循环取最早触发)
+    dd_enabled = bool(cfg.get("dd_stop_enabled", False))
+    dd_trigger = float(cfg.get("dd_stop_trigger", 0.06))
+    dd_drawdown = float(cfg.get("dd_stop_drawdown", 0.02))
+    d3_up = (c[j + 1] / buy - 1) if (entry_rule == "d3_open" and j + 1 < len(c) and buy > 0) else 0.0
+    dd_active = dd_enabled and d3_up >= dd_trigger
+    peak = float(c[j + 1]) if (j + 1 < len(c)) else buy
     for k in range(j + 1, win_end + 1):
+        # 破D1半(原规则)
         trig = (l[k] < bl) if cfg.get("stop_by_low", False) else (c[k] < bl)
         if trig:
             stop_reason, stop_day = "破D1半", dates[k]
             stop_ret = (c[k] / buy - 1) * 100 if buy > 0 else 0.0
             break
+        # v7.1 回撤止盈:D4起(k>=j+2)判定收盘价跌破峰值*(1-dd);峰值截至前一日
+        if dd_active and k >= j + 2 and peak > 0 and c[k] <= peak * (1 - dd_drawdown):
+            stop_reason, stop_day = "回撤止盈", dates[k]
+            stop_ret = (c[k] / buy - 1) * 100 if buy > 0 else 0.0
+            break
+        if c[k] > peak:
+            peak = float(c[k])
     held = sum(1 for d in dates if sig_date < d <= dates[last_idx])
     if stop_ret is not None:
         ret_pct = stop_ret
@@ -604,6 +613,22 @@ def settle_score_ledger(ctx):
         r["c5"] = round((float(bars[k5]["close"]) / buy - 1) * 100, 2)
         r["h3"] = round((max(float(bars[t]["high"]) for t in range(bi, k3 + 1)) / buy - 1) * 100, 2)
         r["h5"] = round((max(float(bars[t]["high"]) for t in range(bi, k5 + 1)) / buy - 1) * 100, 2)
+        # v7.1 高危区回撤止盈结算:仅D3涨≥trigger时,收盘峰值回撤dd%离场,记录实际退出收益
+        dd_enabled = bool(cfg.get("dd_stop_enabled", False))
+        dd_trigger = float(cfg.get("dd_stop_trigger", 0.06))
+        dd_drawdown = float(cfg.get("dd_stop_drawdown", 0.02))
+        d3_up = (float(bars[bi]["close"]) / buy - 1)
+        ret_v71 = None; exit_v71 = None; exit_day_v71 = None; peak = float(bars[bi]["close"])
+        if dd_enabled and d3_up >= dd_trigger:
+            for t in range(bi + 1, min(k3, len(bars) - 1) + 1):
+                px = float(bars[t]["close"])
+                if peak > 0 and px <= peak * (1 - dd_drawdown):
+                    ret_v71 = round((px / buy - 1) * 100, 2); exit_v71 = "回撤止盈"
+                    exit_day_v71 = dates[t]; break
+                if px > peak: peak = px
+        r["ret_v71"] = ret_v71 if ret_v71 is not None else r["c3"]
+        r["exit_v71"] = exit_v71
+        r["exit_day_v71"] = exit_day_v71
         r["settled"] = True
         r["settle_last_bar"] = dates[k5]
         done += 1
@@ -679,6 +704,11 @@ def _push_two_section(ctx, picks, universe, cfg):
         # v7.0 当天新提示段只保留评分Top6(历史跟踪段seg2不受影响)
         if sig_date == latest_signal and use_top6_flag and not item.get("in_top6"):
             continue
+        # 2026-12-02 用户要求：历史跟踪段中，累计跌幅≥7%(当前价相对推荐买入价)→不再推送
+        # 仅作用于历史段(非当日新提示)；ret 已是 (现价/买入价-1)*100 的累计收益
+        if sig_date != latest_signal and st.get("ret") is not None and st["ret"] <= -7.0:
+            dropped.append(f"{code} {sig.get('name','')} 累计跌{st['ret']:.1f}%≥7%剔除")
+            continue
         # 最新提示日那批 → 第一段；更早的历史提示仍在观察 → 第二段
         (seg1 if sig_date == latest_signal else seg2).append(item)
 
@@ -702,19 +732,19 @@ def _push_two_section(ctx, picks, universe, cfg):
         lines.append("当日无新提示")
     # 干净版：个股只列代码/名称/标签，策略与买点统一放脚注说明一次
     for x in sorted(seg1, key=rank):
-        lines.append(f"`{x['code']}` {x['name']} {tag(x)}{_resonance_mark(x['code'])}")
+        lines.append(f"`{x['code']}` {x['name']} {tag(x)}")
 
     lines += ["", f"【二、历史跟踪·持有中 {len(seg2)}只（未出局）】"]
     if not seg2:
         lines.append("无")
     for x in sorted(seg2, key=lambda z: (z["signal"], int(z.get("tier") or 2)), reverse=True):
         flag = "✓" if x["ret"] >= cfg["target"] * 100 else ""
-        lines.append(f"`{x['code']}` {x['name']} {tag(x)}{_resonance_mark(x['code'])} {x['signal'][5:]}提示 买{x['buy']} "
+        lines.append(f"`{x['code']}` {x['name']} {tag(x)} {x['signal'][5:]}提示 买{x['buy']} "
                      f"观察{x['held']}/{x['pat_hold']}日 {x['ret']:+.1f}%{flag}")
 
     foot = ("★假破位收复优先 ｜ 跟3日,三日内收盘破D1阳线实体一半即出局" if not entry_open
             else "📌 D2当天盘后提示,D3开盘价介入(T+1次日可卖) ｜ 跟3日,三日内收盘跌破D1阳线实体一半即出局 ｜ 最高价口径")
-    lines += ["", "📈 最优卖出策略(2026-11-29实测)：D+1开盘买、当天不卖→挂+8%止盈单、给足10日，触及即走、未触及第10日收盘卖。实测胜率66.7%/均收益+2.40%（v2口径R>3%），是四模型中唯一止盈后转正的。铁律：绝不无脑死拿收盘（10日死拿−0.84%）；冲高集中在买入后第1-2天，之后衰减；跌破买入价-5%止损。", foot, "⚠️非投资建议"]
+    lines += ["", foot, "⚠️非投资建议"]
     title = f"怡达{ver} {today} · 新提示{len(seg1)}(★{n_tier1}) 跟踪中{len(seg2)}"
     body = "\n".join(lines)
     print(f"[yida] ===PUSH_BODY_START===\n{title}\n{body}\n===PUSH_BODY_END===", flush=True)
