@@ -672,7 +672,7 @@ def run_review(ctx, max_age=None, top_n=None):
     # 当日新精选写入台账（仅写未重复推荐的）
     _add_holdings(today, top_picks, stop_lookup={})
     positions = _load_holdings()["positions"]
-    log("当日去重：跳过近%d日已推荐 %d 只，新精选 %d 只" % (CONST["DEDUP_DAYS"], skipped, len(top_picks)))
+    log("当日去重：跳过今日之前近%d日已推荐 %d 只，新精选 %d 只" % (CONST["DEDUP_DAYS"], skipped, len(top_picks)))
     _push_report(top_picks, today, positions=positions, skipped=skipped)
     return candidates
 
@@ -762,7 +762,7 @@ def _add_holdings(today, picks, stop_lookup):
 
 
 def _recent_recommended_codes(today, positions, window=None):
-    """近 window 个交易日内已推荐过的 code 集合（含推荐当日），用于当日去重。"""
+    """近 window 个交易日"之前"已推荐过的 code 集合（不含推荐当日），用于当日去重；按自然日隔离，同日重跑结果一致。"""
     window = window or CONST.get("DEDUP_DAYS", 5)
     recent = set()
     for p in positions:
@@ -776,7 +776,10 @@ def _recent_recommended_codes(today, positions, window=None):
             d0 = _date(y, m, dd)
             y, m, dd = [int(x) for x in today.split("-")]
             d1 = _date(y, m, dd)
-            if 0 <= (d1 - d0).days <= window + 2:   # +2 容忍周末
+            # 方案2(2026-12-02)：按自然日隔离——只排除"今天之前"推荐过的票。
+            # 当天(start_date==today)写入的持仓不算"已推荐"，避免同日重复运行时
+            # 第一次推的票被第二次当成已推荐剔除，导致名单漂移。
+            if 1 <= (d1 - d0).days <= window + 2:   # d1>d0 严格早于今天；+2 容忍周末
                 recent.add(p["code"])
         except Exception:
             recent.add(p["code"])   # 无法判定则保守去重
