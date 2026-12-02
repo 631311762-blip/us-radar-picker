@@ -809,13 +809,17 @@ def _push_report(top_picks, today, positions=None, skipped=0):
             last = p.get("path", [])[-1] if p.get("path") else {}
             ret = p.get("final_ret") or 0
             sign = "+" if ret > 0 else ""
-            lines.append("- %s %s ｜ 基准%.2f→现%.2f ｜ %s%.2f%% ｜ 持有中 · 止损%.2f" % (
-                p["code"], p["name"], p["entry"], last.get("close", p["entry"]), sign, ret, p["stop"]))
+            # 首推第几天：path里已记录的交易日数（首推当天=第1天）
+            day_n = len(p.get("path", [])) or 1
+            lines.append("- %s %s ｜ 首推第%d天 ｜ 基准%.2f→现%.2f ｜ %s%.2f%% ｜ 止损%.2f" % (
+                p["code"], p["name"], day_n, p["entry"], last.get("close", p["entry"]), sign, ret, p["stop"]))
         for p in closed:
             ret = p.get("final_ret") or 0
             sign = "+" if ret > 0 else ""
-            lines.append("- %s %s ｜ 基准%.2f→%.2f ｜ %s%.2f%% ｜ 已%s(%s)" % (
-                p["code"], p["name"], p["entry"], p.get("exit_price", p["entry"]), sign, ret,
+            day_n = len(p.get("path", [])) or 1
+            sd = (p.get("start_date") or "")[5:]
+            lines.append("- %s %s ｜ 首推%s(第%d天) ｜ 基准%.2f→%.2f ｜ %s%.2f%% ｜ 已%s(%s)" % (
+                p["code"], p["name"], sd, day_n, p["entry"], p.get("exit_price", p["entry"]), sign, ret,
                 p.get("status", "平仓").replace("已",""), (p.get("exit_date") or "")[5:]))
     lines += ["", "退出规则：收盘跌破止损价即结束观察；持有满5日自然到期。二次确认为优先级提示非买点。非投资建议。"]
     push("%s %s（精选%d只）" % (MODEL_LABEL, today, len(top_picks)), "\n".join(lines))
