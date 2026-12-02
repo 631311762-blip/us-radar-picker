@@ -704,6 +704,11 @@ def _push_two_section(ctx, picks, universe, cfg):
         # v7.0 当天新提示段只保留评分Top6(历史跟踪段seg2不受影响)
         if sig_date == latest_signal and use_top6_flag and not item.get("in_top6"):
             continue
+        # 2026-12-02 用户要求：历史跟踪段中，累计跌幅≥7%(当前价相对推荐买入价)→不再推送
+        # 仅作用于历史段(非当日新提示)；ret 已是 (现价/买入价-1)*100 的累计收益
+        if sig_date != latest_signal and st.get("ret") is not None and st["ret"] <= -7.0:
+            dropped.append(f"{code} {sig.get('name','')} 累计跌{st['ret']:.1f}%≥7%剔除")
+            continue
         # 最新提示日那批 → 第一段；更早的历史提示仍在观察 → 第二段
         (seg1 if sig_date == latest_signal else seg2).append(item)
 
