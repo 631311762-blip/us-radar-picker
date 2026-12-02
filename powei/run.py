@@ -351,6 +351,8 @@ def detect(bars, const=None):
             "sig_day": bars[sig]["day"], "sig_close": round(sig_close, 2), "age": age,
             "break_to_sig": gap,
             "vol_ratio": round(bars[sig]["volume"] / avgvol, 2) if avgvol else None,
+            "body": round(rb_body / rb_open * 100, 2),       # 收复日实体%（v2评分卡用）
+            "upper": round(rb_up / rb_open * 100, 2),        # 收复日上影%（v2评分卡用）
             "r5": ret(5), "r10": ret(10), "r20": ret(20),
             "peak10": peak(10), "peak20": peak(20), "dd20": dd(20),
             "op": op, "hold3_ret": op.get("hold3_ret"),
@@ -390,6 +392,30 @@ def score(e):
     if isinstance(sc, dict) and sc.get("sc_age", 99) <= CONST["SECOND_CONFIRM_FRESH"]:
         s += 15
     return s
+
+# ── v2 评分卡（5日收益Top50反推，2026-11-30定稿）──
+# 用户要求：与"当日提供样本"统一，改用同一套评分。特征：破位→收复间隔(gap)、
+# 收复日量比、收复日实体%、收复日上影%。均为信号日已知，无前视偏差。
+SCORE_V2_CARD = {
+    "GAP_EDGES": [0, 2, 4, 7, 11, 100],   "GAP_PTS": [0, 2, 4, 6, 3, 1],
+    "VOL_EDGES": [0, 0.7, 1.0, 1.5, 2.5, 4, 100], "VOL_PTS": [1, 3, 5, 7, 6, 2],
+    "BODY_EDGES": [0, 3, 5, 8, 12, 100],  "BODY_PTS": [0, 3, 5, 8, 6],
+    "UPPER_EDGES": [0, 0.01, 3, 8, 15, 100], "UPPER_PTS": [6, 5, 3, 1, 0],
+}
+
+def _band(v, edges, pts):
+    for i in range(len(pts)):
+        if v < edges[i + 1]:
+            return pts[i]
+    return pts[-1]
+
+def score_v2(e):
+    """v2评分卡：gap + 量比 + 实体% + 上影%（越高越好，与本地推送一致）。"""
+    c = SCORE_V2_CARD
+    return (_band(e.get("break_to_sig") or 0, c["GAP_EDGES"], c["GAP_PTS"])
+            + _band(e.get("vol_ratio") or 0, c["VOL_EDGES"], c["VOL_PTS"])
+            + _band(e.get("body") or 0, c["BODY_EDGES"], c["BODY_PTS"])
+            + _band(e.get("upper") if e.get("upper") is not None else 99, c["UPPER_EDGES"], c["UPPER_PTS"]))
 
 
 # ============================ 操作策略（本模型「管三天」） ============================
@@ -616,7 +642,7 @@ def run_review(ctx, max_age=None, top_n=None):
         if done % 500 == 0:
             log("进度 %d/%d 命中 %d %.0fs" % (done, len(universe), len(candidates), time.time() - t0))
 
-    candidates.sort(key=score, reverse=True)
+    candidates.sort(key=score_v2, reverse=True)
     log("扫描完成 耗时 %.1fs 命中 %d 只" % (time.time() - t0, len(candidates)))
 
     # 进入推荐台账（按模型名隔离 → 与别的模型「区分」）
@@ -642,7 +668,7 @@ def run_review(ctx, max_age=None, top_n=None):
     recommended = _recent_recommended_codes(today, all_pos)
     fresh = [e for e in candidates if e["code"] not in recommended]
     skipped = len(candidates) - len(fresh)
-    top_picks = sorted(fresh, key=score, reverse=True)[:CONST["TOP_PUSH_N"]]
+    top_picks = sorted(fresh, key=score_v2, reverse=True)[:CONST["TOP_PUSH_N"]]
     # 当日新精选写入台账（仅写未重复推荐的）
     _add_holdings(today, top_picks, stop_lookup={})
     positions = _load_holdings()["positions"]
@@ -767,7 +793,7 @@ def _push_report(top_picks, today, positions=None, skipped=0):
         sc = e.get("second_confirm")
         tag = " 🔺二次确认" if isinstance(sc, dict) and sc.get("sc_age", 99) <= CONST["SECOND_CONFIRM_FRESH"] else ""
         lines.append("- %s %s%s ｜ 评分%d ｜ 支撑%.2f" % (
-            e["code"], (e.get("name", "") + _resonance_mark(e["code"])), tag, score(e), e["support"]))
+            e["code"], (e.get("name", "") + _resonance_mark(e["code"])), tag, score_v2(e), e["support"]))
     # 历史持仓跟进
     positions = positions if positions is not None else []
     active = [p for p in positions if p.get("status") == "持有中"]
