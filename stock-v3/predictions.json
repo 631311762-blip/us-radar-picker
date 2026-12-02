@@ -8910,5 +8910,59 @@
   "oya_low_shadow": 0,
   "oya_ls_date": null,
   "oya_ls_gap": null
+ },
+ {
+  "model": "v5-oya",
+  "kind": "B-埋伏",
+  "date": "2026-12-02",
+  "code": "sh603312",
+  "name": "西典新能",
+  "close": 33.11,
+  "score": 69.11,
+  "factors": [
+   "lu10",
+   "brk60",
+   "chg5",
+   "brk20",
+   "dist_hi",
+   "vr5",
+   "pos",
+   "lu20",
+   "shrink"
+  ],
+  "pct": [
+   0.0,
+   0.9802,
+   0.9333,
+   0.975,
+   0.9838,
+   0.9237,
+   0.9859,
+   0.0,
+   0.0
+  ],
+  "dsc": 0,
+  "launch_gain": null,
+  "since": {
+   "first": "2026-12-02",
+   "days": 1,
+   "fresh": true
+  },
+  "oya_probe_date": "2026-09-28",
+  "oya_pressure": 33.4,
+  "oya_break": -0.63,
+  "oya_vol_x": 1.47,
+  "oya_breakdown": true,
+  "is_limit_up": false,
+  "oya_mid_vr": 1.11,
+  "oya_mid_vs_probe": 0.45,
+  "oya_low_ratio": 0.83,
+  "oya_stop": 30.25,
+  "oya_yd_prior": 1,
+  "oya_yd_date": "2026-12-01",
+  "oya_yd_gap": 1,
+  "oya_low_shadow": 0,
+  "oya_ls_date": null,
+  "oya_ls_gap": null
  }
 ]
