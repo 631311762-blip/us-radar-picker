@@ -705,6 +705,9 @@ def render_follow_md(r):
         sd, sreason, sdetail = _bad_signals(b, i, stop)
         last = b[-1]["last"]
         ret = (last / c0 - 1) * 100
+        # 2026-12-02 用户要求：历史跟踪累计跌幅≥7%(现价相对首推价)→静默剔除，不再推送
+        if ret <= -7.0:
+            continue
         hi = max((z["high"] for z in after), default=c0)
         hi_ret = (hi / c0 - 1) * 100
         days = len(after)
