@@ -638,23 +638,23 @@ def settle_score_ledger(ctx):
     print(f"[yida-v7] 评分台账: 新增{added}条, 本次结算{done}条, 累计{len(recs)}条(已结算{ns})", flush=True)
 
 
-# v7.2 推送增强：黄金样本段 + 原始模型口径说明（用户要求微信推送写明）
-# 黄金样本 = 建模标定基准(5组:4平台+1加速),任何规则变更须保证继续命中
+# 建模原型股票（用户定义：建立怡达模型时参照的股票原型，微信推送列出方便记忆）
+# 核心原型2只：怡达股份(平台型·模型由此得名)、南极光(加速型)；另3只为定规则时的标定验证样本
+# 提示日 = 放量第2天(D2)盘后；D1 = 放量启动首日
 _GOLDEN_SAMPLES = [
-    ("000823", "超声电子", "09-08", "09-09", "🔵平台", "+49.5%"),
-    ("301591", "肯特股份", "08-21", "08-24", "🔵平台·涨停豁免", "+50.9%"),
-    ("301591", "肯特(二次)", "08-24", "08-25", "🔵平台·极低CV", "+42.6%"),
-    ("300721", "怡达股份", "11-17", "11-18", "🔵平台·原型", "+31.2%"),
-    ("300940", "南极光", "11-18", "11-19", "⚡加速·原型", "+22.9%"),
+    ("300721", "怡达股份", "11-17", "11-18", "🔵平台原型", "模型得名蓝本", "+31.2%"),
+    ("300940", "南极光", "11-18", "11-19", "⚡加速原型", "加速型蓝本", "+22.9%"),
+    ("000823", "超声电子", "09-08", "09-09", "🔵平台", "标定样本", "+49.5%"),
+    ("301591", "肯特股份", "08-21", "08-24", "🔵平台", "标定·涨停豁免", "+50.9%"),
+    ("301591", "肯特(二次)", "08-24", "08-25", "🔵平台", "标定·极低CV", "+42.6%"),
 ]
 
 
 def _golden_block():
-    """生成黄金样本展示段(固化数据,不依赖运行时文件)"""
-    lines = ["", "【黄金样本·模型标定基准 5/5全中】"]
-    lines.append("代码 名称 | D1启动 → 提示日D2 | 形态 | 收益(D3开盘买)")
-    for code, name, d1, d2, pat, ret in _GOLDEN_SAMPLES:
-        lines.append(f"`{code}` {name} | {d1}→{d2} | {pat} | {ret}")
+    """生成"建模原型股票"展示段(固化数据)——按用户要求,列出原型+提示日,方便记忆"""
+    lines = ["", "【建模原型股票·方便记忆 ｜ 提示日=放量第2天D2盘后】"]
+    for code, name, d1, d2, pat, role, ret in _GOLDEN_SAMPLES:
+        lines.append(f"`{code}` {name} {pat} | D1 {d1}→提示 {d2} | {role} | 当时{ret}")
     return lines
 
 
@@ -721,9 +721,13 @@ def _push_two_section(ctx, picks, universe, cfg):
         if st["held"] >= st["pat_hold"]:
             dropped.append(f"{code} {sig.get('name','')} 观察期满{st['held']}日")
             continue
-        # v7.0 当天新提示段只保留评分Top6(历史跟踪段seg2不受影响)
-        if sig_date == latest_signal and use_top6_flag and not item.get("in_top6"):
+        # v7.3 当天段 + 历史跟踪段都只保留"提示日当天真正推送的评分Top6"
+        # 用户要求:历史样本只要之前推送过的最优六只(非Top6的当日信号不进历史段)
+        # 当天段恒按Top6;历史段受 push_history_top6_only 开关控制(默认True)
+        need_top6 = use_top6_flag and (sig_date == latest_signal or cfg.get("push_history_top6_only", True))
+        if need_top6 and not item.get("in_top6"):
             continue
+        # 且只看3日内:held >= pat_hold(3) 已在上面剔除,此处seg2只留3日窗口内的Top6
         # 最新提示日那批 → 第一段；更早的历史提示仍在观察 → 第二段
         (seg1 if sig_date == latest_signal else seg2).append(item)
 
@@ -749,7 +753,7 @@ def _push_two_section(ctx, picks, universe, cfg):
     for x in sorted(seg1, key=rank):
         lines.append(f"`{x['code']}` {x['name']} {tag(x)}")
 
-    lines += ["", f"【二、历史跟踪·持有中 {len(seg2)}只（未出局）】"]
+    lines += ["", f"【二、历史跟踪·Top6持有中 {len(seg2)}只（3日内·未出局）】"]
     if not seg2:
         lines.append("无")
     for x in sorted(seg2, key=lambda z: (z["signal"], int(z.get("tier") or 2)), reverse=True):
@@ -757,18 +761,12 @@ def _push_two_section(ctx, picks, universe, cfg):
         lines.append(f"`{x['code']}` {x['name']} {tag(x)} {x['signal'][5:]}提示 买{x['buy']} "
                      f"观察{x['held']}/{x['pat_hold']}日 {x['ret']:+.1f}%{flag}")
 
-    # v7.2 新增：黄金样本段(模型标定基准) + 原始模型口径说明
+    # v7.3：建模原型股票段(原型+提示日,方便用户记忆)。不再写抽象"原始模型口径"说明
     if cfg.get("push_golden_block", True):
         lines += _golden_block()
-    # 原始模型=当前v7.1骨架，写明核心规则口径
-    if cfg.get("push_model_spec", True):
-        lines += ["", "【原始模型·当前v7.1骨架】"]
-        lines.append("阴跌≥25%(较60日高点) + D1/D2连续两天≥2倍放量 + D2盘后提示(提示日) + D3开盘买")
-        lines.append("双标签预判: D2/D1量比<1.35→平台型 / ≥1.35→加速型 ｜ 跟3日,收盘破D1阳线实体一半即出局")
-        lines.append("每日评分Top6(平台4+加速2,逻辑回归7因子无前视) ｜ D3涨≥6%高危区收盘峰值回撤2%止盈")
 
     foot = ("★假破位收复优先 ｜ 跟3日,三日内收盘破D1阳线实体一半即出局" if not entry_open
-            else "📌 提示日=D2(放量第2天盘后) ｜ D3开盘价介入(T+1次日可卖) ｜ 跟3日,收盘破D1阳线实体一半即出局 ｜ 最高价口径")
+            else "📌 提示日=D2(放量第2天盘后) ｜ D3开盘价介入(T+1次日可卖) ｜ 跟3日,收盘破D1阳线实体一半即出局 ｜ 当日与历史均只看评分Top6 ｜ 最高价口径")
     lines += ["", foot, "⚠️非投资建议"]
     title = f"怡达{ver} {today} · 新提示{len(seg1)}(★{n_tier1}) 跟踪中{len(seg2)}"
     body = "\n".join(lines)
