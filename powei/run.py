@@ -433,8 +433,10 @@ OPER_RULE = """**操作策略（本模型「管三天」，每次推荐必附）
 - 风控：跌破支撑下 3~5% 止损；到达 +8~12% 或放量滞涨可提前止盈。"""
 
 # 模型原始样本（用于回忆模型来源/标定口径；每条推送末尾附，便于对照）
-ORIGINAL_SAMPLES = ("📌 **模型原始样本**（建模标尺，供回忆对照）："
-                    "均普智能 sh688306、幸福蓝海 sz300528、仁信新材 sz301395。")
+ORIGINAL_SAMPLES = ("📌 **模型原始样本**（建模标尺，供回忆对照，5只）："
+                    "均普智能 sh688306(提示10-20)、幸福蓝海 sz300528(提示11-02)、"
+                    "仁信新材 sz301395(提示11-04)、超越科技 sz301049(提示11-11)、"
+                    "日联科技 sh688531(提示2026-04-08)。")
 
 # T+1 形态识别阈值
 UPPER_SHADOW_RATIO = 0.5   # 上影 >= 0.5×实体 视为「带上影」
@@ -790,13 +792,15 @@ def _push_report(top_picks, today, positions=None, skipped=0):
     """精简推送：Top6一行一只 + 历史持仓跟进 + 退出规则。无表格。"""
     _dup = ("（已剔除近%d日推荐过的%d只）" % (CONST["DEDUP_DAYS"], skipped)) if skipped else ""
     lines = ["### 破位精选 · %s" % today,
+             "原始模型：%s" % MODEL_LABEL,
              "精选评分最高 %d 只%s：" % (len(top_picks), _dup),
              ""]
     for e in top_picks:
         sc = e.get("second_confirm")
         tag = " 🔺二次确认" if isinstance(sc, dict) and sc.get("sc_age", 99) <= CONST["SECOND_CONFIRM_FRESH"] else ""
-        lines.append("- %s %s%s ｜ 评分%d ｜ 支撑%.2f" % (
-            e["code"], (e.get("name", "") + _resonance_mark(e["code"])), tag, score_v2(e), e["support"]))
+        sd = (e.get("sig_day") or "")[5:]
+        lines.append("- %s %s%s ｜ 提示日%s ｜ 评分%d ｜ 支撑%.2f" % (
+            e["code"], (e.get("name", "") + _resonance_mark(e["code"])), tag, sd, score_v2(e), e["support"]))
     # 历史持仓跟进
     positions = positions if positions is not None else []
     # 2026-12-02 用户要求：历史持仓累计跌幅≥7%(相对推荐基准价entry)→不再推送
@@ -821,7 +825,8 @@ def _push_report(top_picks, today, positions=None, skipped=0):
             lines.append("- %s %s ｜ 首推%s(第%d天) ｜ 基准%.2f→%.2f ｜ %s%.2f%% ｜ 已%s(%s)" % (
                 p["code"], p["name"], sd, day_n, p["entry"], p.get("exit_price", p["entry"]), sign, ret,
                 p.get("status", "平仓").replace("已",""), (p.get("exit_date") or "")[5:]))
-    lines += ["", "退出规则：收盘跌破止损价即结束观察；持有满5日自然到期。二次确认为优先级提示非买点。非投资建议。"]
+    lines += ["", ORIGINAL_SAMPLES,
+              "退出规则：收盘跌破止损价即结束观察；持有满5日自然到期。二次确认为优先级提示非买点。非投资建议。"]
     push("%s %s（精选%d只）" % (MODEL_LABEL, today, len(top_picks)), "\n".join(lines))
 
 
@@ -896,7 +901,8 @@ def run_backtest(ctx):
 def run_selftest():
     import requests
     log("=== 自检验证（已知 3 样本，新浪日线）===")
-    named = [("sh688306", "均普智能"), ("sz300528", "幸福蓝海"), ("sz301395", "仁信新材")]
+    named = [("sh688306", "均普智能"), ("sz300528", "幸福蓝海"), ("sz301395", "仁信新材"),
+             ("sz301049", "超越科技"), ("sh688531", "日联科技")]
     url = ("http://money.finance.sina.com.cn/quotes_service/api/json_v2.php/"
            "CN_MarketData.getKLineData?symbol={code}&scale=240&ma=no&datalen=330")
     for code, name in named:
