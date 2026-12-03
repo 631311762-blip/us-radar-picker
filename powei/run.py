@@ -175,8 +175,26 @@ def _support(win):
     # 标准窄幅平台。全市场验证准确率/收益率基本不变，新增信号交给评分系统按质量排序。
     return best, True
 
-def detect(bars, const=None):
-    """返回该股票所有「假破位+收复」事件。events 含支撑/破位日/信号日/量比/各周期收益/距今。"""
+def _limit_pct(code, name=""):
+    """按板块返回涨跌停幅度（用于封板涨停识别）。"""
+    s = (code or "").lower()
+    if "st" in (name or "").lower(): return 0.05
+    if s.startswith("bj"): return 0.30
+    if s.startswith("sh688") or s.startswith("sz30"): return 0.20
+    return 0.10
+
+def _is_sealed(bars, idx, code, name=""):
+    """判定该日是否「封板涨停」：收盘==当日最高 且 涨幅达该板块涨停阈值×0.98。"""
+    if idx < 1 or idx >= len(bars): return False
+    bar = bars[idx]
+    prev = bars[idx-1]["close"]
+    if prev <= 0 or bar["close"] <= 0: return False
+    chg = bar["close"]/prev - 1
+    return abs(bar["close"]-bar["high"]) < 1e-6 and chg >= _limit_pct(code,name)*0.98
+
+def detect(bars, const=None, code=None, name=""):
+    """返回该股票所有「假破位+收复」事件。events 含支撑/破位日/信号日/量比/各周期收益/距今。
+    code/name 仅用于识别封板涨停（评分卡折价因子）；不传则 sealed=False，不影响其余检测。"""
     c = const or CONST
     WIN = c["WIN"]; RANGE_MAX = c["RANGE_MAX"]; TOUCH_MIN = c["TOUCH_MIN"]
     BREAK_PCT = c["BREAK_PCT"]; RECLAIM_WIN = c["RECLAIM_WIN"]; RECLAIM_PCT = c["RECLAIM_PCT"]
@@ -353,6 +371,7 @@ def detect(bars, const=None):
             "vol_ratio": round(bars[sig]["volume"] / avgvol, 2) if avgvol else None,
             "body": round(rb_body / rb_open * 100, 2),       # 收复日实体%（v2评分卡用）
             "upper": round(rb_up / rb_open * 100, 2),        # 收复日上影%（v2评分卡用）
+            "sealed": _is_sealed(bars, sig, code, name),      # 提示日封板涨停（v3评分折价用）
             "r5": ret(5), "r10": ret(10), "r20": ret(20),
             "peak10": peak(10), "peak20": peak(20), "dd20": dd(20),
             "op": op, "hold3_ret": op.get("hold3_ret"),
@@ -393,14 +412,17 @@ def score(e):
         s += 15
     return s
 
-# ── v2 评分卡（5日收益Top50反推，2026-11-30定稿）──
-# 用户要求：与"当日提供样本"统一，改用同一套评分。特征：破位→收复间隔(gap)、
-# 收复日量比、收复日实体%、收复日上影%。均为信号日已知，无前视偏差。
+# ── v3 评分卡（2026-12-02 定稿：改用「次日开盘买入5日收益」为标尺 + 涨停折价）──
+# 用户归因发现：提示日封板涨停股次日高开回落，实盘收益反而更差（2026全市场：
+# 封板组次日开盘买5日 3.65%/胜率61.5%，非封板 4.34%/胜率77.2%）。
+# 故把标尺从「提示日收盘买入」换成可成交的「次日开盘买入」，重新对四特征分档定分，
+# 并对封板涨停加 -2 折价。时间外验证：上/下半年五档均单调递增，无过拟合。
 SCORE_V2_CARD = {
-    "GAP_EDGES": [0, 2, 4, 7, 11, 100],   "GAP_PTS": [0, 2, 4, 6, 3, 1],
-    "VOL_EDGES": [0, 0.7, 1.0, 1.5, 2.5, 4, 100], "VOL_PTS": [1, 3, 5, 7, 6, 2],
-    "BODY_EDGES": [0, 3, 5, 8, 12, 100],  "BODY_PTS": [0, 3, 5, 8, 6],
-    "UPPER_EDGES": [0, 0.01, 3, 8, 15, 100], "UPPER_PTS": [6, 5, 3, 1, 0],
+    "GAP_EDGES": [0, 2, 4, 7, 11, 100],   "GAP_PTS": [3, 3, 2, 3, 0],
+    "VOL_EDGES": [0, 0.7, 1.0, 1.5, 2.5, 4, 100], "VOL_PTS": [3, 3, 3, 3, 2, 2],
+    "BODY_EDGES": [0, 3, 5, 8, 12, 100],  "BODY_PTS": [0, 3, 3, 3, 3],
+    "UPPER_EDGES": [0, 0.01, 3, 8, 15, 100], "UPPER_PTS": [2, 3, 4, 0, 0],
+    "LIMITUP_DISCOUNT": 2,   # 提示日封板涨停扣2分（次日高开回落折价）
 }
 
 def _band(v, edges, pts):
@@ -410,12 +432,15 @@ def _band(v, edges, pts):
     return pts[-1]
 
 def score_v2(e):
-    """v2评分卡：gap + 量比 + 实体% + 上影%（越高越好，与本地推送一致）。"""
+    """v3评分卡：gap + 量比 + 实体% + 上影%，封板涨停折价（标尺=次日开盘买5日收益）。"""
     c = SCORE_V2_CARD
-    return (_band(e.get("break_to_sig") or 0, c["GAP_EDGES"], c["GAP_PTS"])
-            + _band(e.get("vol_ratio") or 0, c["VOL_EDGES"], c["VOL_PTS"])
-            + _band(e.get("body") or 0, c["BODY_EDGES"], c["BODY_PTS"])
-            + _band(e.get("upper") if e.get("upper") is not None else 99, c["UPPER_EDGES"], c["UPPER_PTS"]))
+    s = (_band(e.get("break_to_sig") or 0, c["GAP_EDGES"], c["GAP_PTS"])
+         + _band(e.get("vol_ratio") or 0, c["VOL_EDGES"], c["VOL_PTS"])
+         + _band(e.get("body") or 0, c["BODY_EDGES"], c["BODY_PTS"])
+         + _band(e.get("upper") if e.get("upper") is not None else 99, c["UPPER_EDGES"], c["UPPER_PTS"]))
+    if e.get("sealed"):
+        s -= c.get("LIMITUP_DISCOUNT", 0)
+    return s
 
 
 # ============================ 操作策略（本模型「管三天」） ============================
@@ -433,8 +458,10 @@ OPER_RULE = """**操作策略（本模型「管三天」，每次推荐必附）
 - 风控：跌破支撑下 3~5% 止损；到达 +8~12% 或放量滞涨可提前止盈。"""
 
 # 模型原始样本（用于回忆模型来源/标定口径；每条推送末尾附，便于对照）
-ORIGINAL_SAMPLES = ("📌 **模型原始样本**（建模标尺，供回忆对照）："
-                    "均普智能 sh688306、幸福蓝海 sz300528、仁信新材 sz301395。")
+ORIGINAL_SAMPLES = ("📌 **模型原始样本**（建模标尺，供回忆对照，5只）："
+                    "均普智能 sh688306(提示10-20)、幸福蓝海 sz300528(提示11-02)、"
+                    "仁信新材 sz301395(提示11-04)、超越科技 sz301049(提示11-11)、"
+                    "日联科技 sh688531(提示2026-04-08)。")
 
 # T+1 形态识别阈值
 UPPER_SHADOW_RATIO = 0.5   # 上影 >= 0.5×实体 视为「带上影」
@@ -633,7 +660,7 @@ def run_review(ctx, max_age=None, top_n=None):
         if not bars:
             continue
         nb = _norm(bars)
-        for e in detect(nb):
+        for e in detect(nb, code=code, name=name):
             if e["age"] <= max_age:
                 e["code"] = code; e["name"] = name
                 e["board"] = u.get("board", ""); e["close"] = e.get("sig_close")
@@ -666,8 +693,13 @@ def run_review(ctx, max_age=None, top_n=None):
     all_pos = _load_holdings()["positions"]
     # 去重：近N个交易日已推荐过的票，当日不再重复推荐
     recommended = _recent_recommended_codes(today, all_pos)
-    fresh = [e for e in candidates if e["code"] not in recommended]
-    skipped = len(candidates) - len(fresh)
+    # 2026-12-03 用户定稿：只推「提示日当天」新信号（age==0 且 sig_day==当日），
+    # 不再拿近3日存量信号充数——存量信号推送时涨幅多已兑现，导致追高接盘。
+    # 近3日候选仍留在 candidates/write_state/ctx.record 供历史回溯，不进当日推送。
+    day_only = [e for e in candidates if e["age"] == 0 and e.get("sig_day") == today]
+    log("提示日当天信号 %d 只（近%d日候选共 %d 只，仅当天进推送）" % (len(day_only), max_age, len(candidates)))
+    fresh = [e for e in day_only if e["code"] not in recommended]
+    skipped = len(day_only) - len(fresh)
     top_picks = sorted(fresh, key=score_v2, reverse=True)[:CONST["TOP_PUSH_N"]]
     # 当日新精选写入台账（仅写未重复推荐的）
     _add_holdings(today, top_picks, stop_lookup={})
@@ -787,16 +819,21 @@ def _recent_recommended_codes(today, positions, window=None):
 
 
 def _push_report(top_picks, today, positions=None, skipped=0):
-    """精简推送：Top6一行一只 + 历史持仓跟进 + 退出规则。无表格。"""
+    """精简推送：当日新提示一行一只 + 历史持仓跟进 + 退出规则。无表格。"""
     _dup = ("（已剔除近%d日推荐过的%d只）" % (CONST["DEDUP_DAYS"], skipped)) if skipped else ""
+    # 2026-12-03：仅推提示日当天信号；不足6只时如实说明，不拿存量凑数
+    _lack = "（当日信号不足6只，已如实全列）" if len(top_picks) < CONST["TOP_PUSH_N"] else ""
     lines = ["### 破位精选 · %s" % today,
-             "精选评分最高 %d 只%s：" % (len(top_picks), _dup),
+             "原始模型：%s" % MODEL_LABEL,
+             "口径：仅提示日当天新信号%s" % ("（无当日新信号，空仓等待）" if not top_picks else ""),
+             "当日提示 %d 只%s%s：" % (len(top_picks), _dup, _lack),
              ""]
     for e in top_picks:
         sc = e.get("second_confirm")
         tag = " 🔺二次确认" if isinstance(sc, dict) and sc.get("sc_age", 99) <= CONST["SECOND_CONFIRM_FRESH"] else ""
-        lines.append("- %s %s%s ｜ 评分%d ｜ 支撑%.2f" % (
-            e["code"], (e.get("name", "") + _resonance_mark(e["code"])), tag, score_v2(e), e["support"]))
+        sd = (e.get("sig_day") or "")[5:]
+        lines.append("- %s %s%s ｜ 提示日%s ｜ 评分%d ｜ 支撑%.2f" % (
+            e["code"], (e.get("name", "") + _resonance_mark(e["code"])), tag, sd, score_v2(e), e["support"]))
     # 历史持仓跟进
     positions = positions if positions is not None else []
     # 2026-12-02 用户要求：历史持仓累计跌幅≥7%(相对推荐基准价entry)→不再推送
@@ -821,7 +858,8 @@ def _push_report(top_picks, today, positions=None, skipped=0):
             lines.append("- %s %s ｜ 首推%s(第%d天) ｜ 基准%.2f→%.2f ｜ %s%.2f%% ｜ 已%s(%s)" % (
                 p["code"], p["name"], sd, day_n, p["entry"], p.get("exit_price", p["entry"]), sign, ret,
                 p.get("status", "平仓").replace("已",""), (p.get("exit_date") or "")[5:]))
-    lines += ["", "退出规则：收盘跌破止损价即结束观察；持有满5日自然到期。二次确认为优先级提示非买点。非投资建议。"]
+    lines += ["", ORIGINAL_SAMPLES,
+              "退出规则：收盘跌破止损价即结束观察；持有满5日自然到期。二次确认为优先级提示非买点。非投资建议。"]
     push("%s %s（精选%d只）" % (MODEL_LABEL, today, len(top_picks)), "\n".join(lines))
 
 
@@ -896,7 +934,8 @@ def run_backtest(ctx):
 def run_selftest():
     import requests
     log("=== 自检验证（已知 3 样本，新浪日线）===")
-    named = [("sh688306", "均普智能"), ("sz300528", "幸福蓝海"), ("sz301395", "仁信新材")]
+    named = [("sh688306", "均普智能"), ("sz300528", "幸福蓝海"), ("sz301395", "仁信新材"),
+             ("sz301049", "超越科技"), ("sh688531", "日联科技")]
     url = ("http://money.finance.sina.com.cn/quotes_service/api/json_v2.php/"
            "CN_MarketData.getKLineData?symbol={code}&scale=240&ma=no&datalen=330")
     for code, name in named:
@@ -908,7 +947,7 @@ def run_selftest():
         bars = _norm(raw)
         if not bars:
             log(name, "无数据"); continue
-        evs = detect(bars)
+        evs = detect(bars, code=code, name=name)
         log("%s(%s) 全周期检出事件 %d 个" % (name, code, len(evs)))
         for e in evs[-4:]:
             log("   支撑=%.2f 破位=%s 信号=%s 量比=%s R20=%.1f%% PEAK20=%.1f%% age=%d" % (
