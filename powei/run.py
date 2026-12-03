@@ -693,8 +693,13 @@ def run_review(ctx, max_age=None, top_n=None):
     all_pos = _load_holdings()["positions"]
     # 去重：近N个交易日已推荐过的票，当日不再重复推荐
     recommended = _recent_recommended_codes(today, all_pos)
-    fresh = [e for e in candidates if e["code"] not in recommended]
-    skipped = len(candidates) - len(fresh)
+    # 2026-12-03 用户定稿：只推「提示日当天」新信号（age==0 且 sig_day==当日），
+    # 不再拿近3日存量信号充数——存量信号推送时涨幅多已兑现，导致追高接盘。
+    # 近3日候选仍留在 candidates/write_state/ctx.record 供历史回溯，不进当日推送。
+    day_only = [e for e in candidates if e["age"] == 0 and e.get("sig_day") == today]
+    log("提示日当天信号 %d 只（近%d日候选共 %d 只，仅当天进推送）" % (len(day_only), max_age, len(candidates)))
+    fresh = [e for e in day_only if e["code"] not in recommended]
+    skipped = len(day_only) - len(fresh)
     top_picks = sorted(fresh, key=score_v2, reverse=True)[:CONST["TOP_PUSH_N"]]
     # 当日新精选写入台账（仅写未重复推荐的）
     _add_holdings(today, top_picks, stop_lookup={})
@@ -814,11 +819,14 @@ def _recent_recommended_codes(today, positions, window=None):
 
 
 def _push_report(top_picks, today, positions=None, skipped=0):
-    """精简推送：Top6一行一只 + 历史持仓跟进 + 退出规则。无表格。"""
+    """精简推送：当日新提示一行一只 + 历史持仓跟进 + 退出规则。无表格。"""
     _dup = ("（已剔除近%d日推荐过的%d只）" % (CONST["DEDUP_DAYS"], skipped)) if skipped else ""
+    # 2026-12-03：仅推提示日当天信号；不足6只时如实说明，不拿存量凑数
+    _lack = "（当日信号不足6只，已如实全列）" if len(top_picks) < CONST["TOP_PUSH_N"] else ""
     lines = ["### 破位精选 · %s" % today,
              "原始模型：%s" % MODEL_LABEL,
-             "精选评分最高 %d 只%s：" % (len(top_picks), _dup),
+             "口径：仅提示日当天新信号%s" % ("（无当日新信号，空仓等待）" if not top_picks else ""),
+             "当日提示 %d 只%s%s：" % (len(top_picks), _dup, _lack),
              ""]
     for e in top_picks:
         sc = e.get("second_confirm")
