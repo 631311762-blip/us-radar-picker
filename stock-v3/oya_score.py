@@ -44,6 +44,15 @@ CODES = list(CACHE.keys())
 P = O.PARAMS
 # 首推去重窗口（2026-11-30 用户修订：5日内推过才去重，30日跨度太长会漏掉二次启动）
 DEDUP_DAYS = 5
+# 时效性闸门（2026-12-03 用户：西典新能涨了4天才推、没时效性）：
+# 提示日前 TIMELINESS_DAYS 个交易日累计涨幅 >= TIMELINESS_MAX 视为「已提前透支」，
+# 不进主推、降级对照组（不误杀，继续滚动统计）。回测1608条：前5日涨<5%次日暴跌
+# 2.5%、5~10%为2.8%、10~15%为13.7%、20%+为19.4%；且透支组实际5日收盘r5=-2.46%
+# (未透支组-0.66%)，看着涨得高但买入即套。10%为数据自然分界。
+# 连涨天数不设闸门：回测连涨越多 g10 反而越高，按天数过滤会误杀强势牛股。
+# 回退对照：把 TIMELINESS_MAX 设为很大(如99)即关闭。
+TIMELINESS_MAX = 10.0
+TIMELINESS_DAYS = 5
 
 MODEL_F = os.path.join(HERE, "score_model.json")
 LEDGER_F = os.path.join(HERE, "score_ledger.json")
@@ -446,11 +455,23 @@ def select_from_build(r, topn=6, write_control=True):
         y["_score"] = s
         y["_score_detail"] = detail
         y["_features"] = ft
+        # 时效性：提示日前 N 日累计涨幅（已透支越多，追高风险越大）
+        if idx - TIMELINESS_DAYS >= 0:
+            y["_pre_runup"] = round((b[idx - 1]["last"] / b[idx - 1 - TIMELINESS_DAYS]["last"] - 1) * 100, 2)
+        else:
+            y["_pre_runup"] = 0.0
         scored.append(y)
     scored.sort(key=lambda x: -x["_score"])
-    picks = scored[:topn]
-    control = scored[topn:]
-    print(f"评分Top{topn}选股 {base}：build命中 {len(scored)} 只 → 推送 {len(picks)} 只、对照组 {len(control)} 只")
+    # 时效性闸门：提示日前累计涨幅已透支者不进主推，降级对照组。
+    fresh = [x for x in scored if x.get("_pre_runup", 0) < TIMELINESS_MAX]
+    overdue = [x for x in scored if x.get("_pre_runup", 0) >= TIMELINESS_MAX]
+    picks = fresh[:topn]
+    control = fresh[topn:] + overdue     # 透支票进对照组，不误杀、继续统计
+    print(f"评分Top{topn}选股 {base}：build命中 {len(scored)} 只 → 推送 {len(picks)} 只、"
+          f"对照组 {len(control)} 只（其中时效性透支降级 {len(overdue)} 只）")
+    for x in overdue:
+        print(f"    ⏰时效性剔除 {x.get('name')}({x['code']}) 前{TIMELINESS_DAYS}日已涨{x['_pre_runup']}% "
+              f"评分{x['_score']} → 降级对照组")
     for i, x in enumerate(picks, 1):
         print(f"  ⭐{i}. {x.get('name')}({x['code']}) 评分{x['_score']} "
               f"突破{x.get('oya_break')}% 试盘{x.get('oya_probe_date')}")
