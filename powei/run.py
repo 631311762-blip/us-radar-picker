@@ -443,6 +443,83 @@ def score_v2(e):
     return s
 
 
+# ============================ 常山北明式「跳空低开洗盘」形态 ============================
+# 2026-12-03 用户定稿：破位重点。模板（常山北明/好当家同款）：
+#   涨停放量 → 天量平台维持(不加速) → 大跳空低开缩量 → 回踩提示日成本线不破 → 次日反包 → 主升
+# 推送规则：在【跳空低开当天】提示，作为微信第三段「破位重点」。
+# 用户核心洞察：低开当日盘中最低价几乎正好踩在提示日收盘价上方（常山+1.13%/好当家+0.40%），
+#   精确到分守住成本线——跌破即真出货，故设 0~5% 硬约束；高悬>5%则未回踩到位，不算该形态。
+GAPDOWN_CFG = {
+    "SIG_BODY_MIN": 8.0,     # 提示日实体%(涨停级)
+    "SIG_VR_MIN": 2.0,       # 提示日放量倍数
+    "PLAT_VR_MIN": 3.0,      # 平台期均量倍数下限
+    "PLAT_FLOOR_MIN": 2.0,   # 平台期最小量倍数下限
+    "PLAT_ACCEL_MAX": 1.25,  # 平台后段/前段均量上限(>则仍在放量,不算维持)
+    "GAP_OPEN_MAX": -3.0,    # 低开开盘相对前收上限%
+    "GAP_LOW_MAX": -6.0,     # 低开盘中最低相对前收上限%
+    "SHRINK_RATIO": 0.92,    # 低开日量能/平台均量上限(<则缩量)
+    "FLOOR_LO": 0.0,         # 低开日最低相对提示日收盘下限%
+    "FLOOR_HI": 5.0,         # 低开日最低相对提示日收盘上限%(贴成本线)
+    "LOOKBACK": 14,          # 提示日后检索低开的窗口(交易日)
+}
+
+
+def detect_gapdown_washout(bars, code="", name=""):
+    """检测【当日刚发生大跳空低开】且符合常山北明式形态的票。
+    返回 dict 或 None。只认最新一根K线=低开日，避免事后追认。"""
+    cfg = GAPDOWN_CFG
+    n = len(bars)
+    if n < 30:
+        return None
+    gi = n - 1  # 当日=低开日
+    gd = bars[gi]
+    prev = bars[gi - 1]
+    # 条件3: 当日大跳空低开
+    op_gap = (gd["open"] / prev["close"] - 1) * 100
+    low_gap = (gd["low"] / prev["close"] - 1) * 100
+    if op_gap > cfg["GAP_OPEN_MAX"] or low_gap > cfg["GAP_LOW_MAX"]:
+        return None
+
+    # 在最近 LOOKBACK 日内找此前的涨停放量提示日(实体≥8%+放量≥2x)
+    found = None
+    for si in range(max(25, gi - cfg["LOOKBACK"]), gi - 4):
+        sig = bars[si]
+        v20 = sum(b["volume"] for b in bars[si - 20:si]) / 20 if si >= 20 else 0
+        if v20 <= 0:
+            continue
+        vr = sig["volume"] / v20
+        body = (sig["close"] - sig["open"]) / sig["open"] * 100 if sig["open"] > 0 else 0
+        if body < cfg["SIG_BODY_MIN"] or vr < cfg["SIG_VR_MIN"]:
+            continue
+        # 条件2: 提示后1~4日天量平台(均量≥3x,最低≥2x,且后段不放量)
+        plat = bars[si + 1:si + 5]
+        if len(plat) < 4:
+            continue
+        plat_vr = [b["volume"] / v20 for b in plat]
+        if sum(plat_vr) / 4 < cfg["PLAT_VR_MIN"] or min(plat_vr) < cfg["PLAT_FLOOR_MIN"]:
+            continue
+        if (plat_vr[2] + plat_vr[3]) / 2 > (plat_vr[0] + plat_vr[1]) / 2 * cfg["PLAT_ACCEL_MAX"]:
+            continue
+        # 条件4: 低开当日缩量
+        plat_avg = sum(plat_vr) / 4
+        gd_vr = gd["volume"] / v20
+        if gd_vr >= plat_avg * cfg["SHRINK_RATIO"]:
+            continue
+        # 条件5: 低开日最低守住提示日成本线(0~5%上方)
+        floor = (gd["low"] / sig["close"] - 1) * 100
+        if not (cfg["FLOOR_LO"] <= floor <= cfg["FLOOR_HI"]):
+            continue
+        found = {
+            "code": code, "name": name, "sig_day": sig["day"], "gapdown_day": gd["day"],
+            "sig_close": round(sig["close"], 2), "gap_open": round(op_gap, 2),
+            "gap_low": round(low_gap, 2), "floor_pct": round(floor, 2),
+            "plat_avg": round(plat_avg, 1), "gd_vr": round(gd_vr, 1),
+            "low": round(gd["low"], 2), "close": round(gd["close"], 2),
+        }
+        break
+    return found
+
+
 # ============================ 操作策略（本模型「管三天」） ============================
 # 每次推荐都附此策略；提示日=收复信号日，依据 T+1 形态定买点，买入后第 3 日强制卖出。
 OPER_RULE = """**操作策略（本模型「管三天」，每次推荐必附）**
@@ -652,6 +729,7 @@ def run_review(ctx, max_age=None, top_n=None):
     log("样本池 %d 只（已剔 ST/退市/次新/立信）；仅输出近 %d 交易日收复信号" % (len(universe), max_age))
 
     candidates = []
+    gapdown_picks = []  # 2026-12-03: 常山北明式「当日跳空低开」破位重点
     t0 = time.time()
     done = 0
     for u in universe:
@@ -665,6 +743,10 @@ def run_review(ctx, max_age=None, top_n=None):
                 e["code"] = code; e["name"] = name
                 e["board"] = u.get("board", ""); e["close"] = e.get("sig_close")
                 candidates.append(e)
+        # 常山北明式形态：当日跳空低开（零额外拉数，复用 nb）
+        gd = detect_gapdown_washout(nb, code=code, name=name)
+        if gd:
+            gapdown_picks.append(gd)
         done += 1
         if done % 500 == 0:
             log("进度 %d/%d 命中 %d %.0fs" % (done, len(universe), len(candidates), time.time() - t0))
@@ -705,7 +787,8 @@ def run_review(ctx, max_age=None, top_n=None):
     _add_holdings(today, top_picks, stop_lookup={})
     positions = _load_holdings()["positions"]
     log("当日去重：跳过今日之前近%d日已推荐 %d 只，新精选 %d 只" % (CONST["DEDUP_DAYS"], skipped, len(top_picks)))
-    _push_report(top_picks, today, positions=positions, skipped=skipped)
+    log("常山北明式当日跳空低开破位重点 %d 只" % len(gapdown_picks))
+    _push_report(top_picks, today, positions=positions, skipped=skipped, gapdown_picks=gapdown_picks)
     return candidates
 
 
@@ -818,8 +901,8 @@ def _recent_recommended_codes(today, positions, window=None):
     return recent
 
 
-def _push_report(top_picks, today, positions=None, skipped=0):
-    """精简推送：当日新提示一行一只 + 历史持仓跟进 + 退出规则。无表格。"""
+def _push_report(top_picks, today, positions=None, skipped=0, gapdown_picks=None):
+    """三段式推送：①当日新提示 ②历史持仓跟进 ③破位重点(常山北明式跳空低开)。无表格。"""
     _dup = ("（已剔除近%d日推荐过的%d只）" % (CONST["DEDUP_DAYS"], skipped)) if skipped else ""
     # 2026-12-03：仅推提示日当天信号；不足6只时如实说明，不拿存量凑数
     _lack = "（当日信号不足6只，已如实全列）" if len(top_picks) < CONST["TOP_PUSH_N"] else ""
@@ -858,6 +941,18 @@ def _push_report(top_picks, today, positions=None, skipped=0):
             lines.append("- %s %s ｜ 首推%s(第%d天) ｜ 基准%.2f→%.2f ｜ %s%.2f%% ｜ 已%s(%s)" % (
                 p["code"], p["name"], sd, day_n, p["entry"], p.get("exit_price", p["entry"]), sign, ret,
                 p.get("status", "平仓").replace("已",""), (p.get("exit_date") or "")[5:]))
+    # 第三段：破位重点——常山北明式「跳空低开洗盘」当日提示
+    gapdown_picks = gapdown_picks or []
+    if gapdown_picks:
+        lines += ["", "【破位重点1：常山北明式样本提示】"]
+        for g in gapdown_picks:
+            lines.append("- %s %s ｜ 提示日%s ｜ 今日跳空低开%+.1f%%(盘低%+.1f%%) ｜ 最低%.2f贴成本线%+.1f%% ｜ 平台%.1fx→今日%.1fx缩量" % (
+                g["code"], g["name"], g["sig_day"][5:], g["gap_open"], g["gap_low"],
+                g["low"], g["floor_pct"], g["plat_avg"], g["gd_vr"]))
+        lines.append("  形态：涨停放量→天量平台→大跳空低开缩量→回踩成本线不破；关注次日是否反包确认，反包涨停为发动信号。")
+    else:
+        lines += ["", "【破位重点1：常山北明式样本提示】今日无"]
+
     lines += ["", ORIGINAL_SAMPLES,
               "退出规则：收盘跌破止损价即结束观察；持有满5日自然到期。二次确认为优先级提示非买点。非投资建议。"]
     push("%s %s（精选%d只）" % (MODEL_LABEL, today, len(top_picks)), "\n".join(lines))
