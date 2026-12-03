@@ -2343,10 +2343,10 @@
         "done": true
       },
       "t10": {
-        "date": null,
-        "close": null,
-        "ret": null,
-        "done": false
+        "date": "2026-12-03",
+        "close": 24.7,
+        "ret": -0.0229,
+        "done": true
       }
     },
     {
@@ -2384,10 +2384,10 @@
         "done": true
       },
       "t10": {
-        "date": null,
-        "close": null,
-        "ret": null,
-        "done": false
+        "date": "2026-12-03",
+        "close": 7.57,
+        "ret": -0.0573,
+        "done": true
       }
     },
     {
@@ -2425,10 +2425,10 @@
         "done": true
       },
       "t10": {
-        "date": null,
-        "close": null,
-        "ret": null,
-        "done": false
+        "date": "2026-12-03",
+        "close": 29.89,
+        "ret": -0.0342,
+        "done": true
       }
     },
     {
@@ -2466,10 +2466,10 @@
         "done": true
       },
       "t10": {
-        "date": null,
-        "close": null,
-        "ret": null,
-        "done": false
+        "date": "2026-12-03",
+        "close": 23.5,
+        "ret": -0.0432,
+        "done": true
       }
     },
     {
@@ -2507,10 +2507,10 @@
         "done": true
       },
       "t10": {
-        "date": null,
-        "close": null,
-        "ret": null,
-        "done": false
+        "date": "2026-12-03",
+        "close": 15.35,
+        "ret": 0.0902,
+        "done": true
       }
     },
     {
@@ -2548,10 +2548,10 @@
         "done": true
       },
       "t10": {
-        "date": null,
-        "close": null,
-        "ret": null,
-        "done": false
+        "date": "2026-12-03",
+        "close": 93.43,
+        "ret": 0.077,
+        "done": true
       }
     },
     {
@@ -2589,10 +2589,10 @@
         "done": true
       },
       "t10": {
-        "date": null,
-        "close": null,
-        "ret": null,
-        "done": false
+        "date": "2026-12-03",
+        "close": 153.11,
+        "ret": -0.0178,
+        "done": true
       }
     },
     {
@@ -2630,10 +2630,10 @@
         "done": true
       },
       "t10": {
-        "date": null,
-        "close": null,
-        "ret": null,
-        "done": false
+        "date": "2026-12-03",
+        "close": 10.99,
+        "ret": 0.109,
+        "done": true
       }
     },
     {
@@ -2671,10 +2671,10 @@
         "done": true
       },
       "t10": {
-        "date": null,
-        "close": null,
-        "ret": null,
-        "done": false
+        "date": "2026-12-03",
+        "close": 43.83,
+        "ret": -0.0484,
+        "done": true
       }
     },
     {
@@ -2712,10 +2712,10 @@
         "done": true
       },
       "t10": {
-        "date": null,
-        "close": null,
-        "ret": null,
-        "done": false
+        "date": "2026-12-03",
+        "close": 16.12,
+        "ret": -0.0382,
+        "done": true
       }
     },
     {
@@ -2753,10 +2753,10 @@
         "done": true
       },
       "t10": {
-        "date": null,
-        "close": null,
-        "ret": null,
-        "done": false
+        "date": "2026-12-03",
+        "close": 6.47,
+        "ret": -0.0077,
+        "done": true
       }
     },
     {
@@ -2870,10 +2870,10 @@
         "done": true
       },
       "t5": {
-        "date": null,
-        "close": null,
-        "ret": null,
-        "done": false
+        "date": "2026-12-03",
+        "close": 8.35,
+        "ret": 0.0987,
+        "done": true
       },
       "t10": {
         "date": null,
@@ -2911,10 +2911,10 @@
         "done": true
       },
       "t5": {
-        "date": null,
-        "close": null,
-        "ret": null,
-        "done": false
+        "date": "2026-12-03",
+        "close": 9.06,
+        "ret": 0.0671,
+        "done": true
       },
       "t10": {
         "date": null,
@@ -2952,10 +2952,10 @@
         "done": true
       },
       "t5": {
-        "date": null,
-        "close": null,
-        "ret": null,
-        "done": false
+        "date": "2026-12-03",
+        "close": 8.23,
+        "ret": -0.0202,
+        "done": true
       },
       "t10": {
         "date": null,
@@ -2993,10 +2993,10 @@
         "done": true
       },
       "t5": {
-        "date": null,
-        "close": null,
-        "ret": null,
-        "done": false
+        "date": "2026-12-03",
+        "close": 7.5,
+        "ret": 0.0563,
+        "done": true
       },
       "t10": {
         "date": null,
@@ -3034,10 +3034,10 @@
         "done": true
       },
       "t5": {
-        "date": null,
-        "close": null,
-        "ret": null,
-        "done": false
+        "date": "2026-12-03",
+        "close": 4.75,
+        "ret": 0.065,
+        "done": true
       },
       "t10": {
         "date": null,
@@ -3232,6 +3232,170 @@
       "near_ma": "MA60",
       "entry_close": 9.51,
       "position": "深破MA60",
+      "t3": {
+        "date": null,
+        "close": null,
+        "ret": null,
+        "done": false
+      },
+      "t5": {
+        "date": null,
+        "close": null,
+        "ret": null,
+        "done": false
+      },
+      "t10": {
+        "date": null,
+        "close": null,
+        "ret": null,
+        "done": false
+      }
+    },
+    {
+      "code": "300761",
+      "name": "立华股份",
+      "date": "2026-12-03",
+      "batch": "2026-12-03",
+      "score": 70.31,
+      "dev_signed": -0.0091,
+      "dev60": 0.0091,
+      "drop_from_peak": 0.1035,
+      "gap_days": 18,
+      "trial_date": "2026-11-06",
+      "fall_pp": 5.31,
+      "sig_vr40": 0.657,
+      "shrink_prev3": 0.651,
+      "trial_vr": 1.753,
+      "k_amp": 0.0279,
+      "k_lower": 0.339,
+      "k_c_from_low": 0.0149,
+      "k_low_vs_prev": -0.0057,
+      "near_ma": "MA60",
+      "entry_close": 21.14,
+      "position": "贴线/略破",
+      "t3": {
+        "date": null,
+        "close": null,
+        "ret": null,
+        "done": false
+      },
+      "t5": {
+        "date": null,
+        "close": null,
+        "ret": null,
+        "done": false
+      },
+      "t10": {
+        "date": null,
+        "close": null,
+        "ret": null,
+        "done": false
+      }
+    },
+    {
+      "code": "600029",
+      "name": "南方航空",
+      "date": "2026-12-03",
+      "batch": "2026-12-03",
+      "score": 62.33,
+      "dev_signed": -0.0149,
+      "dev60": 0.0149,
+      "drop_from_peak": 0.0849,
+      "gap_days": 18,
+      "trial_date": "2026-11-06",
+      "fall_pp": 3.77,
+      "sig_vr40": 0.655,
+      "shrink_prev3": 0.691,
+      "trial_vr": 2.09,
+      "k_amp": 0.0187,
+      "k_lower": 0.333,
+      "k_c_from_low": 0.0168,
+      "k_low_vs_prev": 0.0042,
+      "near_ma": "MA60",
+      "entry_close": 4.85,
+      "position": "贴线/略破",
+      "t3": {
+        "date": null,
+        "close": null,
+        "ret": null,
+        "done": false
+      },
+      "t5": {
+        "date": null,
+        "close": null,
+        "ret": null,
+        "done": false
+      },
+      "t10": {
+        "date": null,
+        "close": null,
+        "ret": null,
+        "done": false
+      }
+    },
+    {
+      "code": "002100",
+      "name": "天康生物",
+      "date": "2026-12-03",
+      "batch": "2026-12-03",
+      "score": 52.72,
+      "dev_signed": -0.0333,
+      "dev60": 0.0333,
+      "drop_from_peak": 0.1211,
+      "gap_days": 21,
+      "trial_date": "2026-11-03",
+      "fall_pp": 5.73,
+      "sig_vr40": 0.677,
+      "shrink_prev3": 0.677,
+      "trial_vr": 1.85,
+      "k_amp": 0.0304,
+      "k_lower": 0.348,
+      "k_c_from_low": 0.0253,
+      "k_low_vs_prev": 0.004,
+      "near_ma": "MA60",
+      "entry_close": 7.69,
+      "position": "深破MA60",
+      "t3": {
+        "date": null,
+        "close": null,
+        "ret": null,
+        "done": false
+      },
+      "t5": {
+        "date": null,
+        "close": null,
+        "ret": null,
+        "done": false
+      },
+      "t10": {
+        "date": null,
+        "close": null,
+        "ret": null,
+        "done": false
+      }
+    },
+    {
+      "code": "300498",
+      "name": "温氏股份",
+      "date": "2026-12-03",
+      "batch": "2026-12-03",
+      "score": 39.89,
+      "dev_signed": 0.0403,
+      "dev60": 0.0403,
+      "drop_from_peak": 0.0722,
+      "gap_days": 21,
+      "trial_date": "2026-11-03",
+      "fall_pp": 8.31,
+      "sig_vr40": 0.58,
+      "shrink_prev3": 0.562,
+      "trial_vr": 1.971,
+      "k_amp": 0.0176,
+      "k_lower": 0.621,
+      "k_c_from_low": 0.0111,
+      "k_low_vs_prev": -0.0031,
+      "near_ma": "MA60",
+      "entry_close": 16.45,
+      "position": "MA60上方",
       "t3": {
         "date": null,
         "close": null,

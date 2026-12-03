@@ -1,10 +1,10 @@
 {
   "model": "low_shadow2",
   "spec": "v2.0 (D+1开盘买; 1/3/5日high+close, 10日close; 胜率R>3%)",
-  "generated_at": "2026-12-02T17:47:05+08:00",
-  "batches": 11,
+  "generated_at": "2026-12-03T17:54:39+08:00",
+  "batches": 12,
   "samples": 99,
-  "win_rate": 0.1035,
+  "win_rate": 0.1221,
   "win_rate_basis": "t5_close",
   "by_horizon": {
     "t1_high": {
@@ -28,14 +28,14 @@
       "avg_return": -0.1072
     },
     "t5_high": {
-      "samples": 92,
-      "win_rate": 0.0978,
-      "avg_return": -0.1318
+      "samples": 98,
+      "win_rate": 0.1531,
+      "avg_return": -0.1181
     },
     "t5_close": {
-      "samples": 92,
-      "win_rate": 0.087,
-      "avg_return": -0.1787
+      "samples": 98,
+      "win_rate": 0.1429,
+      "avg_return": -0.1632
     },
     "t10_close": {
       "samples": 83,
@@ -1146,7 +1146,9 @@
       "t1_high": 0.0545,
       "t1_close": 0.0514,
       "t3_high": 0.179,
-      "t3_close": 0.077
+      "t3_close": 0.077,
+      "t5_high": 0.0988,
+      "t5_close": 0.0809
     },
     {
       "code": "603318",
@@ -1155,7 +1157,9 @@
       "t1_high": 0.0499,
       "t1_close": 0.0485,
       "t3_high": 0.0734,
-      "t3_close": 0.0631
+      "t3_close": 0.0631,
+      "t5_high": 0.1145,
+      "t5_close": 0.0925
     },
     {
       "code": "000523",
@@ -1164,7 +1168,9 @@
       "t1_high": 0.034,
       "t1_close": 0.034,
       "t3_high": 0.0906,
-      "t3_close": 0.0491
+      "t3_close": 0.0491,
+      "t5_high": 0.0642,
+      "t5_close": 0.0415
     },
     {
       "code": "600272",
@@ -1173,7 +1179,9 @@
       "t1_high": 0.0384,
       "t1_close": 0.0357,
       "t3_high": 0.0805,
-      "t3_close": 0.0421
+      "t3_close": 0.0421,
+      "t5_high": 0.0769,
+      "t5_close": 0.065
     },
     {
       "code": "002259",
@@ -1182,7 +1190,9 @@
       "t1_high": 0.0656,
       "t1_close": 0.0594,
       "t3_high": 0.0844,
-      "t3_close": 0.0594
+      "t3_close": 0.0594,
+      "t5_high": 0.0906,
+      "t5_close": 0.075
     },
     {
       "code": "002135",
@@ -1191,7 +1201,9 @@
       "t1_high": 0.0565,
       "t1_close": 0.0538,
       "t3_high": 0.1075,
-      "t3_close": 0.0833
+      "t3_close": 0.0833,
+      "t5_high": 0.1048,
+      "t5_close": 0.0914
     },
     {
       "code": "301306",

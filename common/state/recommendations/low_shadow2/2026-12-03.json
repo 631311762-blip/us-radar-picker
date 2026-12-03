@@ -1,0 +1,29 @@
+{
+  "date": "2026-12-03",
+  "model": "low_shadow2",
+  "count": 1,
+  "picks": [
+    {
+      "code": "920394",
+      "name": "民士达",
+      "close": 29.99,
+      "score": 84.4,
+      "board": "",
+      "raw": {
+        "code": "920394",
+        "name": "民士达",
+        "close": 29.99,
+        "score": 84.4,
+        "board": ""
+      }
+    }
+  ],
+  "dropped": [],
+  "extra": {},
+  "gate": {
+    "lixin": 787,
+    "universe": 4472,
+    "dropped": 0
+  },
+  "written_at": "2026-12-03T17:50:07+08:00"
+}
