@@ -1406,10 +1406,19 @@ def load_kline(code, count=None, start=None, end=None, offline=False, required=F
         return MARKET_STORE.load_bars(code, start=start, end=end,
                                       count=count, required=required)
     bars = _read_kline_csv(code, start=start, end=end)
+    stored = MARKET_STORE.load_bars(code, start=start, end=end, count=count)
+    # 2026-12-03 数据时效修复：物化 CSV 可能落后于日分片库（当日快照已写入行情表、
+    # 但 materialize 未同步/失败）。若 CSV 末日 < 分片库末日，必须以分片库为准，
+    # 否则模型拿着 T-1 的旧 CSV 扫描，漏掉当日启动阳线（11-27 西典新能漏推根因）。
+    if bars and stored:
+        csv_last = bars[-1]["date"] if isinstance(bars[-1], dict) else None
+        store_last = stored[-1]["date"] if isinstance(stored[-1], dict) else None
+        if csv_last and store_last and store_last > csv_last:
+            n = max(0, int(count)) if count is not None else None
+            return stored[-n:] if n else stored
     if bars and (count is None or len(bars) >= count):
         n = max(0, int(count)) if count is not None else None
         return bars[-n:] if n else ([] if n == 0 else bars)
-    stored = MARKET_STORE.load_bars(code, start=start, end=end, count=count)
     if stored and (not bars or len(stored) > len(bars)):
         return stored
     if bars:
