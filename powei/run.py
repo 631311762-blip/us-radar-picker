@@ -444,11 +444,15 @@ def score_v2(e):
 
 
 # ============================ 常山北明式「跳空低开洗盘」形态 ============================
-# 2026-12-03 用户定稿：破位重点。模板（常山北明/好当家同款）：
-#   涨停放量 → 天量平台维持(不加速) → 大跳空低开缩量 → 回踩提示日成本线不破 → 次日反包 → 主升
-# 推送规则：在【跳空低开当天】提示，作为微信第三段「破位重点」。
-# 用户核心洞察：低开当日盘中最低价几乎正好踩在提示日收盘价上方（常山+1.13%/好当家+0.40%），
-#   精确到分守住成本线——跌破即真出货，故设 0~5% 硬约束；高悬>5%则未回踩到位，不算该形态。
+# 2026-12-04 用户定稿修订（回溯 402 事件后，见 /workspace/跳空低开_后两日收益与胜率回溯_2026-12-03.md）：
+#   模板（常山北明/好当家同款）：涨停放量 → 天量平台维持(不加速) → 大跳空低开缩量 → 回踩成本线双优区 → 反包 → 主升
+#   推送规则：在【跳空低开当天】提示，作为微信第三段「破位重点」。
+# 三条修订：
+#   ① 窗口：低开搜索从"平台写死1~4日+第5日起找"改为"提示后1~12日"——原写法漏掉易天11-25(距提示日仅3日)。
+#   ② 成本线：0~5% → -8%~+2% 双优区（402事件回溯：跌破组D1胜57.9%/贴线0~2%组D2胜51.6%，
+#      而2~5%贴线档D2为-2.24%/胜37%、高悬>5%更差）。常山+1.13%/好当家+0.40%落在0~2%窄档。
+#   ③ 同一波只认首次标准大跳空：窗口内若已有更早、跳空更深且同样贴线的低开日，则当日是二次低开，跳过。
+#      （易天11-23破成本线-11.5%、12-01高悬+3.39%均非双优区；11-25跳空-13.21%贴-8%才是标准恐慌坑）
 GAPDOWN_CFG = {
     "SIG_BODY_MIN": 8.0,     # 提示日实体%(涨停级)
     "SIG_VR_MIN": 2.0,       # 提示日放量倍数
@@ -458,15 +462,21 @@ GAPDOWN_CFG = {
     "GAP_OPEN_MAX": -3.0,    # 低开开盘相对前收上限%
     "GAP_LOW_MAX": -6.0,     # 低开盘中最低相对前收上限%
     "SHRINK_RATIO": 0.92,    # 低开日量能/平台均量上限(<则缩量)
-    "FLOOR_LO": 0.0,         # 低开日最低相对提示日收盘下限%
-    "FLOOR_HI": 5.0,         # 低开日最低相对提示日收盘上限%(贴成本线)
-    "LOOKBACK": 14,          # 提示日后检索低开的窗口(交易日)
+    "FLOOR_LO": -8.0,        # 低开日最低相对提示日收盘下限%(修订②: 跌破不超8%)
+    "FLOOR_HI": 2.0,         # 低开日最低相对提示日收盘上限%(修订②: 高悬不超2%)
+    "LOOKBACK": 12,          # 提示日后检索低开的窗口(交易日, 修订①: 原14)
 }
 
 
-def detect_gapdown_washout(bars, code="", name=""):
+def detect_gapdown_washout(bars, code="", name="", events=None):
     """检测【当日刚发生大跳空低开】且符合常山北明式形态的票。
-    返回 dict 或 None。只认最新一根K线=低开日，避免事后追认。"""
+    返回 dict 或 None。只认最新一根K线=低开日，避免事后追认。
+
+    2026-12-04 三条修订（402事件回溯后）：
+      ① 低开搜索窗口改为"提示后1~12日"，不再写死"平台1~4日+第5日起"。
+      ② 成本线 0~5% → -8%~+2% 双优区。
+      ③ 同一波只认首次标准大跳空（窗口内有更早更深且贴线的低开则跳过）。
+    events: 可选，主循环已算好的 detect() 事件，复用避免末端扫描上限导致末端提示日漏检。"""
     cfg = GAPDOWN_CFG
     n = len(bars)
     if n < 30:
@@ -480,9 +490,18 @@ def detect_gapdown_washout(bars, code="", name=""):
     if op_gap > cfg["GAP_OPEN_MAX"] or low_gap > cfg["GAP_LOW_MAX"]:
         return None
 
-    # 在最近 LOOKBACK 日内找此前的涨停放量提示日(实体≥8%+放量≥2x)
+    # 修订①: 提示日锚点改用 detect() 的破位收复日(sig_day)，而非自遍历涨停日——
+    #   避免把上涨中继的小阳线(易天11-27/鼎龙11-23)误当提示日；窗口上界放宽到 gi-1，
+    #   允许易天式"提示后第3日即低开"。回溯脚本用的也是 detect 的 sig_day，口径一致。
+    if events is None:
+        events = detect(bars, code=code, name=name)
+    day2i = {b["day"]: i for i, b in enumerate(bars)}
     found = None
-    for si in range(max(25, gi - cfg["LOOKBACK"]), gi - 4):
+    eps = 1e-6  # 浮点容差: -8.0000001 视为 -8.0，避免易天11-25被边界误杀
+    for e in events:
+        si = day2i.get(e["sig_day"])
+        if si is None or not (gi - cfg["LOOKBACK"] <= si <= gi - 1):
+            continue
         sig = bars[si]
         v20 = sum(b["volume"] for b in bars[si - 20:si]) / 20 if si >= 20 else 0
         if v20 <= 0:
@@ -491,23 +510,43 @@ def detect_gapdown_washout(bars, code="", name=""):
         body = (sig["close"] - sig["open"]) / sig["open"] * 100 if sig["open"] > 0 else 0
         if body < cfg["SIG_BODY_MIN"] or vr < cfg["SIG_VR_MIN"]:
             continue
-        # 条件2: 提示后1~4日天量平台(均量≥3x,最低≥2x,且后段不放量)
-        plat = bars[si + 1:si + 5]
-        if len(plat) < 4:
+        # 条件2: 平台期 = 提示日次日至低开前一日(弹性, 至少1日)
+        plat = bars[si + 1:gi]
+        if not plat:
             continue
         plat_vr = [b["volume"] / v20 for b in plat]
-        if sum(plat_vr) / 4 < cfg["PLAT_VR_MIN"] or min(plat_vr) < cfg["PLAT_FLOOR_MIN"]:
-            continue
-        if (plat_vr[2] + plat_vr[3]) / 2 > (plat_vr[0] + plat_vr[1]) / 2 * cfg["PLAT_ACCEL_MAX"]:
-            continue
+        plat_avg = sum(plat_vr) / len(plat_vr)
+        plat_min = min(plat_vr)
+        if len(plat) >= 3:
+            if plat_avg < cfg["PLAT_VR_MIN"] or plat_min < cfg["PLAT_FLOOR_MIN"]:
+                continue
+            if (plat_vr[-1] + plat_vr[-2]) / 2 > (plat_vr[0] + plat_vr[1]) / 2 * cfg["PLAT_ACCEL_MAX"]:
+                continue
         # 条件4: 低开当日缩量
-        plat_avg = sum(plat_vr) / 4
         gd_vr = gd["volume"] / v20
         if gd_vr >= plat_avg * cfg["SHRINK_RATIO"]:
             continue
-        # 条件5: 低开日最低守住提示日成本线(0~5%上方)
+        # 修订②: 成本线 -8%~+2% 双优区（带浮点容差）
         floor = (gd["low"] / sig["close"] - 1) * 100
-        if not (cfg["FLOOR_LO"] <= floor <= cfg["FLOOR_HI"]):
+        if not (cfg["FLOOR_LO"] - eps <= floor <= cfg["FLOOR_HI"] + eps):
+            continue
+        # 修订③: 同一波只认"最贴成本线"的那次标准大跳空——
+        #   若窗口内存在更早的大跳空日，其 floor 同样在双优区且比今天更贴近 0，
+        #   则今天是靠后的次级低开，跳过（常山11-23 -1.9% 不敌 11-25 +1.1% → 认11-25；
+        #   易天11-23破线-11.5%/12-01高悬+3.4% 均不在双优区 → 只有11-25 -8%参与）。
+        earlier_better = False
+        for k in range(si + 1, gi):
+            pk = bars[k - 1]["close"]
+            b = bars[k]
+            o = (b["open"] / pk - 1) * 100
+            l = (b["low"] / pk - 1) * 100
+            if o <= cfg["GAP_OPEN_MAX"] and l <= cfg["GAP_LOW_MAX"]:
+                fk = (b["low"] / sig["close"] - 1) * 100
+                if (cfg["FLOOR_LO"] - eps <= fk <= cfg["FLOOR_HI"] + eps
+                        and abs(fk) < abs(floor) - eps):
+                    earlier_better = True
+                    break
+        if earlier_better:
             continue
         found = {
             "code": code, "name": name, "sig_day": sig["day"], "gapdown_day": gd["day"],
@@ -738,13 +777,14 @@ def run_review(ctx, max_age=None, top_n=None):
         if not bars:
             continue
         nb = _norm(bars)
-        for e in detect(nb, code=code, name=name):
+        evs = detect(nb, code=code, name=name)
+        for e in evs:
             if e["age"] <= max_age:
                 e["code"] = code; e["name"] = name
                 e["board"] = u.get("board", ""); e["close"] = e.get("sig_close")
                 candidates.append(e)
-        # 常山北明式形态：当日跳空低开（零额外拉数，复用 nb）
-        gd = detect_gapdown_washout(nb, code=code, name=name)
+        # 常山北明式形态：当日跳空低开（零额外拉数，复用 nb 与 evs）
+        gd = detect_gapdown_washout(nb, code=code, name=name, events=evs)
         if gd:
             gapdown_picks.append(gd)
         done += 1
@@ -949,7 +989,7 @@ def _push_report(top_picks, today, positions=None, skipped=0, gapdown_picks=None
             lines.append("- %s %s ｜ 提示日%s ｜ 今日跳空低开%+.1f%%(盘低%+.1f%%) ｜ 最低%.2f贴成本线%+.1f%% ｜ 平台%.1fx→今日%.1fx缩量" % (
                 g["code"], g["name"], g["sig_day"][5:], g["gap_open"], g["gap_low"],
                 g["low"], g["floor_pct"], g["plat_avg"], g["gd_vr"]))
-        lines.append("  形态：涨停放量→天量平台→大跳空低开缩量→回踩成本线不破；关注次日是否反包确认，反包涨停为发动信号。")
+        lines.append("  形态：涨停放量→天量平台→大跳空低开缩量→回踩成本线双优区(-8%~+2%)；只取本波首次标准大跳空，关注次日反包，反包涨停为发动信号。")
     else:
         lines += ["", "【破位重点1：常山北明式样本提示】今日无"]
 
