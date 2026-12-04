@@ -1,0 +1,118 @@
+{
+  "date": "2026-12-04",
+  "model": "lotus",
+  "count": 4,
+  "picks": [
+    {
+      "code": "300339",
+      "name": "润和软件",
+      "close": null,
+      "score": null,
+      "board": "",
+      "raw": {
+        "code": "300339",
+        "name": "润和软件",
+        "big_day": "2026-11-30",
+        "big_pct": 16.7,
+        "vr": 2.57,
+        "gap": 4,
+        "depth": 396.2,
+        "body": 0.13,
+        "tip_pct": 0.95,
+        "tip_close": 42.4,
+        "amp15": 25.6,
+        "cv15": 5.24,
+        "shrink": 2.282,
+        "tip_date": "2026-12-04",
+        "level": "主策略",
+        "gates": "过拦拦拦"
+      }
+    },
+    {
+      "code": "000628",
+      "name": "高新发展",
+      "close": null,
+      "score": null,
+      "board": "",
+      "raw": {
+        "code": "000628",
+        "name": "高新发展",
+        "big_day": "2026-11-30",
+        "big_pct": 9.0,
+        "vr": 1.63,
+        "gap": 4,
+        "depth": 177.1,
+        "body": 1.99,
+        "tip_pct": 9.99,
+        "tip_close": 55.47,
+        "amp15": 29.0,
+        "cv15": 6.03,
+        "shrink": 2.063,
+        "tip_date": "2026-12-04",
+        "level": "主策略",
+        "gates": "拦过拦拦"
+      }
+    },
+    {
+      "code": "002077",
+      "name": "大港股份",
+      "close": null,
+      "score": null,
+      "board": "",
+      "raw": {
+        "code": "002077",
+        "name": "大港股份",
+        "big_day": "2026-11-27",
+        "big_pct": 9.1,
+        "vr": 1.54,
+        "gap": 5,
+        "depth": 46.7,
+        "body": 0.92,
+        "tip_pct": 2.97,
+        "tip_close": 13.87,
+        "amp15": 21.4,
+        "cv15": 4.6,
+        "shrink": 2.865,
+        "tip_date": "2026-12-04",
+        "level": "主策略",
+        "gates": "过过过拦"
+      }
+    },
+    {
+      "code": "002457",
+      "name": "青龙管业",
+      "close": null,
+      "score": null,
+      "board": "",
+      "raw": {
+        "code": "002457",
+        "name": "青龙管业",
+        "big_day": "2026-12-01",
+        "big_pct": 9.1,
+        "vr": 1.54,
+        "gap": 3,
+        "depth": 13.2,
+        "body": 0.57,
+        "tip_pct": 1.02,
+        "tip_close": 9.91,
+        "amp15": 21.9,
+        "cv15": 6.21,
+        "shrink": 1.092,
+        "tip_date": "2026-12-04",
+        "level": "主策略",
+        "gates": "过过拦拦"
+      }
+    }
+  ],
+  "dropped": [],
+  "extra": {
+    "model_version": "V1.4",
+    "莲花重点1": []
+  },
+  "gate": {
+    "lixin": 787,
+    "universe": 4472,
+    "dropped": 0
+  },
+  "written_at": "2026-12-04T16:40:03+08:00"
+}
