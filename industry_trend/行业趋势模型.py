@@ -14,7 +14,7 @@
 
   【B】三模型选股按强行业过滤（每周推送强调）
        - 读取破位/奥雅/怡达最近选股台账，按行业成分映射归类；
-         落在强共振行业的个股标记【行业共振·重点】，在推送中强调显示。
+         落在共振行业（强共振 或 趋势向上）的个股进入候选，再经个股MA5金叉MA10二次确认后标【行业共振·重点】。
 
   【C】个股二次确认（保留原接口）
        - confirm/batch_confirm/filter_focus：对单只个股做 MA5金叉MA10 确认（MA20仅参考，不作门槛）。
@@ -220,8 +220,16 @@ def weekly_resonance_all(end_date=None, top_only=False):
 
 
 def strong_themes(resonance_list):
-    """提取强共振行业主题名列表。"""
+    """提取强共振行业主题名列表（周线向上+放量，最严格）。"""
     return [r["theme"] for r in resonance_list if r.get("强共振")]
+
+
+def resonant_themes(resonance_list):
+    """提取共振行业主题名列表（放宽口径：强共振 或 趋势向上）。
+    趋势向上=周线向上但量能未放大，仍属资金关注的行业，纳入共振候选；
+    个股是否入选再由 MA5金叉MA10 二次确认把关。"""
+    return [r["theme"] for r in resonance_list
+            if r.get("强共振") or r.get("等级") == "趋势向上"]
 
 
 def save_strong_codes(resonance_list):
@@ -396,11 +404,11 @@ def _latest_oya_ledger(repo_root=None, lookback=7):
 
 def overlay_model_picks(resonance_list, model_picks=None, repo_root=None, lookback=7):
     """
-    把破位/奥雅/怡达选股按行业归类，落在强共振行业的标记【行业共振·重点】。
+    把四大模型选股按行业归类，落在共振行业（强共振或趋势向上）的标记【行业共振·重点】。
     model_picks: 可选 dict {模型名: {code:{name,score,date}}}；不传则从台账读。
     返回: (强调清单, 全部归类统计)
     """
-    strong = set(strong_themes(resonance_list))
+    strong = set(resonant_themes(resonance_list))
     members = load_sector_members()
     code2theme = {}
     for theme, info in members.items():
@@ -416,7 +424,7 @@ def overlay_model_picks(resonance_list, model_picks=None, repo_root=None, lookba
         }
 
     emphasized = []
-    stats = {m: {"total": len(picks), "in_strong": 0, "by_theme": {}} for m, picks in model_picks.items()}
+    stats = {m: {"total": len(picks), "in_resonant": 0, "by_theme": {}} for m, picks in model_picks.items()}
     for model, picks in model_picks.items():
         for code, info in picks.items():
             themes = code2theme.get(code, [])
@@ -428,9 +436,9 @@ def overlay_model_picks(resonance_list, model_picks=None, repo_root=None, lookba
                     "score": info.get("score", 0), "date": info.get("date", ""),
                     "theme": theme, "board": board, "etf_code": etf,
                 })
-                stats[model]["in_strong"] += 1
+                stats[model]["in_resonant"] += 1
                 stats[model]["by_theme"][theme] = stats[model]["by_theme"].get(theme, 0) + 1
-    emphasized.sort(key=lambda x: (-x["score"], x["theme"]))
+    emphasized.sort(key=lambda x: (-(x["score"] or 0), x["theme"]))
     return emphasized, stats
 
 
@@ -456,7 +464,7 @@ def build_weekly_push(resonance_list, emphasized=None, stats=None):
 
     if emphasized:
         lines.append("")
-        lines.append("⭐【行业共振·重点】四大模型选股命中强共振行业：")
+        lines.append("⭐【行业共振·重点】四大模型选股命中共振行业（强共振/趋势向上）：")
         for e in emphasized[:20]:
             lines.append("  • [%s] %s(%s) 分%s <- %s行业" % (
                 e["model"], e["name"], e["code"], e["score"], e["theme"]))
@@ -465,7 +473,7 @@ def build_weekly_push(resonance_list, emphasized=None, stats=None):
     if stats:
         lines.append("")
         lines.append("📌 命中统计：" + "；".join(
-            "%s %d/%d" % (m, s["in_strong"], s["total"]) for m, s in stats.items()))
+            "%s %d/%d" % (m, s["in_resonant"], s["total"]) for m, s in stats.items()))
 
     lines.append("")
     lines.append(f"（生成于 {datetime.now().strftime('%Y-%m-%d %H:%M')}，每日更新；非投资建议）")
@@ -630,7 +638,7 @@ def build_daily_push(resonance_list=None, emphasized=None, stats=None):
             lines.append("   · 资金潜伏（待趋势确认）：" + "、".join(r["theme"] for r in latent[:8]))
     if emphasized:
         lines.append("")
-        lines.append("⭐【行业共振·重点】四大模型选股命中强共振行业 + 技术确认：")
+        lines.append("⭐【行业共振·重点】四大模型选股命中共振行业（强共振/趋势向上）+ 个股金叉确认：")
         for e in emphasized[:20]:
             star = " ★MA5金叉MA10" if e.get("确认等级") == "重点样本" else (" · 金叉" if e.get("金叉") else "")
             lines.append("  • [%s] %s(%s) 分%s <- %s行业 | 技术:%s%s" % (
@@ -639,11 +647,11 @@ def build_daily_push(resonance_list=None, emphasized=None, stats=None):
             lines.append("  …… 另有 %d 只" % (len(emphasized) - 20))
     else:
         lines.append("")
-        lines.append("⭐【行业共振·重点】今日四大模型选股暂无落在强共振行业的标的。")
+        lines.append("⭐【行业共振·重点】今日四大模型选股暂无落在共振行业（强共振/趋势向上）的标的。")
     if stats:
         lines.append("")
         lines.append("📌 命中统计：" + "；".join(
-            "%s %d/%d" % (m, s["in_strong"], s["total"]) for m, s in stats.items()))
+            "%s %d/%d" % (m, s["in_resonant"], s["total"]) for m, s in stats.items()))
     lines.append("")
     lines.append("（每日跟随怡达/破位/莲花/奥雅四大模型；MA5金叉MA10二次确认；非投资建议）")
     return "\n".join(lines)
