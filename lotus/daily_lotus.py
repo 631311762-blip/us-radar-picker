@@ -208,79 +208,83 @@ def scan_retrace(ctx, code, name):
     return None
 
 
-def build_history_observe(ctx, max_rows=8):
-    """【第二段】历史样本观察：从统一台账复盘已推精选池样本近期表现。"""
+def build_history_observe(ctx, max_rows=3):
+    """【第二段】历史样本观察：从统一台账复盘已推精选池样本近期表现。
+
+    胜率统一用【3日收盘 R>3%】口径，与表格展示口径完全一致（不再混用
+    kit.review 的 5日/1日/10日混合 win_rate）。表格只列达标样本，最多3行；
+    总体样本数/达标数/均值用 stat 一行交代，避免大表格刷屏、也不误导。"""
     try:
         rv = ctx.review(save=False)
     except Exception:
         return [], None
     details = rv.get("details", []) if isinstance(rv, dict) else []
-    # 只展示有 3 日收盘口径结果的样本，取最近若干条
-    rows = []
+    all_rows = []
     for d in details:
         r3 = d.get("t3_close")
         if r3 is None:
             continue
-        rows.append(dict(date=d.get("date", ""), code=d.get("code", ""),
-                         name=d.get("name", ""), ret3=round(float(r3) * 100, 2)))
-    rows = rows[-max_rows:]
-    wr = rv.get("win_rate") if isinstance(rv, dict) else None
-    return rows, wr
+        all_rows.append(dict(date=d.get("date", ""), code=d.get("code", ""),
+                             name=d.get("name", ""), ret3=round(float(r3) * 100, 2)))
+    if not all_rows:
+        return [], None
+    n = len(all_rows)
+    win_rows = [r for r in all_rows if r["ret3"] > 3]
+    stat = dict(n=n, win=len(win_rows),
+                wr=round(len(win_rows) / n * 100, 1),
+                avg=round(sum(r["ret3"] for r in all_rows) / n, 2))
+    # 表格只列达标(✅)样本，最多 max_rows 行；全貌由 stat 汇总交代
+    return win_rows[-max_rows:], stat
 
 
-def build_push(ctx, picks, universe_n, tip_date, retrace_hits, hist_rows, hist_wr):
-    """生成三段式微信推送内容（PushPlus html 模板友好）。
-    第一段：当日精选池；第二段：历史样本观察；第三段：莲花重点1（江南化工式二次买点）。"""
+def build_push(ctx, picks, universe_n, tip_date, retrace_hits, hist_rows, hist_stat):
+    """生成三段式微信推送（瘦身版·PushPlus html 友好）。
+    第一段当日精选池；第二段历史样本观察；第三段莲花重点1。
+    每段最多3行、紧凑文本呈现，避免大表格刷屏与内容截断。"""
     lean = [p for p in picks if p["level"] == "精选池"]
     title = "莲花模型 · %s 精选池%d｜莲花重点%d" % (tip_date, len(lean), len(retrace_hits))
-    lines = ["<b>莲花模型 · %s</b>｜样本池 %d" % (tip_date, universe_n), ""]
+    lines = ["<b>莲花模型 · %s</b>｜样本池 %d｜T+1开盘买" % (tip_date, universe_n), ""]
 
-    # ===== 第一段：当日推送 =====
+    # ===== 第一段：当日推送（最多3行）=====
     lines.append("<b>【一、当日推送】精选池 V1.4 · %s</b>" % tip_date)
     if lean:
-        lines.append("<table border='1' cellpadding='4' cellspacing='0' style='border-collapse:collapse;font-size:12px'>")
-        lines.append("<tr><th>代码</th><th>名称</th><th>提示日涨幅</th><th>深度</th><th>实体</th><th>前15振幅/CV</th><th>萎缩比</th></tr>")
-        for p in lean:
-            lines.append("<tr><td>%s</td><td>%s</td><td>%.2f%%</td><td>%.1f%%</td><td>%.2f</td><td>%.1f%%/%.2f%%</td><td>%.3f</td></tr>" % (
-                p["code"], p["name"], p["tip_pct"], p["depth"], p["body"],
-                p["amp15"], p["cv15"], p["shrink"]))
-        lines.append("</table>")
+        for p in lean[:3]:
+            lines.append("%s %s｜涨幅%+.2f%% 深度%.0f%% 萎缩比%.2f" % (
+                p["code"], p["name"], p["tip_pct"], p["depth"], p["shrink"]))
+        if len(lean) > 3:
+            lines.append("…等%d只（详见台账）" % len(lean))
     else:
-        lines.append("今日精选池无标的。四闸门全过的票本就稀少，空仓也是一种操作，勿为凑数追高。")
+        lines.append("今日无标的。四闸门全过者稀少，空仓也是一种操作。")
     lines.append("")
 
-    # ===== 第二段：历史样本观察 =====
-    lines.append("<b>【二、历史样本观察】近期已推精选池样本（T+1开盘买，3日收盘口径）</b>")
-    if hist_rows:
-        lines.append("<table border='1' cellpadding='4' cellspacing='0' style='border-collapse:collapse;font-size:12px'>")
-        lines.append("<tr><th>提示日</th><th>代码</th><th>名称</th><th>3日收益</th></tr>")
-        for r in hist_rows:
-            mark = "✅" if r["ret3"] > 3 else ("❌" if r["ret3"] <= 0 else "➖")
-            lines.append("<tr><td>%s</td><td>%s</td><td>%s</td><td>%+.2f%% %s</td></tr>" % (
-                r["date"], r["code"], r["name"], r["ret3"], mark))
-        lines.append("</table>")
-        if hist_wr is not None:
-            lines.append("历史综合胜率（R&gt;3%%）：<b>%.1f%%</b>" % (hist_wr * 100))
+    # ===== 第二段：历史样本观察（最多3行，胜率统一3日收盘口径）=====
+    lines.append("<b>【二、历史样本观察】近期精选池（3日收盘口径 R&gt;3%）</b>")
+    if hist_stat and hist_stat.get("n"):
+        s = hist_stat
+        head = "近%d只 · 达标%d只 · 胜率<b>%.1f%%</b> · 均值%+.2f%%" % (
+            s["n"], s["win"], s["wr"], s["avg"])
+        lines.append(head)
+        for r in (hist_rows or [])[:3]:
+            lines.append("✅ %s %s %s %+.2f%%" % (
+                r["date"], r["code"], r["name"], r["ret3"]))
     else:
         lines.append("暂无历史推荐记录，自本期起开始跟踪。")
     lines.append("")
 
-    # ===== 第三段：莲花重点1 =====
-    lines.append("<b>【三、莲花重点1】江南化工式样本提示（二次买点）</b>")
-    lines.append("逻辑：莲花提示日后走出≥10%趋势，今日缩量不跌（量比&lt;0.7、不破位）→ 二次上车点。")
+    # ===== 第三段：莲花重点1（最多3行）=====
+    lines.append("<b>【三、莲花重点1】江南化工式二次买点</b>")
     if retrace_hits:
-        lines.append("<table border='1' cellpadding='4' cellspacing='0' style='border-collapse:collapse;font-size:12px'>")
-        lines.append("<tr><th>代码</th><th>名称</th><th>莲花提示日</th><th>累计涨幅</th><th>今日量比</th><th>今日涨跌</th><th>距提示日</th></tr>")
-        for r in retrace_hits:
-            lines.append("<tr><td>%s</td><td>%s</td><td>%s</td><td>%.1f%%</td><td>%.2f</td><td>%.2f%%</td><td>%d日</td></tr>" % (
-                r["code"], r["name"], r["tip_date"], r["up_max"], r["vr_s"], r["drop_s"], r["hold"]))
-        lines.append("</table>")
-        lines.append("买点=今日收盘；回溯：最高价卖准确率52.31%（理想）、收盘卖37.23%（现实），样本975。")
+        for r in retrace_hits[:3]:
+            lines.append("%s %s｜提示日%s 累涨%.0f%% 今量比%.2f 今收买" % (
+                r["code"], r["name"], r["tip_date"], r["up_max"], r["vr_s"]))
+        if len(retrace_hits) > 3:
+            lines.append("…等%d只" % len(retrace_hits))
+        lines.append("回溯975样本：理想卖52.31%／现实收盘37.23%。")
     else:
-        lines.append("今日无江南化工式缩量不跌标的。")
+        lines.append("今日无缩量不跌标的。")
     lines.append("")
 
-    lines.append("📈最优卖出策略(2026-11-29实测)：买入=提示日次日(T+1)开盘价→快进快出：+5~6%止盈挂单、别拿过3日。实测最高价胜率高(区间最高约72%)但为事后理想化卖点，实盘会打折；死拿10日均−2.40%，快出优于死拿。该模型偏弱，只做超短、不恋战；跌破买入价-5%止损。")
+    lines.append("📈操作：T+1开盘买，+5~6%止盈、不超3日、破买入价-5%止损；最高价为理想卖点、实盘打折，快出优于死拿。")
     lines.append("历史形态统计，不构成投资建议。")
     return title, "<br>".join(lines)
 
@@ -335,17 +339,17 @@ def main():
                                  for r in retrace_hits]})
 
     # 第二段：历史样本观察
-    hist_rows, hist_wr = build_history_observe(ctx)
+    hist_rows, hist_stat = build_history_observe(ctx)
 
     # 推送
     if not args.no_push:
         title, content = build_push(ctx, picks, len(universe), tip_date,
-                                    retrace_hits, hist_rows, hist_wr)
+                                    retrace_hits, hist_rows, hist_stat)
         ok, detail = common_notify.send_alert(title, content)
         print("[lotus] 推送结果: %s (%s)" % (ok, detail), flush=True)
     else:
         title, content = build_push(ctx, picks, len(universe), tip_date,
-                                    retrace_hits, hist_rows, hist_wr)
+                                    retrace_hits, hist_rows, hist_stat)
         print("[lotus] --no-push，跳过推送。标题=%s" % title, flush=True)
 
     print("[lotus] 完成", flush=True)
