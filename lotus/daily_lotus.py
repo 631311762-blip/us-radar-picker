@@ -10,13 +10,13 @@
   · 推送：复用 common/notify.py（PushPlus，token 从 PUSHPLUS_TOKEN 环境变量读）
 
 三段式微信推送：
-  第一段【当日推送】  —— 当日莲花精选池（V1.4 四闸门），主策略不进微信
+  第一段【当日推送】  —— 当日莲花精选池（V1.5 四闸门·方案2放宽），主策略不进微信
   第二段【历史样本观察】—— 最近已推精选池样本的后续表现（统一复盘口径）
   第三段【莲花重点1】  —— 江南化工式二次买点：从历史莲花样本里找"今日缩量不跌日"
 
 两段选股逻辑：
   A. 原始买点：大涨突破后3~6日下探实体中位线并回升（黄金坑），提示日=下探回升当日；
-     主策略V1.2 + 精选池V1.4四闸门；T+1开盘买、T+2高点卖。
+     主策略V1.2 + 精选池V1.5四闸门（方案2：实体≥0.3、萎缩比<1.8）；T+1开盘买、T+2高点卖。
   B. 莲花重点1（江南化工式二次买点）：历史莲花提示日后走出≥10%趋势，
      今日出现缩量不跌日（量比<0.7、跌幅>-3%、收盘≥提示日收盘）→ 当日提示二次上车点。
 
@@ -40,8 +40,9 @@ import notify as common_notify
 
 # ---- 参数（与 lotus/config.json 保持一致）----
 P_BASE = dict(cv=0.09, amp=0.30, brk=9.0, vr=1.5, gap=(3, 6), vcv=0.50)
-P_LEAN = dict(body_min=0.5, depth_lo=20, depth_hi=150, tip_lo=-2, tip_hi=3)
-P_WANE = dict(amp15=28.0, cv15=5.0, shrink=1.0)
+# V1.5（方案2·獐子岛类并入精选池）：实体下限0.5→0.3，萎缩上限1.0→1.8（避开≥2.0危险区）
+P_LEAN = dict(body_min=0.3, depth_lo=20, depth_hi=150, tip_lo=-2, tip_hi=3)
+P_WANE = dict(amp15=28.0, cv15=5.0, shrink=1.8)
 # 莲花重点1：江南化工式二次买点（宽松两条件 + 缩量不跌日起算）
 P_RETRACE = dict(trend_days=5, trend_up=10.0, vr_s=0.70,
                  drop_floor=-3.0, lookback=12)
@@ -246,7 +247,7 @@ def build_push(ctx, picks, universe_n, tip_date, retrace_hits, hist_rows, hist_s
     lines = ["<b>莲花模型 · %s</b>｜样本池 %d｜T+1开盘买" % (tip_date, universe_n), ""]
 
     # ===== 第一段：当日推送（最多3行）=====
-    lines.append("<b>【一、当日推送】精选池 V1.4 · %s</b>" % tip_date)
+    lines.append("<b>【一、当日推送】精选池 V1.5 · %s</b>" % tip_date)
     if lean:
         for p in lean[:3]:
             lines.append("%s %s｜涨幅%+.2f%% 深度%.0f%% 萎缩比%.2f" % (
@@ -333,7 +334,7 @@ def main():
     # 落台账（仅原始买点，保持统一回溯口径；莲花重点1摘要放 extra）
     tip_date = picks[0]["tip_date"] if picks else ctx.today
     ctx.record(picks, date=tip_date,
-               extra={"model_version": cfg.get("版本", "V1.4"),
+               extra={"model_version": cfg.get("版本", "V1.5"),
                       "莲花重点1": [{"code": r["code"], "name": r["name"],
                                   "tip_date": r["tip_date"], "s_date": r["s_date"]}
                                  for r in retrace_hits]})
