@@ -49,15 +49,14 @@ def scan():
         ma = O.volma20(b)
         for idx in range(60, len(b) - 1):
             d = b[idx]["date"]
-            if d < "2026-01-01" or idx + 6 >= len(b): continue
+            if d < "2026-01-01" or idx + 11 >= len(b): continue
             try: ev = O.detect(code, b, idx, p, ma)
             except: ev = None
             if not ev: continue
             c0 = b[idx]["last"]; o1 = b[idx + 1]["open"]
-            seg5 = b[idx + 1:idx + 6]; seg10 = b[idx + 1:idx + 11] if idx + 11 <= len(b) else seg5
-            g5 = (max(x["high"] for x in seg5) / c0 - 1) * 100
-            g10 = (max(x["high"] for x in seg10) / c0 - 1) * 100
-            r5 = (b[idx + 5]["last"] / c0 - 1) * 100
+            # 2026-12-04 统一口径：T+1开盘买入、T+2起可卖（O.trade_returns）
+            g5, r5 = O.trade_returns(b, idx, hold=5)
+            g10, _ = O.trade_returns(b, idx, hold=10)
             nxtr = (b[idx + 1]["last"] / c0 - 1) * 100
             run, r5pre = pre_runup(b, idx)
             out.append(dict(code=code, name=NAME.get(code, ""), date=d,

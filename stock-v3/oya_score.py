@@ -124,13 +124,10 @@ def collect_features():
             if not pd:
                 continue
             c0 = b[idx]["last"]
-            g5 = (max(x["high"] for x in b[idx+1:idx+6]) / c0 - 1) * 100
-            stop = b[idx]["low"] * 0.96
-            sell = None
-            for j in range(idx+1, idx+6):
-                if b[j]["last"] < stop:
-                    sell = b[j]["last"]; break
-            r5 = ((sell if sell else b[idx+5]["last"]) / c0 - 1) * 100
+            # 2026-12-04 统一口径：g5/r5 用 T+1 开盘买入、T+2 起可卖（O.trade_returns）
+            g5, r5 = O.trade_returns(b, idx, hold=5)
+            if g5 is None:
+                continue
             # 近120日区间分位（低位指标）
             w120 = b[max(0, idx-119):idx+1]
             hi120 = max(x["high"] for x in w120); lo120 = min(x["low"] for x in w120)
@@ -527,16 +524,16 @@ def control_update():
         seg = b[i + 1:i + 6]
         if not seg:
             continue
-        track = [dict(d=z["date"], ret=round((z["last"] / c0 - 1) * 100, 2),
-                      high=round((z["high"] / c0 - 1) * 100, 2)) for z in seg]
+        # 2026-12-04 统一口径：买入价=T+1开盘，卖出窗口T+2..T+5
+        buy = b[i + 1]["open"] if i + 1 < len(b) else c0
+        g5, r5 = O.trade_returns(b, i, hold=5)
+        track = [dict(d=z["date"], ret=round((z["last"] / buy - 1) * 100, 2),
+                      high=round((z["high"] / buy - 1) * 100, 2)) for z in seg]
         rec["track"] = track
-        rec["g5"] = round(max(t["high"] for t in track), 2)
-        rec["r5"] = round((seg[-1]["last"] / c0 - 1) * 100, 2)
-        if i + 1 < len(b):
-            o1 = b[i + 1]["open"]
-            rec["t1_gap"] = round((o1 / c0 - 1) * 100, 2)
-            if i + 5 < len(b):
-                rec["t1_ret5"] = round((b[i + 5]["last"] / o1 - 1) * 100, 2)
+        rec["g5"] = g5; rec["r5"] = r5
+        rec["t1_gap"] = round((buy / c0 - 1) * 100, 2)
+        rec["t1_ret5"] = r5
+        rec["t1_buy"] = round(buy, 2)
         rec["days"] = len(track)
         rec["status"] = "done" if len(track) >= 5 else "tracking"
         updated += 1
@@ -564,18 +561,13 @@ def ledger_update():
         if not seg:
             continue
         c0 = rec["close"]
+        # 2026-12-04 统一口径：买入价=T+1开盘，卖出窗口T+2..T+5
+        buy = b[i+1]["open"] if i+1 < len(b) else c0
+        g5, r5 = O.trade_returns(b, i, hold=5)
         track = []
         for j, z in enumerate(seg, 1):
-            track.append(dict(d=z["date"], ret=round((z["last"]/c0-1)*100, 2),
-                              high=round((z["high"]/c0-1)*100, 2)))
-        g5 = round(max(t["high"] for t in track), 2)
-        stop = b[i]["low"] * 0.96
-        r5 = None
-        for j in range(i+1, i+6):
-            if b[j]["last"] < stop:
-                r5 = round((b[j]["last"]/c0-1)*100, 2); break
-        if r5 is None and i+5 < len(b):
-            r5 = round((b[i+5]["last"]/c0-1)*100, 2)
+            track.append(dict(d=z["date"], ret=round((z["last"]/buy-1)*100, 2),
+                              high=round((z["high"]/buy-1)*100, 2)))
         rec["track"] = track
         rec["g5"] = g5; rec["r5"] = r5
         rec["days"] = len(track)

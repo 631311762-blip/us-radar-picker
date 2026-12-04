@@ -129,12 +129,17 @@ def settle_one(p, bars=None):
                model=_model,
                score=p["score"], close=c0, pct=p.get("pct"),
                settled_at=datetime.date.today().isoformat())
-    # g10 / d10：需要推荐日之后 10 个完整交易日
+    # g10 / d10：需要推荐日之后 10 个完整交易日（2026-12-04 统一口径：
+    # T+1 开盘买入、T+1 当天不能卖 → 最高价窗口 T+2..T+hold，买入基准=T+1开盘）。
+    # 窗口长度维持10日不变（用户 11-30 明确后台结算仍10日），仅买卖时点口径切换。
     if n - 1 - i >= SETTLE_DAYS - 1:
-        seg = b[i + 1:i + 1 + 10]
-        out["g10"] = round((max(x["high"] for x in seg) / c0 - 1) * 100, 2)
-        out["d10"] = round((min(x["low"] for x in seg) / c0 - 1) * 100, 2)
-        out["g5"] = round((max(x["high"] for x in b[i + 1:i + 6]) / c0 - 1) * 100, 2)
+        o1 = b[i + 1]["open"] if i + 1 < n else c0
+        base = o1 if o1 else c0
+        seg = b[i + 2:i + 11]          # 卖出窗口 T+2..T+10
+        out["g10"] = round((max(x["high"] for x in seg) / base - 1) * 100, 2)
+        # d10 仍按提示日收盘计（最大回撤是形态观察量，不随买入时点变）
+        out["d10"] = round((min(x["low"] for x in b[i + 1:i + 11]) / c0 - 1) * 100, 2)
+        out["g5"] = round((max(x["high"] for x in b[i + 2:i + 6]) / base - 1) * 100, 2)
         out["hit"] = 1 if out["g10"] >= HIT_G10 else 0
         out["settled"] = 1
     else:

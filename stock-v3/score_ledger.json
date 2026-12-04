@@ -37,8 +37,44 @@
    "pos_120": 0.433,
    "pos_in_box": 0.94
   },
-  "status": "tracking",
-  "track": []
+  "status": "done",
+  "track": [
+   {
+    "d": "2026-11-25",
+    "ret": 5.65,
+    "high": 10.94
+   },
+   {
+    "d": "2026-11-26",
+    "ret": 4.93,
+    "high": 5.77
+   },
+   {
+    "d": "2026-11-27",
+    "ret": 10.22,
+    "high": 14.78
+   },
+   {
+    "d": "2026-11-30",
+    "ret": 9.74,
+    "high": 13.94
+   },
+   {
+    "d": "2026-12-01",
+    "ret": 11.66,
+    "high": 19.95
+   }
+  ],
+  "g5": 19.95,
+  "r5": 11.66,
+  "days": 5,
+  "t1_gap": -3.48,
+  "t1_day1": 5.65,
+  "t1_buy": 8.32,
+  "t1_action": "可买",
+  "t1_yin_yang": "阳",
+  "t1_advice": "低开>3%但盘中翻红，控仓参与",
+  "t1_ret5": 11.66
  },
  {
   "code": "sz002420",
@@ -78,8 +114,44 @@
    "pos_120": 0.595,
    "pos_in_box": 0.695
   },
-  "status": "tracking",
-  "track": []
+  "status": "done",
+  "track": [
+   {
+    "d": "2026-11-25",
+    "ret": -4.5,
+    "high": 5.83
+   },
+   {
+    "d": "2026-11-26",
+    "ret": -6.83,
+    "high": -1.83
+   },
+   {
+    "d": "2026-11-27",
+    "ret": 1.33,
+    "high": 1.67
+   },
+   {
+    "d": "2026-11-30",
+    "ret": 7.83,
+    "high": 8.83
+   },
+   {
+    "d": "2026-12-01",
+    "ret": 4.67,
+    "high": 7.83
+   }
+  ],
+  "g5": 8.83,
+  "r5": 4.67,
+  "days": 5,
+  "t1_gap": -1.64,
+  "t1_day1": -4.5,
+  "t1_buy": 6.0,
+  "t1_action": "观察",
+  "t1_yin_yang": "阴",
+  "t1_advice": "缺口不大但当日收阴，暂不介入",
+  "t1_ret5": 4.67
  },
  {
   "code": "sh603004",
@@ -118,6 +190,165 @@
    "box_amp": 17.3,
    "pos_120": 0.426,
    "pos_in_box": 0.731
+  },
+  "status": "done",
+  "track": [
+   {
+    "d": "2026-11-25",
+    "ret": -0.26,
+    "high": 0.26
+   },
+   {
+    "d": "2026-11-26",
+    "ret": 4.97,
+    "high": 6.05
+   },
+   {
+    "d": "2026-11-27",
+    "ret": 8.02,
+    "high": 15.42
+   },
+   {
+    "d": "2026-11-30",
+    "ret": 12.52,
+    "high": 13.81
+   },
+   {
+    "d": "2026-12-01",
+    "ret": 3.67,
+    "high": 9.62
+   }
+  ],
+  "g5": 15.42,
+  "r5": 3.67,
+  "days": 5,
+  "t1_gap": -2.62,
+  "t1_day1": -0.26,
+  "t1_buy": 19.33,
+  "t1_action": "观察",
+  "t1_yin_yang": "阴",
+  "t1_advice": "缺口不大但当日收阴，暂不介入",
+  "t1_ret5": 3.67
+ },
+ {
+  "code": "sh600227",
+  "name": "赤天化",
+  "date": "2026-12-03",
+  "close": 3.69,
+  "score": 0.171,
+  "score_detail": {
+   "probe_vr": -0.07,
+   "probe_rise": 0.02,
+   "probe_fall": 0.01,
+   "probe_gap": 0.13,
+   "oya_break": -0.38,
+   "vol_x": -0.16,
+   "sig_chg": 0.02,
+   "bd_pct": 0.18,
+   "box_amp": 0.46,
+   "pos_120": -0.2,
+   "pos_in_box": 0.16
+  },
+  "oya": "2026-11-30",
+  "pressure": 3.68,
+  "oya_break": 0.27,
+  "is_limit_up": false,
+  "yd_prior": 0,
+  "low_shadow": 0,
+  "features": {
+   "probe_vr": 3.24,
+   "probe_rise": 5.1,
+   "probe_fall": 2.2,
+   "probe_gap": 3,
+   "oya_break": 0.27,
+   "vol_x": 1.0,
+   "sig_chg": 7.89,
+   "bd_pct": -2.0,
+   "box_amp": 27.0,
+   "pos_120": 0.429,
+   "pos_in_box": 1.0
+  },
+  "status": "tracking",
+  "track": []
+ },
+ {
+  "code": "sh600579",
+  "name": "中化装备",
+  "date": "2026-12-03",
+  "close": 6.86,
+  "score": -0.507,
+  "score_detail": {
+   "probe_vr": 0.06,
+   "probe_rise": -0.1,
+   "probe_fall": -0.1,
+   "probe_gap": 0.13,
+   "oya_break": 0.02,
+   "vol_x": 0.03,
+   "sig_chg": 0.02,
+   "bd_pct": 0.18,
+   "box_amp": -0.05,
+   "pos_120": -0.2,
+   "pos_in_box": -0.49
+  },
+  "oya": "2026-11-25",
+  "pressure": 6.45,
+  "oya_break": 6.36,
+  "is_limit_up": true,
+  "yd_prior": 0,
+  "low_shadow": 0,
+  "features": {
+   "probe_vr": 2.03,
+   "probe_rise": 3.7,
+   "probe_fall": 7.1,
+   "probe_gap": 6,
+   "oya_break": 6.36,
+   "vol_x": 2.44,
+   "sig_chg": 9.94,
+   "bd_pct": -1.7,
+   "box_amp": 18.5,
+   "pos_120": 0.391,
+   "pos_in_box": 0.828
+  },
+  "status": "tracking",
+  "track": []
+ },
+ {
+  "code": "bj920159",
+  "name": "农大科技",
+  "date": "2026-12-03",
+  "close": 27.96,
+  "score": -1.638,
+  "score_detail": {
+   "probe_vr": 0.06,
+   "probe_rise": 0.02,
+   "probe_fall": -0.01,
+   "probe_gap": 0.1,
+   "oya_break": -0.38,
+   "vol_x": 0.01,
+   "sig_chg": -0.53,
+   "bd_pct": -0.09,
+   "box_amp": -0.05,
+   "pos_120": -0.27,
+   "pos_in_box": -0.49
+  },
+  "oya": "2026-11-06",
+  "pressure": 27.98,
+  "oya_break": 0.86,
+  "is_limit_up": false,
+  "yd_prior": 0,
+  "low_shadow": 0,
+  "features": {
+   "probe_vr": 2.2,
+   "probe_rise": 6.6,
+   "probe_fall": 4.8,
+   "probe_gap": 18,
+   "oya_break": 0.86,
+   "vol_x": 1.5,
+   "sig_chg": 6.19,
+   "bd_pct": -6.6,
+   "box_amp": 17.9,
+   "pos_120": 0.266,
+   "pos_in_box": 0.69
   },
   "status": "tracking",
   "track": []
