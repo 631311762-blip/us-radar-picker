@@ -55,6 +55,8 @@ GOLDEN_MAX_AGE   = 5       # 个股金叉有效天数
 WINDOW_DAYS      = 5       # 个股确认窗口
 MA20_LOOKBACK    = 3       # 个股MA20拐头回看（仅参考，不作确认门槛）
 CRITICAL_GAP     = 1.0     # 临界金叉阈值：MA5距MA10低于该%视为即将上穿
+# 模型选股台账窗口（自然日）：怡达/莲花看3天，破位/奥雅看5天
+MODEL_LOOKBACK   = {"yida": 3, "lotus": 3, "powei": 5, "stock-v3": 5}
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ETF_UNIVERSE_FILE = os.path.join(HERE, "etf_universe.json")
@@ -350,8 +352,15 @@ def refresh_sector_members():
 
 
 # ============ 【B】三模型选股按强行业过滤 ============
-def _latest_ledger(model, repo_root=None, lookback=7):
-    """读取某模型最近 lookback 天内的选股台账，返回 {code: {name,score,date}}。"""
+def _latest_ledger(model, repo_root=None, lookback=None):
+    """读取某模型选股台账，返回 {code:{name,score,date,fresh,raw}}。
+    窗口按模型差异化：怡达/莲花3天、破位5天；并剔除模型已标记终止的票。
+    - 怡达：exit_reason非空(破位/缩量/移动止盈) 或 held_days>=hold_days(持仓到期) → 剔除
+    - 破位：age > 窗口 → 剔除；莲花：tip_date 早于窗口 → 剔除
+    fresh=True 表示信号在窗口最新一天(当日新入池/新信号)。
+    """
+    if lookback is None:
+        lookback = MODEL_LOOKBACK.get(model, 3)
     if repo_root is None:
         repo_root = os.path.abspath(os.path.join(HERE, ".."))
     d = os.path.join(repo_root, "common", "state", "recommendations", model)
@@ -360,26 +369,55 @@ def _latest_ledger(model, repo_root=None, lookback=7):
     files = sorted([f for f in os.listdir(d) if f.endswith(".json")])
     cutoff = (datetime.now() - pd.Timedelta(days=lookback)).strftime("%Y-%m-%d")
     files = [f for f in files if f[:10] >= cutoff]
-    picks = {}
-    for f in files[-lookback:]:
+    latest_file = files[-1][:10] if files else ""
+    # 先取每只票在窗口内的最新记录（按日期覆盖）
+    latest = {}
+    for f in files:
         try:
             j = json.load(open(os.path.join(d, f), encoding="utf-8"))
             for p in j.get("picks", []):
                 code = str(p.get("code", "")).zfill(6)
-                if not code:
+                if not code or not code.isdigit():
                     continue
-                old = picks.get(code)
-                if not old or f > old.get("date", "") or p.get("score", 0) > old.get("score", 0):
-                    picks[code] = {"code": code, "name": p.get("name", ""),
-                                   "score": p.get("score", 0), "date": f[:10]}
+                old = latest.get(code)
+                if not old or f[:10] > old.get("date", ""):
+                    latest[code] = {"code": code, "name": p.get("name", ""),
+                                    "score": p.get("score", 0), "date": f[:10],
+                                    "raw": p.get("raw", {}) or {}}
         except Exception:
             continue
+    # 终止过滤（基于模型台账自带标记）
+    picks = {}
+    for code, info in latest.items():
+        raw = info.get("raw", {}) or {}
+        terminated = False
+        if model == "yida":
+            if raw.get("exit_reason"):
+                terminated = True
+            hd, hmax = raw.get("held_days"), raw.get("hold_days")
+            if hd is not None and hmax is not None and hd >= hmax:
+                terminated = True   # 持仓到期，不再推
+        elif model == "powei":
+            age = raw.get("age")
+            if age is not None and age > lookback:
+                terminated = True
+        elif model == "lotus":
+            td = str(raw.get("tip_date", ""))[:10]
+            if td and td < cutoff:
+                terminated = True
+        if terminated:
+            continue
+        info["fresh"] = (info["date"] == latest_file)
+        picks[code] = info
     return picks
 
 
-def _latest_oya_ledger(repo_root=None, lookback=7):
+def _latest_oya_ledger(repo_root=None, lookback=None):
     """读取奥雅(主升浪) stock-v3/今日推荐.json 的 PICKS，统一成台账格式。
-    该文件字段为大写 PICKS，code 带 sh/sz 前缀（如 sh688545），此处归一化。"""
+    窗口5天；并剔除 oya_follow_stop.json 中已停止跟踪的票。
+    code 带 sh/sz 前缀（如 sh688545），此处归一化。"""
+    if lookback is None:
+        lookback = MODEL_LOOKBACK.get("stock-v3", 5)
     if repo_root is None:
         repo_root = os.path.abspath(os.path.join(HERE, ".."))
     path = os.path.join(repo_root, "stock-v3", "今日推荐.json")
@@ -388,17 +426,25 @@ def _latest_oya_ledger(repo_root=None, lookback=7):
     cutoff = (datetime.now() - pd.Timedelta(days=lookback)).strftime("%Y-%m-%d")
     if not base or base < cutoff:
         return {}
+    # 已停止跟踪清单（follow_stop）：值为停止日期，key 带 sh/sz 前缀
+    stop_map = _load_json(os.path.join(repo_root, "stock-v3", "oya_follow_stop.json"), {}) or {}
+    stopped = set()
+    for k in stop_map:
+        stopped.add(str(k).strip().lower().lstrip("shz").zfill(6))
     picks = {}
     for p in data.get("PICKS", []) or []:
-        raw = str(p.get("code", "")).strip().lower().lstrip("shz")
-        code = raw.zfill(6)
+        rawcode = str(p.get("code", "")).strip().lower().lstrip("shz")
+        code = rawcode.zfill(6)
         if not code or not code.isdigit():
             continue
+        if code in stopped:
+            continue   # 模型已停止跟踪，不再推
         try:
             sc = float(p.get("score", 0) or 0)
         except Exception:
             sc = 0.0
-        picks[code] = {"code": code, "name": p.get("name", ""), "score": sc, "date": base}
+        picks[code] = {"code": code, "name": p.get("name", ""), "score": sc,
+                       "date": base, "fresh": True, "raw": {}}
     return picks
 
 
@@ -417,10 +463,10 @@ def overlay_model_picks(resonance_list, model_picks=None, repo_root=None, lookba
 
     if model_picks is None:
         model_picks = {
-            "怡达": _latest_ledger("yida", repo_root, lookback),
-            "破位": _latest_ledger("powei", repo_root, lookback),
-            "莲花": _latest_ledger("lotus", repo_root, lookback),
-            "奥雅": _latest_oya_ledger(repo_root, lookback),
+            "怡达": _latest_ledger("yida", repo_root),
+            "破位": _latest_ledger("powei", repo_root),
+            "莲花": _latest_ledger("lotus", repo_root),
+            "奥雅": _latest_oya_ledger(repo_root),
         }
 
     emphasized = []
