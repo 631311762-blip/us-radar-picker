@@ -1,0 +1,77 @@
+{
+  "date": "2026-12-04",
+  "model": "lingpei",
+  "count": 2,
+  "picks": [
+    {
+      "code": "000513",
+      "name": "丽珠集团",
+      "close": null,
+      "score": 65.67,
+      "board": "",
+      "raw": {
+        "signal": true,
+        "score": 65.67,
+        "gap_days": 28,
+        "drop_from_peak": 0.1168,
+        "dev60": 0.0183,
+        "dev_signed": 0.0183,
+        "fall_pp": 2.91,
+        "sig_vr40": 0.4,
+        "shrink_prev3": 0.671,
+        "trial_vr": 1.623,
+        "k_amp": 0.0159,
+        "k_lower": 0.638,
+        "k_c_from_low": 0.0103,
+        "k_low_vs_prev": 0.0,
+        "preprobe_date": "2026-11-24",
+        "preprobe_lower": 0.403,
+        "preprobe_pullback": 0.0481,
+        "near_ma": "MA60",
+        "trial_date": "2026-10-26",
+        "code": "000513",
+        "name": "丽珠集团",
+        "entry_close": 29.48
+      }
+    },
+    {
+      "code": "601900",
+      "name": "南方传媒",
+      "close": null,
+      "score": 40.26,
+      "board": "",
+      "raw": {
+        "signal": true,
+        "score": 40.26,
+        "gap_days": 20,
+        "drop_from_peak": 0.115,
+        "dev60": 0.0435,
+        "dev_signed": 0.0435,
+        "fall_pp": 2.36,
+        "sig_vr40": 0.465,
+        "shrink_prev3": 0.931,
+        "trial_vr": 1.511,
+        "k_amp": 0.0232,
+        "k_lower": 0.394,
+        "k_c_from_low": 0.0142,
+        "k_low_vs_prev": -0.0113,
+        "preprobe_date": "2026-12-02",
+        "preprobe_lower": 0.519,
+        "preprobe_pullback": 0.0165,
+        "near_ma": "MA60",
+        "trial_date": "2026-11-05",
+        "code": "601900",
+        "name": "南方传媒",
+        "entry_close": 14.24
+      }
+    }
+  ],
+  "dropped": [],
+  "extra": {},
+  "gate": {
+    "lixin": 787,
+    "universe": 4472,
+    "dropped": 0
+  },
+  "written_at": "2026-12-04T16:44:20+08:00"
+}

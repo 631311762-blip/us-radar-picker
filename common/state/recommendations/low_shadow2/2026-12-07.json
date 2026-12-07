@@ -1,0 +1,29 @@
+{
+  "date": "2026-12-07",
+  "model": "low_shadow2",
+  "count": 1,
+  "picks": [
+    {
+      "code": "688296",
+      "name": "和达科技",
+      "close": 12.19,
+      "score": 99.2,
+      "board": "",
+      "raw": {
+        "code": "688296",
+        "name": "和达科技",
+        "close": 12.19,
+        "score": 99.2,
+        "board": ""
+      }
+    }
+  ],
+  "dropped": [],
+  "extra": {},
+  "gate": {
+    "lixin": 787,
+    "universe": 4471,
+    "dropped": 0
+  },
+  "written_at": "2026-12-07T16:53:41+08:00"
+}

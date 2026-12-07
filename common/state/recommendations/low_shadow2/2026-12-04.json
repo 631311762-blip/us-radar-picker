@@ -1,0 +1,29 @@
+{
+  "date": "2026-12-04",
+  "model": "low_shadow2",
+  "count": 1,
+  "picks": [
+    {
+      "code": "920152",
+      "name": "昆工科技",
+      "close": 8.12,
+      "score": 54.0,
+      "board": "",
+      "raw": {
+        "code": "920152",
+        "name": "昆工科技",
+        "close": 8.12,
+        "score": 54.0,
+        "board": ""
+      }
+    }
+  ],
+  "dropped": [],
+  "extra": {},
+  "gate": {
+    "lixin": 787,
+    "universe": 4472,
+    "dropped": 0
+  },
+  "written_at": "2026-12-04T16:40:27+08:00"
+}

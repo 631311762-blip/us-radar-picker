@@ -1,21 +1,21 @@
 {
   "model": "low_shadow2",
   "spec": "v2.0 (D+1开盘买; 1/3/5日high+close, 10日close; 胜率R>3%)",
-  "generated_at": "2026-12-03T17:54:39+08:00",
-  "batches": 12,
-  "samples": 99,
-  "win_rate": 0.1221,
+  "generated_at": "2026-12-07T16:58:14+08:00",
+  "batches": 14,
+  "samples": 101,
+  "win_rate": 0.1281,
   "win_rate_basis": "t5_close",
   "by_horizon": {
     "t1_high": {
-      "samples": 99,
-      "win_rate": 0.101,
-      "avg_return": -0.0466
+      "samples": 100,
+      "win_rate": 0.1,
+      "avg_return": -0.047
     },
     "t1_close": {
-      "samples": 99,
-      "win_rate": 0.0909,
-      "avg_return": -0.1022
+      "samples": 100,
+      "win_rate": 0.09,
+      "avg_return": -0.1024
     },
     "t3_high": {
       "samples": 99,
@@ -28,19 +28,19 @@
       "avg_return": -0.1072
     },
     "t5_high": {
-      "samples": 98,
-      "win_rate": 0.1531,
-      "avg_return": -0.1181
+      "samples": 99,
+      "win_rate": 0.1616,
+      "avg_return": -0.1145
     },
     "t5_close": {
-      "samples": 98,
-      "win_rate": 0.1429,
-      "avg_return": -0.1632
+      "samples": 99,
+      "win_rate": 0.1515,
+      "avg_return": -0.1603
     },
     "t10_close": {
-      "samples": 83,
-      "win_rate": 0.1325,
-      "avg_return": -0.0447
+      "samples": 84,
+      "win_rate": 0.1429,
+      "avg_return": -0.0416
     }
   },
   "details": [
@@ -1049,7 +1049,8 @@
       "t3_high": -0.058,
       "t3_close": -0.103,
       "t5_high": 0.0095,
-      "t5_close": 0.0059
+      "t5_close": 0.0059,
+      "t10_close": 0.2107
     },
     {
       "code": "002515",
@@ -1212,7 +1213,21 @@
       "t1_high": 0.2129,
       "t1_close": 0.2075,
       "t3_high": 0.2947,
-      "t3_close": 0.2236
+      "t3_close": 0.2236,
+      "t5_high": 0.2389,
+      "t5_close": 0.1273
+    },
+    {
+      "code": "920394",
+      "name": "民士达",
+      "date": "2026-12-03",
+      "t1_high": -0.081,
+      "t1_close": -0.1237
+    },
+    {
+      "code": "920152",
+      "name": "昆工科技",
+      "date": "2026-12-04"
     }
   ]
 }

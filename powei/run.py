@@ -151,6 +151,50 @@ def _norm(bars):
     return out
 
 
+# ---- 大盘涨跌幅映射（2026-12-07 跟风补涨识别用）----
+# 提示日超额 = 个股当日涨幅 - 当日大盘涨幅。按股票归属选指数：
+#   科创(sh688*) → 科创50(sh000688)；创业板(sz30*/sz301*) → 创业板指(sz399006)；其余 → 上证(sh000001)
+INDEX_BY_BOARD = {"sh": "sh000001", "cyb": "sz399006", "kc": "sh000688"}
+
+def _board_key(code):
+    c = str(code)
+    return "kc" if c.startswith("sh688") else ("cyb" if c.startswith(("sz30", "sz301")) else "sh")
+
+def load_index_chg(count=90):
+    """拉三大指数日线，返回 {board_key: {day: 涨跌幅%}}。失败返回空dict(不降权,不影响主流程)。"""
+    import urllib.request
+    out = {}
+    for bk, sym in INDEX_BY_BOARD.items():
+        try:
+            url = ("http://money.finance.sina.com.cn/quotes_service/api/json_v2.php/"
+                   "CN_MarketData.getKLineData?symbol=%s&scale=240&ma=no&datalen=%d" % (sym, count))
+            req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
+            raw = json.loads(urllib.request.urlopen(req, timeout=10).read().decode("utf-8", "ignore"))
+            m = {}
+            for i in range(1, len(raw)):
+                prev = float(raw[i - 1]["close"]); cur = float(raw[i]["close"])
+                if prev > 0:
+                    m[raw[i]["day"]] = round((cur / prev - 1) * 100, 2)
+            out[bk] = m
+        except Exception as ex:
+            log("大盘指数 %s 拉取失败(%s)，该板块超额降权跳过" % (sym, type(ex).__name__))
+            out[bk] = {}
+    return out
+
+def inject_excess(candidates, idx_chg):
+    """给候选事件注入 excess（提示日超额%）。无大盘数据则该字段为 None。"""
+    if not idx_chg:
+        return
+    for e in candidates:
+        sc = e.get("sig_chg")
+        if sc is None:
+            continue
+        m = idx_chg.get(_board_key(e.get("code", "")), {})
+        mk = m.get(e.get("sig_day"))
+        if mk is not None:
+            e["excess"] = round(sc - mk, 2)
+
+
 # ============================ 形态检测 ============================
 def _support(win):
     """从一段 K 线窗口识别「多触点水平支撑地板」。返回 (S, 是否有效)。
@@ -364,9 +408,12 @@ def detect(bars, const=None, code=None, name=""):
                 }
                 break
         op = op_plan(bars, sig)   # 操作策略（管三天）
+        # 提示日涨幅%（相对前一日收盘）——跟风补涨识别用：excess = 此值 - 当日大盘涨幅
+        sig_chg = round((bars[sig]["close"] / bars[sig - 1]["close"] - 1) * 100, 2) if sig > 0 else None
         events.append({
             "support": round(S, 2), "break_day": bars[real_break]["day"],
             "sig_day": bars[sig]["day"], "sig_close": round(sig_close, 2), "age": age,
+            "sig_chg": sig_chg,   # 提示日涨幅%（2026-12-07 超额降权用）
             "break_to_sig": gap,
             "vol_ratio": round(bars[sig]["volume"] / avgvol, 2) if avgvol else None,
             "body": round(rb_body / rb_open * 100, 2),       # 收复日实体%（v2评分卡用）
@@ -423,6 +470,12 @@ SCORE_V2_CARD = {
     "BODY_EDGES": [0, 3, 5, 8, 12, 100],  "BODY_PTS": [0, 3, 3, 3, 3],
     "UPPER_EDGES": [0, 0.01, 3, 8, 15, 100], "UPPER_PTS": [2, 3, 4, 0, 0],
     "LIMITUP_DISCOUNT": 2,   # 提示日封板涨停扣2分（次日高开回落折价）
+    # 2026-12-07 新增：提示日「超额收益」惩罚（跟风补涨识别）。
+    # 用户洞察：风光股份这类跟风股，龙头涨透后补涨，龙头一跌即一泻千里。
+    # 5055信号回测：提示日超额越高，次日开盘买5日胜率越低(75.5%→56.6%)、亏损概率越高(23.7%→43.4%)。
+    # 但高超额组强票占比不低(35%)，故只降权不剔除（A方案，用户12-7定）。
+    "EXCESS_EDGES": [0, 5, 8, 12, 100],   # 提示日超额%(个股涨幅-大盘涨幅)
+    "EXCESS_PTS": [0, 1, 2, 3],           # 对应扣分：<5不扣/5~8扣1/8~12扣2/>12扣3
 }
 
 def _band(v, edges, pts):
@@ -440,6 +493,11 @@ def score_v2(e):
          + _band(e.get("upper") if e.get("upper") is not None else 99, c["UPPER_EDGES"], c["UPPER_PTS"]))
     if e.get("sealed"):
         s -= c.get("LIMITUP_DISCOUNT", 0)
+    # 跟风补涨降权：提示日超额(个股涨幅-大盘涨幅)越高扣分越多。
+    # excess 由调用方在主循环注入（需大盘指数映射）；无大盘数据时跳过，不影响原有评分。
+    ex = e.get("excess")
+    if ex is not None:
+        s -= _band(ex, c["EXCESS_EDGES"], c["EXCESS_PTS"])
     return s
 
 
@@ -766,6 +824,8 @@ def run_review(ctx, max_age=None, top_n=None):
         log("样本池为空，疑似数据源异常，终止。")
         return []
     log("样本池 %d 只（已剔 ST/退市/次新/立信）；仅输出近 %d 交易日收复信号" % (len(universe), max_age))
+    # 2026-12-07: 拉大盘指数用于「提示日超额」降权（跟风补涨识别）
+    idx_chg = load_index_chg()
 
     candidates = []
     gapdown_picks = []  # 2026-12-03: 常山北明式「当日跳空低开」破位重点
@@ -791,8 +851,9 @@ def run_review(ctx, max_age=None, top_n=None):
         if done % 500 == 0:
             log("进度 %d/%d 命中 %d %.0fs" % (done, len(universe), len(candidates), time.time() - t0))
 
+    inject_excess(candidates, idx_chg)   # 2026-12-07: 注入提示日超额，供降权与文案标注
     candidates.sort(key=score_v2, reverse=True)
-    log("扫描完成 耗时 %.1fs 命中 %d 只" % (time.time() - t0, len(candidates)))
+    log("扫描完成 耗时 %.1fs 命中 %d 只（超额降权已生效）" % (time.time() - t0, len(candidates)))
 
     # 进入推荐台账（按模型名隔离 → 与别的模型「区分」）
     picks = candidates[:top_n]
@@ -800,8 +861,9 @@ def run_review(ctx, max_age=None, top_n=None):
         "code": e["code"], "name": e.get("name", ""), "board": e.get("board", ""),
         "close": e.get("close"), "score": score(e),
         "support": e["support"], "break_day": e["break_day"], "sig_day": e["sig_day"],
-        "age": e["age"], "break_to_sig": e.get("break_to_sig"),
+        "age": e["age"],         "break_to_sig": e.get("break_to_sig"),
         "vol_ratio": e.get("vol_ratio"),
+        "sig_chg": e.get("sig_chg"), "excess": e.get("excess"),  # 2026-12-07 跟风识别
         "r5": e.get("r5"), "r10": e.get("r10"), "r20": e.get("r20"),
         "op": e.get("op"), "hold3_ret": e.get("hold3_ret"),
         "model": MODEL_NAME,
@@ -954,9 +1016,15 @@ def _push_report(top_picks, today, positions=None, skipped=0, gapdown_picks=None
     for e in top_picks:
         sc = e.get("second_confirm")
         tag = " 🔺二次确认" if isinstance(sc, dict) and sc.get("sc_age", 99) <= CONST["SECOND_CONFIRM_FRESH"] else ""
+        # 2026-12-07: 跟风补涨标注（提示日超额越高，胜率越低）
+        ex = e.get("excess")
+        ex_tag = ""
+        if ex is not None:
+            lvl = "高" if ex >= 8 else ("中" if ex >= 5 else "低")
+            ex_tag = " ｜ 超额%+.1f%%跟风%s" % (ex, lvl)
         sd = (e.get("sig_day") or "")[5:]
-        lines.append("- %s %s%s ｜ 提示日%s ｜ 评分%d ｜ 支撑%.2f" % (
-            e["code"], (e.get("name", "") + _resonance_mark(e["code"])), tag, sd, score_v2(e), e["support"]))
+        lines.append("- %s %s%s ｜ 提示日%s ｜ 评分%d ｜ 支撑%.2f%s" % (
+            e["code"], (e.get("name", "") + _resonance_mark(e["code"])), tag, sd, score_v2(e), e["support"], ex_tag))
     # 历史持仓跟进
     positions = positions if positions is not None else []
     # 2026-12-02 用户要求：历史持仓累计跌幅≥7%(相对推荐基准价entry)→不再推送
