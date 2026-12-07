@@ -67,6 +67,18 @@ def _resonance_mark(code):
         return ""
 
 
+# 通用题材归属判定（共享K线+按天缓存，四模型共用），失败降级为空标签
+try:
+    import theme_attr
+except Exception as _e:
+    theme_attr = None
+    print("[powei] 题材归属模块加载失败(不影响推送): %s" % _e)
+_THEME_TAGS = {}   # 当日 {code: 精简标签}
+
+def _theme_mark(code):
+    c = "".join(ch for ch in str(code) if ch.isdigit())[-6:]
+    return ("｜" + _THEME_TAGS[c]) if _THEME_TAGS.get(c) else ""
+
 MODEL_NAME = "powei"
 MODEL_LABEL = "破位后上涨模型（假破位收复）"
 
@@ -1146,6 +1158,13 @@ def _push_report(top_picks, today, positions=None, skipped=0, gapdown_picks=None
                  idx_chg=None, limitup_by_day=None):
     """三段式推送：①当日新提示 ②历史持仓跟进 ③破位重点(常山北明式跳空低开)。无表格。
     2026-12-08: 当日新提示每只附三维上下文(大盘/行业联动/消息面)。"""
+    # 题材归属标签（失败不影响推送）
+    global _THEME_TAGS
+    if theme_attr is not None:
+        try:
+            _THEME_TAGS = theme_attr.tag_codes([e["code"] for e in top_picks], date=today)
+        except Exception as _e:
+            print("[powei] 题材标签生成失败(不影响推送): %s" % _e)
     _dup = ("（已剔除近%d日推荐过的%d只）" % (CONST["DEDUP_DAYS"], skipped)) if skipped else ""
     # 2026-12-03：仅推提示日当天信号；不足6只时如实说明，不拿存量凑数
     _lack = "（当日信号不足6只，已如实全列）" if len(top_picks) < CONST["TOP_PUSH_N"] else ""
@@ -1167,7 +1186,7 @@ def _push_report(top_picks, today, positions=None, skipped=0, gapdown_picks=None
             ex_tag += "⚠️板块跟风降权"
         sd = (e.get("sig_day") or "")[5:]
         lines.append("- %s %s%s ｜ 提示日%s ｜ 评分%d ｜ 支撑%.2f%s" % (
-            e["code"], (e.get("name", "") + _resonance_mark(e["code"])), tag, sd, score_v2(e), e["support"], ex_tag))
+            e["code"], (e.get("name", "") + _resonance_mark(e["code"]) + _theme_mark(e["code"])), tag, sd, score_v2(e), e["support"], ex_tag))
         # 2026-12-08: 三维上下文(大盘/行业联动/消息面)，仅当日提示票
         ctx = build_context_note(e, idx_chg or {}, limitup_by_day or {}, fetch_news=True)
         if ctx:

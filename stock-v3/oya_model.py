@@ -605,8 +605,9 @@ def render_legacy_md(ref):
     return md
 
 
-def render_oya_md(r):
-    """当日主推：精简到每只 1 行关键信息（用户 2026-11-18 要求）"""
+def render_oya_md(r, theme_tags=None):
+    """当日主推：每只 1 行；theme_tags 为四模型共用的题材归属精简标签"""
+    theme_tags = theme_tags or {}
     md = []
     fp = r.get("latpicks", [])
     md.append("### 🎯 今日主推（奥雅形态评分 Top6）")
@@ -635,9 +636,11 @@ def render_oya_md(r):
             tags.append(f"📍低位影{x['oya_ls_date'][5:]}")
         tag = f" [{'/'.join(tags)}]" if tags else ""
         _sc = f" 评分{x['_score']}" if x.get("_score") is not None else ""
+        _c = "".join(ch for ch in str(x["code"]) if ch.isdigit())[-6:]
+        _theme = ("｜" + theme_tags[_c]) if theme_tags.get(_c) else ""
         md.append(
             f"{i}. **{x['name']}** `{x['code']}` 收{x['close']} ({x['day_chg']:+.1f}%) "
-            f"试盘{probe[5:]} 破+{x.get('oya_break', 0):.0f}% 量{x.get('oya_vol_x')}×{tag}{_sc}")
+            f"试盘{probe[5:]} 破+{x.get('oya_break', 0):.0f}% 量{x.get('oya_vol_x')}×{tag}{_sc}{_theme}")
     md.append("")
     return md
 

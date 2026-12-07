@@ -253,7 +253,20 @@ def main():
 
     # 新模型当日样本（评分Top6；试盘→破位→盘中放量突破首日推）
     try:
-        md += OY.render_oya_md(r)
+        # 题材归属标签（共享K线+按天缓存，四模型统一；失败不影响推送）
+        _theme_tags = {}
+        try:
+            _repo = os.path.dirname(HERE)
+            for _p in (_repo, os.path.join(_repo, "common")):
+                if _p not in sys.path:
+                    sys.path.insert(0, _p)
+            import theme_attr as _ta
+            _codes = [str(x["code"])[-6:] for x in r.get("latpicks", [])]
+            if _codes:
+                _theme_tags = _ta.tag_codes(_codes, date=r.get("base_date"))
+        except Exception as _e:
+            print("  [警告] 题材归属标签生成失败(不影响推送):", _e)
+        md += OY.render_oya_md(r, theme_tags=_theme_tags)
     except Exception as e:
         print("  [警告] 奥雅主榜渲染异常：", e)
         for i, p in enumerate(latpicks, 1):

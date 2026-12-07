@@ -37,6 +37,11 @@ sys.path.insert(0, os.path.join(REPO_ROOT, "common"))
 
 import kit
 import notify as common_notify
+try:
+    import theme_attr   # 通用题材归属判定（共享K线+按天缓存，四模型共用）
+except Exception as _e:
+    theme_attr = None
+    print("[lotus] 题材归属模块加载失败(不影响推送): %s" % _e, flush=True)
 
 # ---- 参数（与 lotus/config.json 保持一致）----
 P_BASE = dict(cv=0.09, amp=0.30, brk=9.0, vr=1.5, gap=(3, 6), vcv=0.50)
@@ -243,6 +248,18 @@ def build_push(ctx, picks, universe_n, tip_date, retrace_hits, hist_rows, hist_s
     第一段当日精选池；第二段历史样本观察；第三段莲花重点1。
     每段最多3行、紧凑文本呈现，避免大表格刷屏与内容截断。"""
     lean = [p for p in picks if p["level"] == "精选池"]
+    # 题材归属标签（共享K线+按天缓存，失败不影响推送）
+    tt = {}
+    if theme_attr is not None:
+        try:
+            tt = theme_attr.tag_codes([p["code"] for p in picks] +
+                                      [r["code"] for r in retrace_hits], date=tip_date)
+        except Exception as _e:
+            print("[lotus] 题材标签生成失败(不影响推送): %s" % _e, flush=True)
+
+    def _theme(code):
+        return ("｜" + tt[code]) if tt.get(code) else ""
+
     title = "莲花模型 · %s 精选池%d｜莲花重点%d" % (tip_date, len(lean), len(retrace_hits))
     lines = ["<b>莲花模型 · %s</b>｜样本池 %d｜T+1开盘买" % (tip_date, universe_n), ""]
 
@@ -250,8 +267,8 @@ def build_push(ctx, picks, universe_n, tip_date, retrace_hits, hist_rows, hist_s
     lines.append("<b>【一、当日推送】精选池 V1.5 · %s</b>" % tip_date)
     if lean:
         for p in lean[:3]:
-            lines.append("%s %s｜涨幅%+.2f%% 深度%.0f%% 萎缩比%.2f" % (
-                p["code"], p["name"], p["tip_pct"], p["depth"], p["shrink"]))
+            lines.append("%s %s｜涨幅%+.2f%% 深度%.0f%% 萎缩比%.2f%s" % (
+                p["code"], p["name"], p["tip_pct"], p["depth"], p["shrink"], _theme(p["code"])))
         if len(lean) > 3:
             lines.append("…等%d只（详见台账）" % len(lean))
     else:
@@ -276,8 +293,8 @@ def build_push(ctx, picks, universe_n, tip_date, retrace_hits, hist_rows, hist_s
     lines.append("<b>【三、莲花重点1】江南化工式二次买点</b>")
     if retrace_hits:
         for r in retrace_hits[:3]:
-            lines.append("%s %s｜提示日%s 累涨%.0f%% 今量比%.2f 今收买" % (
-                r["code"], r["name"], r["tip_date"], r["up_max"], r["vr_s"]))
+            lines.append("%s %s｜提示日%s 累涨%.0f%% 今量比%.2f 今收买%s" % (
+                r["code"], r["name"], r["tip_date"], r["up_max"], r["vr_s"], _theme(r["code"])))
         if len(retrace_hits) > 3:
             lines.append("…等%d只" % len(retrace_hits))
         lines.append("回溯975样本：理想卖52.31%／现实收盘37.23%。")
