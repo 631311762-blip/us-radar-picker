@@ -1,9 +1,11 @@
-name: 行业趋势·四模型共振（每日）
+name: 行业趋势·三块共振（每日）
 
 # 每日跟随四大模型（怡达/破位/莲花/奥雅）：
-# 北京 17:00（UTC 09:00，周一~五），四大模型约 15:10 起跑、奥雅较慢，
-# 留足时间让当日选股台账落盘后，读取四模型选股做「强共振行业 + 金叉/MA20拐头」二次确认，
-# 命中标【行业共振·重点】推微信。与周度 workflow（刷新 ETF/成分缓存）互补，不冲突。
+# 北京 17:00（UTC 09:00，周一~五），主管线 15:10 已落盘当日行情。
+# 三块信号研判：①行业共振（强共振/趋势向上）②个股金叉（MA5金叉MA10）
+#               ③题材启动（现场调用 theme_radar.scan()，识别新启动题材/龙头）。
+# 三块为「或」关系，命中任一块进提示；三块全中标 🔥强势股。
+# 题材雷达失败时自动降级为①②两块，不影响主流程。与周度 workflow 互补，不冲突。
 #
 # 注意：新建 workflow 的 schedule 需经一次 push 事件注册；本次提交即 push，会一并激活。
 # 若某日未自动触发，手动 git push 一次空提交即可 resync。
@@ -31,7 +33,7 @@ jobs:
           python-version: "3.11"
       - name: 安装依赖
         run: python3 -m pip install --quiet --upgrade pip && python3 -m pip install --quiet requests numpy pandas akshare
-      - name: 运行四模型共振分析并推送
+      - name: 运行三块共振分析并推送
         env:
           PUSHPLUS_TOKEN: ${{ secrets.PUSHPLUS_TOKEN }}
           TZ: Asia/Shanghai
@@ -40,11 +42,12 @@ jobs:
           python3 -c "
           import 行业趋势模型 as m
           text, rep = m.run_daily(do_push=True)
-          print('=== 行业趋势每日共振报告 ===')
+          print('=== 行业趋势三块共振报告 ===')
           print('强共振行业:', rep.get('strong'))
-          print('四模型命中:', rep.get('emphasized'))
-          print('重点样本:', len(rep.get('focus', [])))
-          print('命中统计:', rep.get('stats'))
+          print('题材雷达:', rep.get('radar'))
+          print('候选总数:', rep.get('total_candidates'))
+          print('分级统计:', rep.get('counts'))
+          print('强势股:', len(rep.get('strong_stocks', [])))
           print(text)
           "
       - name: 回写共振状态
