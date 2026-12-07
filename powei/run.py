@@ -523,6 +523,13 @@ GAPDOWN_CFG = {
     "FLOOR_LO": -8.0,        # 低开日最低相对提示日收盘下限%(修订②: 跌破不超8%)
     "FLOOR_HI": 2.0,         # 低开日最低相对提示日收盘上限%(修订②: 高悬不超2%)
     "LOOKBACK": 12,          # 提示日后检索低开的窗口(交易日, 修订①: 原14)
+    # 修订④(2026-12-07 用户拍板方案A): 承接痕迹硬过滤——排除先锋电子式一字跌停。
+    #   常山式洗盘精髓="低开后被资金接住、盘中留承接痕迹"；一字跌停全天封死=无人接盘，
+    #   数值上却完美伪装成洗盘(跳空深/极度缩量/贴成本线)。要求满足其一才认作洗盘：
+    #   (a) 收盘较当日最低回升 >= REBOUND_MIN%（收盘>最低，盘中有人接）；
+    #   (b) 当日振幅 >= AMP_MIN%（有盘中波动，非一字/封死）。
+    "REBOUND_MIN": 0.5,      # 承接痕迹A: 收盘较最低回升下限%
+    "AMP_MIN": 2.0,          # 承接痕迹B: 当日振幅下限%
 }
 
 
@@ -546,6 +553,13 @@ def detect_gapdown_washout(bars, code="", name="", events=None):
     op_gap = (gd["open"] / prev["close"] - 1) * 100
     low_gap = (gd["low"] / prev["close"] - 1) * 100
     if op_gap > cfg["GAP_OPEN_MAX"] or low_gap > cfg["GAP_LOW_MAX"]:
+        return None
+
+    # 修订④(2026-12-07 方案A): 承接痕迹硬过滤。一字跌停(开=高=低=收、封死)无盘中承接，
+    #   与常山式洗盘本质相反，必须在锚定事件前直接排除，否则会被当成"缩量回踩成本线"。
+    rebound = (gd["close"] / gd["low"] - 1) * 100 if gd["low"] > 0 else 0.0   # 收盘较最低回升%
+    amplitude = (gd["high"] - gd["low"]) / prev["close"] * 100 if prev["close"] > 0 else 0.0  # 当日振幅%
+    if not (rebound >= cfg["REBOUND_MIN"] or amplitude >= cfg["AMP_MIN"]):
         return None
 
     # 修订①: 提示日锚点改用 detect() 的破位收复日(sig_day)，而非自遍历涨停日——
@@ -612,6 +626,7 @@ def detect_gapdown_washout(bars, code="", name="", events=None):
             "gap_low": round(low_gap, 2), "floor_pct": round(floor, 2),
             "plat_avg": round(plat_avg, 1), "gd_vr": round(gd_vr, 1),
             "low": round(gd["low"], 2), "close": round(gd["close"], 2),
+            "rebound": round(rebound, 2), "amplitude": round(amplitude, 2),  # 修订④承接痕迹
         }
         break
     return found
