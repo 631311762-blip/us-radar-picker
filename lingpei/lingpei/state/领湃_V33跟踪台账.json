@@ -3110,10 +3110,10 @@
       "entry_close": 5.84,
       "position": "贴线/略破",
       "t3": {
-        "date": null,
-        "close": null,
-        "ret": null,
-        "done": false
+        "date": "2026-12-07",
+        "close": 6.11,
+        "ret": 0.0462,
+        "done": true
       },
       "t5": {
         "date": null,
@@ -3151,10 +3151,10 @@
       "entry_close": 3.31,
       "position": "贴线/略破",
       "t3": {
-        "date": null,
-        "close": null,
-        "ret": null,
-        "done": false
+        "date": "2026-12-07",
+        "close": 3.38,
+        "ret": 0.0211,
+        "done": true
       },
       "t5": {
         "date": null,
@@ -3192,10 +3192,10 @@
       "entry_close": 26.56,
       "position": "贴线/略破",
       "t3": {
-        "date": null,
-        "close": null,
-        "ret": null,
-        "done": false
+        "date": "2026-12-07",
+        "close": 28.54,
+        "ret": 0.0745,
+        "done": true
       },
       "t5": {
         "date": null,
@@ -3233,10 +3233,10 @@
       "entry_close": 9.51,
       "position": "深破MA60",
       "t3": {
-        "date": null,
-        "close": null,
-        "ret": null,
-        "done": false
+        "date": "2026-12-07",
+        "close": 9.17,
+        "ret": -0.0358,
+        "done": true
       },
       "t5": {
         "date": null,
@@ -3478,6 +3478,47 @@
       "near_ma": "MA60",
       "entry_close": 14.24,
       "position": "MA60上方",
+      "t3": {
+        "date": null,
+        "close": null,
+        "ret": null,
+        "done": false
+      },
+      "t5": {
+        "date": null,
+        "close": null,
+        "ret": null,
+        "done": false
+      },
+      "t10": {
+        "date": null,
+        "close": null,
+        "ret": null,
+        "done": false
+      }
+    },
+    {
+      "code": "603606",
+      "name": "东方电缆",
+      "date": "2026-12-07",
+      "batch": "2026-12-07",
+      "score": 44.72,
+      "dev_signed": -0.049,
+      "dev60": 0.049,
+      "drop_from_peak": 0.1728,
+      "gap_days": 22,
+      "trial_date": "2026-11-04",
+      "fall_pp": 4.86,
+      "sig_vr40": 0.476,
+      "shrink_prev3": 0.568,
+      "trial_vr": 1.587,
+      "k_amp": 0.0292,
+      "k_lower": 0.52,
+      "k_c_from_low": 0.0169,
+      "k_low_vs_prev": -0.0117,
+      "near_ma": "MA60",
+      "entry_close": 34.33,
+      "position": "深破MA60",
       "t3": {
         "date": null,
         "close": null,

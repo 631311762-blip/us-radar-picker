@@ -1,21 +1,21 @@
 {
   "model": "low_shadow2",
   "spec": "v2.0 (D+1开盘买; 1/3/5日high+close, 10日close; 胜率R>3%)",
-  "generated_at": "2026-12-04T16:45:36+08:00",
-  "batches": 13,
-  "samples": 100,
-  "win_rate": 0.1284,
+  "generated_at": "2026-12-07T16:58:14+08:00",
+  "batches": 14,
+  "samples": 101,
+  "win_rate": 0.1281,
   "win_rate_basis": "t5_close",
   "by_horizon": {
     "t1_high": {
-      "samples": 99,
-      "win_rate": 0.101,
-      "avg_return": -0.0466
+      "samples": 100,
+      "win_rate": 0.1,
+      "avg_return": -0.047
     },
     "t1_close": {
-      "samples": 99,
-      "win_rate": 0.0909,
-      "avg_return": -0.1022
+      "samples": 100,
+      "win_rate": 0.09,
+      "avg_return": -0.1024
     },
     "t3_high": {
       "samples": 99,
@@ -1220,7 +1220,14 @@
     {
       "code": "920394",
       "name": "民士达",
-      "date": "2026-12-03"
+      "date": "2026-12-03",
+      "t1_high": -0.081,
+      "t1_close": -0.1237
+    },
+    {
+      "code": "920152",
+      "name": "昆工科技",
+      "date": "2026-12-04"
     }
   ]
 }

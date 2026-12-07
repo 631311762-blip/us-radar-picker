@@ -317,10 +317,10 @@
    "entry": 34.74,
    "stop": 32.12,
    "start_date": "2026-11-30",
-   "status": "持有中",
-   "exit_date": null,
-   "exit_price": null,
-   "final_ret": -6.76,
+   "status": "到期",
+   "exit_date": "2026-12-07",
+   "exit_price": 38.87,
+   "final_ret": 11.89,
    "path": [
     {
      "date": "2026-12-01",
@@ -342,6 +342,11 @@
      "date": "2026-12-04",
      "close": 32.39,
      "ret_pct": -6.76
+    },
+    {
+     "date": "2026-12-07",
+     "close": 38.87,
+     "ret_pct": 11.89
     }
    ]
   },
@@ -351,10 +356,10 @@
    "entry": 31.27,
    "stop": 30.64,
    "start_date": "2026-11-30",
-   "status": "持有中",
-   "exit_date": null,
-   "exit_price": null,
-   "final_ret": 19.64,
+   "status": "到期",
+   "exit_date": "2026-12-07",
+   "exit_price": 38.34,
+   "final_ret": 22.61,
    "path": [
     {
      "date": "2026-12-01",
@@ -376,6 +381,11 @@
      "date": "2026-12-04",
      "close": 37.41,
      "ret_pct": 19.64
+    },
+    {
+     "date": "2026-12-07",
+     "close": 38.34,
+     "ret_pct": 22.61
     }
    ]
   },
@@ -385,10 +395,10 @@
    "entry": 7.26,
    "stop": 6.66,
    "start_date": "2026-12-01",
-   "status": "持有中",
-   "exit_date": null,
-   "exit_price": null,
-   "final_ret": 11.29,
+   "status": "到期",
+   "exit_date": "2026-12-07",
+   "exit_price": 7.27,
+   "final_ret": 0.14,
    "path": [
     {
      "date": "2026-12-01",
@@ -409,6 +419,11 @@
      "date": "2026-12-04",
      "close": 8.08,
      "ret_pct": 11.29
+    },
+    {
+     "date": "2026-12-07",
+     "close": 7.27,
+     "ret_pct": 0.14
     }
    ]
   },
@@ -451,10 +466,10 @@
    "entry": 21.48,
    "stop": 19.51,
    "start_date": "2026-12-01",
-   "status": "持有中",
-   "exit_date": null,
-   "exit_price": null,
-   "final_ret": -5.31,
+   "status": "到期",
+   "exit_date": "2026-12-07",
+   "exit_price": 19.66,
+   "final_ret": -8.47,
    "path": [
     {
      "date": "2026-12-01",
@@ -475,6 +490,11 @@
      "date": "2026-12-04",
      "close": 20.34,
      "ret_pct": -5.31
+    },
+    {
+     "date": "2026-12-07",
+     "close": 19.66,
+     "ret_pct": -8.47
     }
    ]
   },
@@ -604,7 +624,7 @@
    "status": "持有中",
    "exit_date": null,
    "exit_price": null,
-   "final_ret": 16.53,
+   "final_ret": 28.16,
    "path": [
     {
      "date": "2026-12-02",
@@ -620,6 +640,11 @@
      "date": "2026-12-04",
      "close": 19.74,
      "ret_pct": 16.53
+    },
+    {
+     "date": "2026-12-07",
+     "close": 21.71,
+     "ret_pct": 28.16
     }
    ]
   },
@@ -632,7 +657,7 @@
    "status": "持有中",
    "exit_date": null,
    "exit_price": null,
-   "final_ret": 29.06,
+   "final_ret": 32.76,
    "path": [
     {
      "date": "2026-12-02",
@@ -648,6 +673,11 @@
      "date": "2026-12-04",
      "close": 10.48,
      "ret_pct": 29.06
+    },
+    {
+     "date": "2026-12-07",
+     "close": 10.78,
+     "ret_pct": 32.76
     }
    ]
   },
@@ -657,10 +687,10 @@
    "entry": 9.02,
    "stop": 8.93,
    "start_date": "2026-12-02",
-   "status": "持有中",
-   "exit_date": null,
-   "exit_price": null,
-   "final_ret": 0.0,
+   "status": "已止损",
+   "exit_date": "2026-12-07",
+   "exit_price": 8.78,
+   "final_ret": -2.66,
    "path": [
     {
      "date": "2026-12-02",
@@ -676,6 +706,11 @@
      "date": "2026-12-04",
      "close": 9.02,
      "ret_pct": 0.0
+    },
+    {
+     "date": "2026-12-07",
+     "close": 8.78,
+     "ret_pct": -2.66
     }
    ]
   },
@@ -685,10 +720,10 @@
    "entry": 9.69,
    "stop": 10.38,
    "start_date": "2026-12-02",
-   "status": "持有中",
-   "exit_date": null,
-   "exit_price": null,
-   "final_ret": 10.22,
+   "status": "已止损",
+   "exit_date": "2026-12-07",
+   "exit_price": 9.98,
+   "final_ret": 2.99,
    "path": [
     {
      "date": "2026-12-02",
@@ -704,6 +739,11 @@
      "date": "2026-12-04",
      "close": 10.68,
      "ret_pct": 10.22
+    },
+    {
+     "date": "2026-12-07",
+     "close": 9.98,
+     "ret_pct": 2.99
     }
    ]
   },
@@ -716,7 +756,7 @@
    "status": "持有中",
    "exit_date": null,
    "exit_price": null,
-   "final_ret": 2.58,
+   "final_ret": 2.31,
    "path": [
     {
      "date": "2026-12-02",
@@ -732,6 +772,11 @@
      "date": "2026-12-04",
      "close": 15.09,
      "ret_pct": 2.58
+    },
+    {
+     "date": "2026-12-07",
+     "close": 15.05,
+     "ret_pct": 2.31
     }
    ]
   },
@@ -836,7 +881,7 @@
    "status": "持有中",
    "exit_date": null,
    "exit_price": null,
-   "final_ret": 0.0,
+   "final_ret": 4.56,
    "path": [
     {
      "date": "2026-12-03",
@@ -847,6 +892,11 @@
      "date": "2026-12-04",
      "close": 7.46,
      "ret_pct": 0.0
+    },
+    {
+     "date": "2026-12-07",
+     "close": 7.8,
+     "ret_pct": 4.56
     }
    ]
   },
@@ -882,11 +932,124 @@
    "status": "持有中",
    "exit_date": null,
    "exit_price": null,
-   "final_ret": null,
+   "final_ret": 10.0,
    "path": [
     {
      "date": "2026-12-04",
      "close": 17.2,
+     "ret_pct": 0.0
+    },
+    {
+     "date": "2026-12-07",
+     "close": 18.92,
+     "ret_pct": 10.0
+    }
+   ]
+  },
+  {
+   "code": "601339",
+   "name": "百隆东方",
+   "entry": 7.32,
+   "stop": 7.29,
+   "start_date": "2026-12-07",
+   "status": "持有中",
+   "exit_date": null,
+   "exit_price": null,
+   "final_ret": null,
+   "path": [
+    {
+     "date": "2026-12-07",
+     "close": 7.32,
+     "ret_pct": 0.0
+    }
+   ]
+  },
+  {
+   "code": "600298",
+   "name": "安琪酵母",
+   "entry": 37.99,
+   "stop": 37.1,
+   "start_date": "2026-12-07",
+   "status": "持有中",
+   "exit_date": null,
+   "exit_price": null,
+   "final_ret": null,
+   "path": [
+    {
+     "date": "2026-12-07",
+     "close": 37.99,
+     "ret_pct": 0.0
+    }
+   ]
+  },
+  {
+   "code": "000088",
+   "name": "盐 田 港",
+   "entry": 4.57,
+   "stop": 4.54,
+   "start_date": "2026-12-07",
+   "status": "持有中",
+   "exit_date": null,
+   "exit_price": null,
+   "final_ret": null,
+   "path": [
+    {
+     "date": "2026-12-07",
+     "close": 4.57,
+     "ret_pct": 0.0
+    }
+   ]
+  },
+  {
+   "code": "002345",
+   "name": "潮宏基",
+   "entry": 8.44,
+   "stop": 8.17,
+   "start_date": "2026-12-07",
+   "status": "持有中",
+   "exit_date": null,
+   "exit_price": null,
+   "final_ret": null,
+   "path": [
+    {
+     "date": "2026-12-07",
+     "close": 8.44,
+     "ret_pct": 0.0
+    }
+   ]
+  },
+  {
+   "code": "600381",
+   "name": "青海春天",
+   "entry": 5.89,
+   "stop": 4.0,
+   "start_date": "2026-12-07",
+   "status": "持有中",
+   "exit_date": null,
+   "exit_price": null,
+   "final_ret": null,
+   "path": [
+    {
+     "date": "2026-12-07",
+     "close": 5.89,
+     "ret_pct": 0.0
+    }
+   ]
+  },
+  {
+   "code": "600305",
+   "name": "恒顺醋业",
+   "entry": 6.78,
+   "stop": 6.66,
+   "start_date": "2026-12-07",
+   "status": "持有中",
+   "exit_date": null,
+   "exit_price": null,
+   "final_ret": null,
+   "path": [
+    {
+     "date": "2026-12-07",
+     "close": 6.78,
      "ret_pct": 0.0
     }
    ]
