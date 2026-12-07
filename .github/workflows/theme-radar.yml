@@ -1,0 +1,60 @@
+name: 题材启动雷达（每日·两级确认）
+
+# 收盘后扫描 33 个题材，识别「像算力租赁那样、可能不是一日游」的新启动。
+# 两级确认推微信：
+#   ① 今日刚启动       -> ⚠️疑似启动·待明日确认
+#   ② 昨日启动+今日确认 -> ✅启动确认（可操作）
+# 判别规则经 197 次历史脉冲回测：确认组后续3日超额 +1.02%/胜率66%，
+# 疑一日游组 −1.09%/胜率39%。
+#
+# 时序：主管线 15:10 拉当日行情落盘，行业趋势 17:00 推送；
+#       本雷达 UTC 09:30 = 北京 17:30，确保读到当日行情。
+# 注意：新建 schedule 需经一次 push 事件注册；本次提交即 push，会一并激活。
+#       若某日未自动触发，手动 workflow_dispatch 或再 push 一次空提交 resync。
+
+on:
+  schedule:
+    - cron: "30 9 * * 1-5"   # UTC 09:30 = 北京 17:30
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: theme-radar
+  cancel-in-progress: false
+
+jobs:
+  radar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: 安装依赖
+        run: python3 -m pip install --quiet --upgrade pip && python3 -m pip install --quiet numpy
+      - name: 运行题材启动雷达并推送
+        env:
+          PUSHPLUS_TOKEN: ${{ secrets.PUSHPLUS_TOKEN }}
+          TZ: Asia/Shanghai
+        run: |
+          python3 theme_radar/daily_radar.py
+      - name: 回写去重状态
+        if: success()
+        run: |
+          git config user.name "theme-radar-bot"
+          git config user.email "theme-radar-bot@users.noreply.github.com"
+          git add theme_radar/state/ 2>/dev/null || true
+          if git diff --cached --quiet; then
+            echo "无去重状态变更"
+          else
+            for i in 1 2 3; do
+              git commit -m "theme-radar state: $(date -u +%F) [skip ci]" && break
+              echo "commit 失败，第 $i 次重试..."
+              git pull --rebase origin main || true
+            done
+            git pull --rebase origin main || true
+            git push || echo "推送失败（不影响本次雷达结果）"
+          fi
