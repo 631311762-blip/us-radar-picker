@@ -42,12 +42,13 @@ jobs:
           python3 -c "
           import 行业趋势模型 as m
           text, rep = m.run_daily(do_push=True)
-          print('=== 行业趋势三块共振报告 ===')
-          print('强共振行业:', rep.get('strong'))
-          print('题材雷达:', rep.get('radar'))
+          print('=== 行业趋势三块研判报告 ===')
+          print('①历史强势题材:', rep.get('season_themes'))
+          print('②ETF金叉题材:', rep.get('etf_themes'))
+          print('③题材雷达:', rep.get('radar'))
           print('候选总数:', rep.get('total_candidates'))
           print('分级统计:', rep.get('counts'))
-          print('强势股:', len(rep.get('strong_stocks', [])))
+          print('绝佳(三块全中):', len(rep.get('great', [])))
           print(text)
           "
       - name: 回写共振状态
