@@ -702,16 +702,25 @@ def _vol_ma(b, j, n=5):
     return sum(z.get("volume", 0) for z in w) / len(w)
 
 
+MAX_DRAWDOWN = 10.0   # 高点回撤止损线（2026-12-07）：收盘较持有期【最高收盘价】回撤≥10%即停止跟踪
+                      # 高点统一用收盘价口径（用户2026-12-07修订：飞利信高点=4.74即12-02涨停收盘价，非盘中4.75），
+                      # 避免盘中插针误判。依据：2026全市场1461命中回测，收盘口径回撤10%后仅9.2%能收复前高，
+                      # 续持收益为负、胜率<40%；全程未回撤5%的样本持有到末平均+7.59%/胜率83.3%。
+
 def _bad_signals(b, i, stop, upto=None):
     """提示日之后逐根扫描，返回最早出现的看跌/终止信号 (日期, 原因, 说明)
-       终止信号四类：破位（收盘跌破止损线）/ 单日大跌≥7% / 放量下跌 / 阴包阳
-       2026-12-02 用户修订：新增「单日大跌≥7%」硬止损（相对前收盘，不看量），
-       避免汇洲智能12-01缩量跌8%这类漏判。
+       终止信号五类：破位（收盘跌破止损线）/ 单日大跌≥7% / 高点回撤≥10% / 放量下跌 / 阴包阳
+       2026-12-02 用户修订：新增「单日大跌≥7%」硬止损（相对前收盘，不看量），避免汇洲智能12-01缩量跌8%漏判。
+       2026-12-07 用户修订：新增「高点回撤≥10%」——收盘较持有期【最高收盘价】回撤达阈值即停，
+       弥补"每天跌5%、连跌3天从高点回撤15%"时单日规则永不触发的漏洞（飞利信案例）。
+       高点统一用收盘价（非盘中最高价），避免插针误判：飞利信高点=4.74(12-02涨停收盘)而非盘中4.75。
        upto：扫描上界（不含），用于微信5日展示窗口；None=扫到末尾。"""
     end = upto if upto is not None else len(b)
+    peak = b[i]["last"] if i < len(b) else 0.0            # 持有期最高收盘价（含提示日）
     for j in range(i + 1, end):
         z = b[j]
         prev = b[j - 1] if j > 0 else None
+        peak = max(peak, z["last"])                       # 逐根更新峰值（收盘价口径）
         # 1) 破位：收盘跌破止损线
         if z["last"] < stop:
             return z["date"], "破位", f"收盘{z['last']:.2f}跌破止损{stop}"
@@ -720,13 +729,18 @@ def _bad_signals(b, i, stop, upto=None):
             daychg = (z["last"] / prev["last"] - 1) * 100
             if daychg <= -7.0:
                 return z["date"], "单日大跌", f"较前收盘{prev['last']:.2f}单日{daychg:.1f}%（≥7%硬止损）"
-        # 3) 放量下跌：跌幅≥5% 且 成交量≥前5日均量×1.5
+        # 3) 高点回撤：收盘较持有期最高价回撤≥MAX_DRAWDOWN（不看量、不看单日）
+        if peak > 0:
+            dd = (z["last"] / peak - 1) * 100
+            if dd <= -MAX_DRAWDOWN:
+                return z["date"], "高点回撤", f"收盘{z['last']:.2f}较最高{peak:.2f}回撤{dd:.1f}%（≥{MAX_DRAWDOWN:.0f}%止损）"
+        # 4) 放量下跌：跌幅≥5% 且 成交量≥前5日均量×1.5
         if prev:
             vma = _vol_ma(b, j, 5)
             chg = (z["last"] / prev["last"] - 1) * 100 if prev["last"] else 0.0
             if chg <= -5.0 and vma > 0 and z.get("volume", 0) >= vma * 1.5:
                 return z["date"], "放量下跌", f"{chg:.1f}%且量{z.get('volume',0):.0f}≥前5日均量×1.5"
-        # 4) 阴包阳：当日阴线实体完全吞没前一日阳线实体
+        # 5) 阴包阳：当日阴线实体完全吞没前一日阳线实体
         if prev and prev["last"] > prev["open"] and z["last"] < z["open"]:
             if z["open"] >= prev["last"] and z["last"] <= prev["open"]:
                 return z["date"], "阴包阳", f"开{z['open']:.2f}收{z['last']:.2f}吞没前日阳线"
@@ -739,7 +753,7 @@ FOLLOW_DAYS = 5   # 微信「历史跟踪」窗口：首推后最多5个交易�
 def render_follow_md(r, whitelist=None):
     """历史推荐跟踪（微信正文展示口径）：
        · 只跟【当前仍上涨】（累计收益>0）的票，涨不动的不再展示；
-       · 终止信号四类：破位 / 单日大跌≥7% / 放量下跌 / 阴包阳，命中即标注说明、写停止台账，之后不再推送；
+       · 终止信号五类：破位 / 单日大跌≥7% / 高点回撤≥10% / 放量下跌 / 阴包阳，命中即标注说明、写停止台账，之后不再推送；
        · 已停止的票永久退出跟踪。
        · 2026-11-30：whitelist 非空时只跟曾进入评分Top6的票（推送历史白名单）。
        · 2026-12-02：微信历史跟踪窗口收敛为【首推后5个交易日】，超出即静默退出不再展示；
@@ -753,7 +767,7 @@ def render_follow_md(r, whitelist=None):
     if not cache:
         return []
     stopped = _load_stopped()
-    md = [f"### 🔁 历史Top6跟踪（首推后{FOLLOW_DAYS}日内、仍上涨的｜破位/单日大跌≥7%/放量下跌/阴包阳即停）"]
+    md = [f"### 🔁 历史Top6跟踪（首推后{FOLLOW_DAYS}日内、仍上涨的｜破位/单日大跌≥7%/高点回撤≥10%/放量下跌/阴包阳即停）"]
     active, just_stopped = [], []
     for x in picks:
         code = x["code"]
