@@ -120,8 +120,8 @@ def enrich(df):
     return df
 
 P_BASE = dict(cv=0.09, amp=0.30, brk=9.0, vr=1.5, gap=(3,6), vcv=0.50)
-# V1.5（方案2·獐子岛类并入）：实体下限0.5→0.3，萎缩上限1.0→1.8，避开≥2.0危险区
-P_LEAN = dict(body_min=0.3, depth_lo=20, depth_hi=150, tip_lo=-2, tip_hi=3)
+# V1.6（G1上限3→4）：V1.5方案2实体0.3/萎缩1.8基础上，G1提示日涨幅上限3%→4%纳入证通电子类
+P_LEAN = dict(body_min=0.3, depth_lo=20, depth_hi=150, tip_lo=-2, tip_hi=4)
 # V1.4 第4闸门：大涨日前15日箱体震荡（含双底）+ 下跌萎靡（V1.5萎缩比放宽到1.8）
 P_WANE = dict(amp15=28.0, cv15=5.0, shrink=1.8)
 
@@ -243,7 +243,7 @@ td{{padding:6px 4px;text-align:center;border-bottom:1px solid #f0f1f3;white-spac
 .foot{{font-size:11px;color:#9ca3af;text-align:center;margin-top:12px}}
 </style></head><body><div class="wrap">
 <h1>黄金样本模型 · 每日选股推送<span style="background:#dc2626;color:#fff;font-size:11px;padding:2px 8px;border-radius:10px;margin-left:6px">{tip_date}</span></h1>
-<p class="sub">提示日={tip_date}（下探回升日）· 主策略V1.2 + 精选池V1.5（四闸门·方案2放宽）· T+1开盘买入 → T+2高点卖出{f' · 买入日={buy_day}' if buy_day else ''}</p>
+<p class="sub">提示日={tip_date}（下探回升日）· 主策略V1.2 + 精选池V1.6（四闸门·G1放宽4%）· T+1开盘买入 → T+2高点卖出{f' · 买入日={buy_day}' if buy_day else ''}</p>
 <div class="kpis">
 <div class="kpi"><div class="v">{len(df)}</div><div class="l">总信号</div></div>
 <div class="kpi"><div class="v">{n_lean}</div><div class="l">精选池</div></div>
@@ -254,11 +254,11 @@ td{{padding:6px 4px;text-align:center;border-bottom:1px solid #f0f1f3;white-spac
         html += '<div class="empty"><b>今日无信号。</b>全市场扫描后没有符合模型的标的——满足条件的股票本就不多，空仓也是一种操作。请勿为凑数而追高。</div>'
     else:
         if n_lean:
-            html += f'<h2>精选池 V1.5（四闸门全过 · 低位未启动 · 优先）</h2><div class="card"><table><thead><tr><th>代码</th><th>名称</th><th>大涨日</th><th>大涨涨幅</th><th>提示日涨幅</th><th>下探深度</th><th>实体</th><th>间隔</th><th>前15振幅/CV</th><th>萎缩比</th><th>追高风险</th></tr></thead><tbody>{lean_table}</tbody></table></div>'
+            html += f'<h2>精选池 V1.6（四闸门全过 · 低位未启动 · 优先）</h2><div class="card"><table><thead><tr><th>代码</th><th>名称</th><th>大涨日</th><th>大涨涨幅</th><th>提示日涨幅</th><th>下探深度</th><th>实体</th><th>间隔</th><th>前15振幅/CV</th><th>萎缩比</th><th>追高风险</th></tr></thead><tbody>{lean_table}</tbody></table></div>'
         if n_base:
             html += f'<h2>主策略 V1.2（放宽版 · 覆盖更广）</h2><div class="card"><table><thead><tr><th>代码</th><th>名称</th><th>大涨日</th><th>大涨涨幅</th><th>提示日涨幅</th><th>下探深度</th><th>实体</th><th>间隔</th><th>量CV</th><th>追高风险</th></tr></thead><tbody>{base_table}</tbody></table></div>'
-    html += '''<div class="note"><b>说明：</b>精选池=四闸门全过（提示日涨幅-2~3%、实体≥0.3元、深度20-150%、大涨前15日箱体振幅≤28%+CV≤5%+量能萎缩比&lt;1.8），V1.5方案2放宽实体与萎缩比以纳入獐子岛类（避开萎缩≥2.0危险区）；三口径验证该类达标率36.17%、均值+0.43%优于基准。主策略=V1.2放宽版覆盖更广。三个黄金样本（含莲花双底）规则下全部通过。追高风险按提示日当日涨幅分级，🔴高=当天已大涨需谨慎追高。<b>买入为次日开盘价，表中收盘价仅为参考。</b></div>
-<div class="foot">莲花模型 V1.5 · 统一选股流水线自动生成</div></div></body></html>'''
+    html += '''<div class="note"><b>说明：</b>精选池=四闸门全过（提示日涨幅-2~4%、实体≥0.3元、深度20-150%、大涨前15日箱体振幅≤28%+CV≤5%+量能萎缩比&lt;1.8），V1.5纳入獐子岛类（实体0.3/萎缩1.8）、V1.6将G1上限3%→4%纳入证通电子类（回测新增3~4%批次准确率40.23%优于存量38.45%）。主策略=V1.2放宽版覆盖更广。三个黄金样本（含莲花双底）规则下全部通过。追高风险按提示日当日涨幅分级，🔴高=当天已大涨需谨慎追高。<b>买入为次日开盘价，表中收盘价仅为参考。</b></div>
+<div class="foot">莲花模型 V1.6 · 统一选股流水线自动生成</div></div></body></html>'''
     return html
 
 def gen_push_content(df, tip_date):
@@ -293,12 +293,12 @@ def gen_push_content(df, tip_date):
     if len(df)==0:
         parts.append('<div style="background:#fef2f2;border-left:4px solid #dc2626;padding:12px;font-size:13px;color:#991b1b"><b>今日无信号。</b>没有符合模型的标的，空仓也是一种操作，勿为凑数追高。</div>')
     else:
-        parts.append(table('精选池','精选池 V1.5（四闸门全过·优先）','#dc2626'))
+        parts.append(table('精选池','精选池 V1.6（四闸门全过·优先）','#dc2626'))
         parts.append(table('主策略','主策略 V1.2（放宽版·覆盖广）','#d97706'))
     parts.append('''<div style="background:#eff6ff;border-left:4px solid #3b82f6;padding:10px;margin-top:12px;font-size:12px;color:#1e40af">
 买入=提示日次日开盘价，表中收盘价仅供参考；追高风险按提示日当日涨幅分级。最高价为理想化卖点，实盘会打折。
 </div>
-<div style="font-size:11px;color:#9ca3af;text-align:center;margin-top:10px">莲花模型 V1.5 · 自动选股推送</div>
+<div style="font-size:11px;color:#9ca3af;text-align:center;margin-top:10px">莲花模型 V1.6 · 自动选股推送</div>
 </div></div>''')
     return ''.join(parts)
 

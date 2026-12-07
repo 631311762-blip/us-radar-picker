@@ -3,7 +3,7 @@
 """
 莲花模型 · 三黄金样本逐条校验
 ================================
-用新浪真实前复权数据，逐条复核城地香江/江南化工/莲花控股是否通过 V1.5 全部闸门。
+用新浪真实前复权数据，逐条复核城地香江/江南化工/莲花控股是否通过 V1.6 全部闸门。
 规则变更后必跑：三只全过、均进精选池，才算没破坏模型。
 
 运行:  python3 verify.py
@@ -19,8 +19,8 @@ SAMPLES = [
 ]
 # 与 config.json 保持一致
 P_BASE = dict(cv=0.09, amp=0.30, brk=9.0, vr=1.5, gap=(3, 6), vcv=0.50)
-# V1.5（方案2）：实体下限0.5→0.3，萎缩上限1.0→1.8
-P_LEAN = dict(body_min=0.3, depth_lo=20, depth_hi=150, tip_lo=-2, tip_hi=3)
+# V1.6（G1上限3→4）：实体0.3/萎缩1.8沿用V1.5，G1提示日涨幅上限3%→4%
+P_LEAN = dict(body_min=0.3, depth_lo=20, depth_hi=150, tip_lo=-2, tip_hi=4)
 P_WANE = dict(amp15=28.0, cv15=5.0, shrink=1.8)
 
 def ok(c):
@@ -89,15 +89,15 @@ def verify(name, code, bd, td):
     g2 = body >= P_LEAN['body_min']
     g3 = P_LEAN['depth_lo'] <= depth <= P_LEAN['depth_hi']
     g4 = (amp15 <= P_WANE['amp15'] and cv15 <= P_WANE['cv15'] and shrink < P_WANE['shrink'])
-    print('【精选池V1.5 四闸门】')
-    print(f'  闸门1 提示日涨幅 = {tpct:.2f}%  (-2%~+3%)  {ok(g1)}')
+    print('【精选池V1.6 四闸门】')
+    print(f'  闸门1 提示日涨幅 = {tpct:.2f}%  (-2%~+4%)  {ok(g1)}')
     print(f'  闸门2 大涨日实体 = {body:.3f}元  (≥0.3)  {ok(g2)}')
     print(f'  闸门3 下探深度 = {depth:.1f}%  (20%~150%)  {ok(g3)}')
     print(f'  闸门4 前15日: 振幅{amp15:.2f}%({ok(amp15 <= P_WANE["amp15"])}) / '
           f'CV{cv15:.2f}%({ok(cv15 <= P_WANE["cv15"])}) / '
           f'萎缩比{shrink:.3f}({ok(shrink < P_WANE["shrink"])})  → {ok(g4)}')
     lean_pass = g1 and g2 and g3 and g4
-    print(f'  >>> 精选池V1.5: {"✅四闸门全通过" if lean_pass else "❌未全通过"}')
+    print(f'  >>> 精选池V1.6: {"✅四闸门全通过" if lean_pass else "❌未全通过"}')
     print(f'  >>> 最终级别: {"精选池" if lean_pass else ("主策略" if base_pass else "不命中")}')
     return base_pass, lean_pass
 
