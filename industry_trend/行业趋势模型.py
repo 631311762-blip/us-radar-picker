@@ -19,6 +19,13 @@
   【C】个股二次确认（保留原接口）
        - confirm/batch_confirm/filter_focus：对单只个股做 MA5金叉MA10 确认（MA20仅参考，不作门槛）。
 
+  【G】三块信号研判（题材启动雷达现场集成 · 2026-12-08）
+       - 在①行业共振、②个股金叉之外，现场调用 theme_radar/daily_radar.scan()
+         识别当日启动题材（两级确认），作为第三块信号。
+       - 三块为「或」关系（任一命中即进提示）；三块全中（行业共振+个股金叉+题材启动）
+         → 🔥强势股，最高优先级标注。
+       - 雷达失败/无信号时自动降级为①②两块，不影响主流程。
+
 数据源：
   - ETF 周线：akshare fund_etf_hist_em(adjust='qfq') 抓日线 → 聚合周线。
     （ETF 暂不在共享行情表；如需纳入，运行 backfill_etf_to_store.py）
@@ -57,8 +64,11 @@ MA20_LOOKBACK    = 3       # 个股MA20拐头回看（仅参考，不作确认�
 CRITICAL_GAP     = 1.0     # 临界金叉阈值：MA5距MA10低于该%视为即将上穿
 # 模型选股台账窗口（自然日）：怡达/莲花看3天，破位/奥雅看5天
 MODEL_LOOKBACK   = {"yida": 3, "lotus": 3, "powei": 5, "stock-v3": 5}
+# 题材启动雷达（第三块信号）：现场调用 theme_radar/daily_radar.scan()
+USE_THEME_RADAR  = True      # 是否启用第三块；失败自动降级为①②两块
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+REPO_ROOT = os.path.abspath(os.path.join(HERE, ".."))
 ETF_UNIVERSE_FILE = os.path.join(HERE, "etf_universe.json")
 SECTOR_MEMBERS_FILE = os.path.join(HERE, "sector_members.json")
 ETF_DAILY_FILE = os.path.join(HERE, "etf_daily_qfq.json.gz")   # 本地缓存（qfq日线，gzip，每周刷新）
@@ -349,6 +359,160 @@ def refresh_sector_members():
     if ok >= max(10, len(old) // 2):
         _dump_json(SECTOR_MEMBERS_FILE, members)
     return ok, fail
+
+
+# ============ 【G】题材启动雷达（第三块信号）现场扫描 ============
+def run_theme_radar(repo_root=None):
+    """现场调用 theme_radar/daily_radar.scan()，返回题材启动信号。
+
+    复用仓库内现成行情数据（零额外网络请求），不推送、不写去重状态。
+    返回 (ok, radar_dict, err)：
+      radar_dict = {"themes":[...启动题材], "primary":[...], "secondary":[...],
+                    "leader_codes":[...龙头股], "asof":日期}
+    """
+    if not USE_THEME_RADAR:
+        return False, {}, "第三块已关闭"
+    try:
+        repo_root = repo_root or REPO_ROOT
+        tr_dir = os.path.join(repo_root, "theme_radar")
+        if not os.path.isfile(os.path.join(tr_dir, "daily_radar.py")):
+            return False, {}, "题材雷达脚本不存在"
+        if tr_dir not in sys.path:
+            sys.path.insert(0, tr_dir)
+        import daily_radar
+        import importlib
+        importlib.reload(daily_radar)   # 用最新代码
+        res = daily_radar.scan(asof=None, apply_dedup=False)
+        if not res.get("ok"):
+            return False, {}, res.get("error", "雷达扫描失败")
+        return True, res, ""
+    except Exception as e:
+        return False, {}, "雷达调用异常: %s" % str(e)[:100]
+
+
+def analyze_three_blocks(resonance_list, model_picks=None, radar=None,
+                         radar_ok=False, radar_err="", repo_root=None):
+    """对候选票逐只计算三块信号，「或」关系汇总，三块全中标🔥强势股。
+
+    三块定义：
+      ① 行业共振：个股所属题材落在共振行业（强共振/趋势向上）
+      ② 个股金叉：confirm() 判定为重点样本（MA5金叉MA10+站上MA10）
+      ③ 题材启动：个股所属题材被题材雷达识别为启动，或个股是启动题材龙头
+
+    返回 (blocks, meta)：
+      blocks: [{code,name,model,theme,block1,block2,block3,hit_count,level,...}]
+      meta: {radar_ok, radar_err, radar_count, radar_themes, total, counts}
+    """
+    strong = set(resonant_themes(resonance_list or []))
+    radar = radar or {}
+    start_themes = set(radar.get("themes", []))
+    leader_codes = set(radar.get("leader_codes", []))
+    members = load_sector_members()
+    code2theme = {}
+    theme2codes = {}
+    for theme, info in members.items():
+        for c in info.get("codes", []):
+            code2theme.setdefault(c, []).append((theme, info.get("etf_code", "")))
+            theme2codes.setdefault(theme, []).append(c)
+
+    if model_picks is None:
+        model_picks = {
+            "怡达": _latest_ledger("yida", repo_root),
+            "破位": _latest_ledger("powei", repo_root),
+            "莲花": _latest_ledger("lotus", repo_root),
+            "奥雅": _latest_oya_ledger(repo_root),
+        }
+
+    # 候选池：四大模型票 + 启动题材的龙头股（不铺开整个题材成分股，避免候选爆炸）
+    # 题材启动是板块级信号：龙头股直接入选；其余个股若属启动题材且被模型选中，由③块判定命中。
+    cand = {}
+    for model, picks in model_picks.items():
+        for code, info in picks.items():
+            d = cand.setdefault(code, {"name": info.get("name", ""), "sources": [],
+                                       "score": info.get("score", 0)})
+            d["sources"].append(model)
+            try:
+                d["score"] = max(float(d["score"] or 0), float(info.get("score", 0) or 0))
+            except Exception:
+                pass
+    for c in leader_codes:
+        cand.setdefault(c, {"name": "", "sources": [], "score": 0})
+        if "题材龙头" not in cand[c]["sources"]:
+            cand[c]["sources"].append("题材龙头")
+
+    # 补名称：从 universe
+    if any(not v["name"] for v in cand.values()):
+        try:
+            uni = _load_json(os.path.join(repo_root or REPO_ROOT, "common", "state", "universe.json"), []) or []
+            nmap = {x["code"]: x["name"] for x in uni} if isinstance(uni, list) else {}
+            for c, d in cand.items():
+                if not d["name"]:
+                    d["name"] = nmap.get(c, "")
+        except Exception:
+            pass
+
+    # 龙头标记（含名称补全）
+    radar_leader_theme = {}
+    radar_leader_name = {}
+    for r in radar.get("primary", []) + radar.get("secondary", []):
+        if r.get("leader"):
+            radar_leader_theme[r["leader"]] = r.get("theme", "")
+            if r.get("leader_name") and r.get("leader_name") != "-":
+                radar_leader_name[r["leader"]] = r["leader_name"]
+    for lc, lname in radar_leader_name.items():
+        if lc in cand and not cand[lc]["name"]:
+            cand[lc]["name"] = lname
+            cand[lc]["sources"].append("题材龙头")
+
+    blocks = []
+    for code, info in cand.items():
+        # ① 行业共振
+        hit1 = [t for t in code2theme.get(code, []) if t[0] in strong]
+        block1 = bool(hit1)
+        theme = hit1[0][0] if hit1 else ""
+        etf = hit1[0][1] if hit1 else ""
+        # ③ 题材启动：个股题材在启动题材中，或个股是龙头
+        my_themes = [t[0] for t in code2theme.get(code, [])]
+        start_hit = [t for t in my_themes if t in start_themes]
+        is_leader = code in leader_codes
+        block3 = bool(start_hit or is_leader)
+        theme3 = start_hit[0] if start_hit else (radar_leader_theme.get(code, "") if is_leader else "")
+        # ② 个股金叉（只对进入候选的票做确认）
+        conf = confirm(code, info["name"])
+        block2 = (conf.get("等级") == "重点样本")
+        hit_count = sum([block1, block2, block3])
+        if hit_count == 0:
+            continue
+        if hit_count == 3:
+            level = "🔥强势股"
+        elif hit_count == 2:
+            level = "⭐双确认"
+        else:
+            level = "单信号"
+        blocks.append({
+            "code": code, "name": info["name"],
+            "theme": theme or theme3, "etf_code": etf,
+            "model": "/".join(info["sources"]), "score": info["score"],
+            "block1": block1, "block2": block2, "block3": block3,
+            "block3_theme": theme3, "is_leader": is_leader,
+            "hit_count": hit_count, "level": level,
+            "confirm_level": conf.get("等级", ""), "confirm_desc": conf.get("说明", ""),
+        })
+
+    blocks.sort(key=lambda x: (-x["hit_count"], -(x["score"] or 0), x["code"]))
+    counts = {"强势股": 0, "双确认": 0, "单信号": 0}
+    for b in blocks:
+        if b["hit_count"] == 3:
+            counts["强势股"] += 1
+        elif b["hit_count"] == 2:
+            counts["双确认"] += 1
+        else:
+            counts["单信号"] += 1
+    meta = {"radar_ok": radar_ok, "radar_err": radar_err,
+            "radar_count": len(start_themes), "radar_themes": sorted(start_themes),
+            "radar_asof": radar.get("asof", ""),
+            "total": len(cand), "counts": counts}
+    return blocks, meta
 
 
 # ============ 【B】三模型选股按强行业过滤 ============
@@ -663,9 +827,14 @@ def run_weekly(do_refresh_etf=True, do_refresh_members=True, do_push=True,
     return text, report
 
 
-def build_daily_push(resonance_list=None, emphasized=None, stats=None):
-    """【每日】生成四模型共振推送文本（跟随怡达/破位/莲花/奥雅每日运行）。"""
-    lines = ["📊【行业趋势 · 四模型共振播报】"]
+def build_daily_push(resonance_list=None, emphasized=None, stats=None,
+                     blocks=None, meta=None):
+    """【每日】生成三块信号共振推送文本。
+
+    blocks/meta 为 analyze_three_blocks 结果；不传则退回旧版两块展示（兼容）。
+    三块 = ①行业共振 ②个股金叉 ③题材启动；「或」关系进提示，三块全中=🔥强势股。
+    """
+    lines = ["📊【行业趋势 · 三块共振播报】"]
     strong = [r for r in (resonance_list or []) if r.get("强共振")]
     if strong:
         lines.append("")
@@ -682,29 +851,90 @@ def build_daily_push(resonance_list=None, emphasized=None, stats=None):
             lines.append("   · 趋势向上（待放量确认）：" + "、".join(r["theme"] for r in trend[:8]))
         if latent:
             lines.append("   · 资金潜伏（待趋势确认）：" + "、".join(r["theme"] for r in latent[:8]))
-    if emphasized:
+
+    if blocks is not None:
+        # ===== 三块信号版 =====
+        meta = meta or {}
+        cnt = meta.get("counts", {})
         lines.append("")
-        lines.append("⭐【行业共振·重点】四大模型选股命中共振行业（强共振/趋势向上）+ 个股金叉确认：")
-        for e in emphasized[:20]:
-            star = " ★MA5金叉MA10" if e.get("确认等级") == "重点样本" else (" · 金叉" if e.get("金叉") else "")
-            lines.append("  • [%s] %s(%s) 分%s <- %s行业 | 技术:%s%s" % (
-                e["model"], e["name"], e["code"], e["score"], e["theme"], e.get("确认等级", "-"), star))
-        if len(emphasized) > 20:
-            lines.append("  …… 另有 %d 只" % (len(emphasized) - 20))
+        lines.append("🎯【三块研判】①行业共振 ②个股金叉 ③题材启动（或关系，全中=强势股）")
+        if meta.get("radar_ok"):
+            ths = meta.get("radar_themes", [])
+            lines.append("   · ③题材雷达：现场扫描%s，识别启动题材 %d 个%s" % (
+                meta.get("radar_asof", ""), meta.get("radar_count", 0),
+                ("：" + "、".join(ths[:6])) if ths else ""))
+        else:
+            lines.append("   · ③题材雷达：本次不可用（%s），今日仅按①②研判" %
+                         meta.get("radar_err", "未知原因"))
+        strong_list = [b for b in blocks if b["hit_count"] == 3]
+        double_list = [b for b in blocks if b["hit_count"] == 2]
+        single_list = [b for b in blocks if b["hit_count"] == 1]
+        if strong_list:
+            lines.append("")
+            lines.append("🔥【强势股 · 三块全中】%d只：" % len(strong_list))
+            for b in strong_list[:15]:
+                lines.append("  • %s(%s) <- %s | ①共振✓ ②金叉✓ ③启动✓ | 来源:%s" % (
+                    b["name"] or b["code"], b["code"], b["theme"] or "-", b["model"]))
+            if len(strong_list) > 15:
+                lines.append("  …… 另有 %d 只" % (len(strong_list) - 15))
+        if double_list:
+            lines.append("")
+            lines.append("⭐【双确认 · 中两块】%d只：" % len(double_list))
+            for b in double_list[:15]:
+                tags = []
+                if b["block1"]: tags.append("①共振")
+                if b["block2"]: tags.append("②金叉")
+                if b["block3"]: tags.append("③启动")
+                lines.append("  • %s(%s) %s <- %s | 来源:%s" % (
+                    b["name"] or b["code"], b["code"], "+".join(tags), b["theme"] or "-", b["model"]))
+            if len(double_list) > 15:
+                lines.append("  …… 另有 %d 只" % (len(double_list) - 15))
+        if single_list:
+            # 单信号只展示含③题材启动的票（雷达带来的新信号）；纯②金叉折叠为计数，避免刷屏
+            radar_single = [b for b in single_list if b["block3"]]
+            others_n = len(single_list) - len(radar_single)
+            lines.append("")
+            lines.append("📍【单信号 · 中一块】%d只（其中题材启动 %d 只，其余②金叉 %d 只已折叠）" % (
+                len(single_list), len(radar_single), others_n))
+            for b in radar_single[:12]:
+                lines.append("  • %s(%s) ③启动 <- %s | 来源:%s" % (
+                    b["name"] or b["code"], b["code"], b["block3_theme"] or b["theme"] or "-", b["model"]))
+            if len(radar_single) > 12:
+                lines.append("  …… 另有 %d 只题材启动票" % (len(radar_single) - 12))
+        if not blocks:
+            lines.append("")
+            lines.append("今日候选票三块均未命中，无提示标的。")
+        lines.append("")
+        lines.append("📌 研判汇总：🔥强势股 %d | ⭐双确认 %d | 📍单信号 %d" % (
+            cnt.get("强势股", 0), cnt.get("双确认", 0), cnt.get("单信号", 0)))
     else:
-        lines.append("")
-        lines.append("⭐【行业共振·重点】今日四大模型选股暂无落在共振行业（强共振/趋势向上）的标的。")
-    if stats:
-        lines.append("")
-        lines.append("📌 命中统计：" + "；".join(
-            "%s %d/%d" % (m, s["in_resonant"], s["total"]) for m, s in stats.items()))
+        # ===== 旧版两块展示（兼容） =====
+        if emphasized:
+            lines.append("")
+            lines.append("⭐【行业共振·重点】四大模型选股命中共振行业（强共振/趋势向上）+ 个股金叉确认：")
+            for e in emphasized[:20]:
+                star = " ★MA5金叉MA10" if e.get("确认等级") == "重点样本" else (" · 金叉" if e.get("金叉") else "")
+                lines.append("  • [%s] %s(%s) 分%s <- %s行业 | 技术:%s%s" % (
+                    e["model"], e["name"], e["code"], e["score"], e["theme"], e.get("确认等级", "-"), star))
+            if len(emphasized) > 20:
+                lines.append("  …… 另有 %d 只" % (len(emphasized) - 20))
+        else:
+            lines.append("")
+            lines.append("⭐【行业共振·重点】今日四大模型选股暂无落在共振行业（强共振/趋势向上）的标的。")
+        if stats:
+            lines.append("")
+            lines.append("📌 命中统计：" + "；".join(
+                "%s %d/%d" % (m, s["in_resonant"], s["total"]) for m, s in stats.items()))
     lines.append("")
-    lines.append("（每日跟随怡达/破位/莲花/奥雅四大模型；MA5金叉MA10二次确认；非投资建议）")
+    lines.append("（①行业共振=强共振/趋势向上；②个股金叉=MA5金叉MA10；③题材启动=题材雷达两级确认；三块或关系；非投资建议）")
     return "\n".join(lines)
 
 
-def run_daily(do_push=True, repo_root=None):
-    """【每日主入口】跟随四大模型：共振分析→四模型叠加→技术确认→微信推送。
+def run_daily(do_push=True, repo_root=None, use_radar=None):
+    """【每日主入口】共振分析→现场跑题材雷达→四模型叠加→三块研判→微信推送。
+
+    三块 = ①行业共振 ②个股金叉 ③题材启动；或关系进提示，全中=🔥强势股。
+    雷达失败/无信号时自动降级为①②两块，不影响主流程。
     返回 (推送文本, 报告dict)。供每日 workflow 一键调用。"""
     report = {}
     members = load_sector_members()
@@ -714,24 +944,34 @@ def run_daily(do_push=True, repo_root=None):
         print("[每日] 首次运行，已刷新行业成分映射: %d行业" % n)
     res = weekly_resonance_all()
     save_strong_codes(res)
-    emph, stats = overlay_model_picks(res, repo_root=repo_root)
-    codes = [e["code"] for e in emph]
-    names = {e["code"]: e["name"] for e in emph}
-    details = batch_confirm(codes, names)
-    dmap = {d["代码"]: d for d in details}
-    for e in emph:
-        d = dmap.get(e["code"], {})
-        e["确认等级"] = d.get("等级", "-")
-        e["金叉"] = d.get("金叉", False)
-        e["站上MA10"] = d.get("站上MA10", False)
-        e["MA5偏离MA10%"] = d.get("MA5偏离MA10%", 0)
-    text = build_daily_push(res, emph, stats)
+
+    # ===== 现场运行题材启动雷达（第三块信号）=====
+    if use_radar is None:
+        use_radar = USE_THEME_RADAR
+    radar_ok, radar, radar_err = False, {}, "未启用"
+    if use_radar:
+        print("[每日] 现场运行题材启动雷达…")
+        radar_ok, radar, radar_err = run_theme_radar(repo_root=repo_root)
+        print("[每日] 题材雷达: %s，启动题材 %d 个%s" % (
+            "成功" if radar_ok else "失败", len(radar.get("themes", [])),
+            ("" if radar_ok else "（%s）" % radar_err)))
+    else:
+        radar_err = "本次未启用（use_radar=False）"
+    report["radar"] = {"ok": radar_ok, "themes": radar.get("themes", []),
+                       "asof": radar.get("asof", ""), "err": radar_err}
+
+    # ===== 三块研判 =====
+    blocks, meta = analyze_three_blocks(res, radar=radar, radar_ok=radar_ok,
+                                        radar_err=radar_err, repo_root=repo_root)
+    text = build_daily_push(res, blocks=blocks, meta=meta)
     report["strong"] = strong_themes(res)
-    report["emphasized"] = len(emph)
-    report["stats"] = stats
-    report["focus"] = [e for e in emph if e.get("确认等级") == "重点样本"]
+    report["total_candidates"] = meta["total"]
+    report["counts"] = meta["counts"]
+    report["strong_stocks"] = [b for b in blocks if b["hit_count"] == 3]
+    report["double"] = [b for b in blocks if b["hit_count"] == 2]
+    report["blocks"] = blocks
     if do_push:
-        push_weekly("行业趋势·四模型共振 %s" % datetime.now().strftime("%m-%d"), text)
+        push_weekly("行业趋势·三块共振 %s" % datetime.now().strftime("%m-%d"), text)
     return text, report
 
 

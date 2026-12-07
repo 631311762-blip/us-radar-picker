@@ -109,30 +109,47 @@ def build_stock_metrics(data):
     return stock
 
 
-def main():
-    ap = argparse.ArgumentParser()
-    ap.add_argument("--dry-run", action="store_true", help="不推送，仅打印")
-    ap.add_argument("--asof", default=None, help='以某日为"今日"回测')
-    args = ap.parse_args()
+def scan(asof=None, apply_dedup=True):
+    """【可复用接口】扫描题材启动信号，返回结构化结果（不推送）。
 
-    year = datetime.now().year
-    store = os.path.join(ROOT, "common", "state", "market_daily", str(year))
-    sec = load_json(os.path.join(ROOT, "industry_trend", "sector_members.json"), {})
-    uni = load_json(os.path.join(ROOT, "common", "state", "universe.json"), [])
-    name_map = {x["code"]: x["name"] for x in uni} if isinstance(uni, list) else {}
+    供行业趋势模型作为第三块信号现场调用。返回 dict：
+      {"ok": bool, "asof": 日期,
+       "primary": [{"theme","leader","leader_name","ms","lu_pct","ex_lu","up"}],
+       "secondary": [{"theme","leader","leader_name","ms","lu_pct","ex_lu","up","key"}],
+       "themes": [所有启动题材名(primary+secondary)],
+       "leader_codes": [所有龙头股代码], "error": ""}
+    """
+    out = {"ok": False, "asof": "", "primary": [], "secondary": [],
+           "themes": [], "leader_codes": [], "error": ""}
+    try:
+        year = datetime.now().year
+        store = os.path.join(ROOT, "common", "state", "market_daily", str(year))
+        sec = load_json(os.path.join(ROOT, "industry_trend", "sector_members.json"), {})
+        uni = load_json(os.path.join(ROOT, "common", "state", "universe.json"), [])
+        name_map = {x["code"]: x["name"] for x in uni} if isinstance(uni, list) else {}
+        data = load_bars(store)
+        if not data:
+            out["error"] = "无行情数据"
+            return out
+        dates = sorted({d for seq in data.values() for d, _ in seq})
+        if asof:
+            if asof not in dates:
+                out["error"] = "指定日期 %s 不在数据中" % asof
+                return out
+            use_asof = asof
+        else:
+            use_asof = dates[-1]
+        result = _scan_core(data, sec, name_map, dates, use_asof, apply_dedup)
+        result["asof"] = use_asof
+        result["ok"] = True
+        return result
+    except Exception as e:
+        out["error"] = "%s: %s" % (type(e).__name__, str(e)[:100])
+        return out
 
-    data = load_bars(store)
-    if not data:
-        log("无行情数据，静默退出")
-        return
-    dates = sorted({d for seq in data.values() for d, _ in seq})
-    if args.asof:
-        if args.asof not in dates:
-            log("指定日期 %s 不在数据中，静默退出" % args.asof)
-            return
-        asof = args.asof
-    else:
-        asof = dates[-1]
+
+def _scan_core(data, sec, name_map, dates, asof, apply_dedup=True):
+    """核心扫描逻辑（从原 main 抽出），返回结构化 dict。"""
     di = dates.index(asof)
     # 检测窗口：asof 及前一日（用于两级确认）
     window_dates = dates[max(0, di - WINDOW + 1): di + 1]
@@ -212,9 +229,9 @@ def main():
         ok = (h["ms"] > ms) or (h["ex"] > CONT_EX_MIN and h["lu_pct"] >= CONT_LU_MIN)
         return ok, h
 
-    # 读取去重 state
+    # 读取去重 state（apply_dedup=False 时不去重，供行业趋势看全量）
     state = load_json(STATE_FILE, {"pushed": []})
-    pushed = set(state.get("pushed", []))
+    pushed = set(state.get("pushed", [])) if apply_dedup else set()
 
     primary = []   # 一级：今日刚启动
     secondary = [] # 二级：昨日启动 + 今日确认
@@ -260,14 +277,54 @@ def main():
 
     log("一级预警 %d 个, 二级确认 %d 个" % (len(primary), len(secondary)))
 
-    # 无信号静默
-    if not lines:
+    # ===== 结构化结果（供行业趋势第三块信号调用）=====
+    def pack_primary(item):
+        name, h = item
+        return {"theme": name, "leader": h.get("leader") or "",
+                "leader_name": name_map.get(h.get("leader"), h.get("leader") or "-"),
+                "ms": h["ms"], "lu_pct": round(h["lu_pct"], 2),
+                "ex_lu": round(h["ex_lu"], 2), "up": round(h["up"], 1)}
+
+    def pack_secondary(item):
+        name, hp, hn, key = item
+        return {"theme": name, "leader": hp.get("leader") or "",
+                "leader_name": name_map.get(hp.get("leader"), hp.get("leader") or "-"),
+                "ms": hp["ms"], "ms_next": (hn["ms"] if hn else hp["ms"]),
+                "lu_pct": round(hp["lu_pct"], 2), "ex_lu": round(hp["ex_lu"], 2),
+                "up": round(hp["up"], 1), "key": key}
+
+    prim = [pack_primary(x) for x in sorted(primary, key=lambda x: -x[1]["ex_lu"])]
+    seco = [pack_secondary(x) for x in sorted(secondary, key=lambda x: -x[1]["ex_lu"])]
+    themes = sorted({x["theme"] for x in prim + seco})
+    leaders = sorted({x["leader"] for x in prim + seco if x["leader"]})
+
+    return {"primary": prim, "secondary": seco, "themes": themes,
+            "leader_codes": leaders, "text": "\n".join(lines),
+            "pushed_state": state, "new_keys": [x[3] for x in secondary]}
+
+
+def format_radar_text(res):
+    """从 scan() 的结构化结果生成推送文本（保持原有格式）。"""
+    return res.get("text", "")
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--dry-run", action="store_true", help="不推送，仅打印")
+    ap.add_argument("--asof", default=None, help='以某日为"今日"回测')
+    args = ap.parse_args()
+
+    res = scan(asof=args.asof, apply_dedup=True)
+    if not res.get("ok"):
+        log("%s，静默退出" % res.get("error", "扫描失败"))
+        return
+    text = format_radar_text(res)
+    if not text:
         log("无新题材启动信号，静默退出")
         return
 
-    text = "\n".join(lines)
+    asof = res["asof"]
     title = "题材启动雷达 · %s" % asof[5:]
-
     log("\n" + "=" * 60)
     log(title)
     log(text)
@@ -283,7 +340,9 @@ def main():
 
     # 去重回写：仅推送成功后写入，失败则下次重试（宁可重复不漏推）
     if ok:
-        for _, _, _, key in secondary:
+        state = res.get("pushed_state", {"pushed": []})
+        pushed = set(state.get("pushed", []))
+        for key in res.get("new_keys", []):
             pushed.add(key)
         state["pushed"] = sorted(pushed)[-500:]  # 保留最近500条
         state["last_run"] = asof
