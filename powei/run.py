@@ -42,6 +42,7 @@ import argparse
 import csv
 import json
 import os
+import re
 import sys
 import time
 import datetime
@@ -217,6 +218,83 @@ def inject_excess(candidates, idx_chg, limitup_by_day=None):
                       and not e.get("sealed")
                       and e["excess"] >= c["FOLLOW_EXCESS_MIN"])
             e["sector_follow"] = bool(hot and follow)
+
+
+# ======================== 三维上下文（大盘/行业/消息面）========================
+# 2026-12-08 用户课题：推荐前需分析大盘、行业联动、消息面资金关注。
+# 方案A：仅作推送文字说明（不改评分/排序）。全部取提示日当天收盘可见数据，非马后炮。
+def fetch_stock_news(code, day, max_n=2):
+    """抓新浪个股新闻，返回提示日当天的 (时间,标题) 列表(最多max_n条) + 当天总条数。
+    失败静默返回 ([], 0)，绝不影响推送主流程。"""
+    import urllib.request
+    import html as _html
+    try:
+        url = "https://vip.stock.finance.sina.com.cn/corp/go.php/vCB_AllNewsStock/symbol/%s.phtml" % code
+        req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0",
+                                                   "Referer": "https://finance.sina.com.cn"})
+        raw = urllib.request.urlopen(req, timeout=8).read()
+        s = raw.decode("gbk", "ignore").replace("&nbsp;", " ")
+        pat = re.compile(r"(\d{4}-\d{2}-\d{2})\s+(\d{2}:\d{2})\s*<a[^>]*>(.*?)</a>", re.S)
+        items = []
+        for m in pat.finditer(s):
+            d, t, ti = m.group(1), m.group(2), _html.unescape(re.sub(r"<[^>]+>", "", m.group(3))).strip()
+            items.append((d, t, ti))
+        same = [x for x in items if x[0] == day]
+        return [(t, ti) for d, t, ti in same[:max_n]], len(same)
+    except Exception as ex:
+        log("新闻抓取 %s 失败(%s)，消息面跳过" % (code, type(ex).__name__))
+        return [], 0
+
+
+def _mkt_desc(chg):
+    """大盘涨跌幅→定性描述。"""
+    if chg is None:
+        return "大盘数据缺失"
+    if chg >= 1.5:
+        return "大盘大涨%+.1f%%(强势)" % chg
+    if chg >= 0:
+        return "大盘小涨%+.1f%%" % chg
+    if chg >= -2:
+        return "大盘小跌%+.1f%%" % chg
+    return "大盘大跌%+.1f%%(弱势)" % chg
+
+
+def _sector_desc(zt_count):
+    """涨停家数→行业联动/赚钱效应描述。"""
+    if zt_count is None:
+        return "涨停数据缺失"
+    if zt_count >= 100:
+        return "涨停潮%d家(赚钱效应强)" % zt_count
+    if zt_count >= 70:
+        return "涨停%d家(板块活跃)" % zt_count
+    if zt_count >= 40:
+        return "涨停%d家(情绪一般)" % zt_count
+    return "涨停仅%d家(情绪清淡)" % zt_count
+
+
+def build_context_note(e, idx_chg, limitup_by_day, fetch_news=True):
+    """生成一只票的三维上下文说明(文字)。返回 str，失败返回空串。
+    大盘：按个股板块指数提示日涨幅；行业：提示日全市场涨停家数；消息面：提示日当天新闻标题。"""
+    day = e.get("sig_day")
+    parts = []
+    # ① 大盘环境
+    mk = None
+    if idx_chg:
+        mk = idx_chg.get(_board_key(e.get("code", "")), {}).get(day)
+    parts.append(_mkt_desc(mk))
+    # ② 行业联动
+    zt = limitup_by_day.get(day) if limitup_by_day else None
+    parts.append(_sector_desc(zt))
+    # ③ 消息面（仅当日提示票抓取，控制请求数）
+    if fetch_news and day:
+        news, total = fetch_stock_news(e.get("code", ""), day)
+        if total >= 3:
+            parts.append("消息面密集%d条(留意利空兑现)" % total)
+        if news:
+            parts.append("消息面：" + "；".join(ti[:26] for t, ti in news))
+        else:
+            parts.append("消息面：当日无个股新闻")
+    return " ｜ ".join(parts)
 
 
 # ============================ 形态检测 ============================
@@ -950,7 +1028,8 @@ def run_review(ctx, max_age=None, top_n=None):
     positions = _load_holdings()["positions"]
     log("当日去重：跳过今日之前近%d日已推荐 %d 只，新精选 %d 只" % (CONST["DEDUP_DAYS"], skipped, len(top_picks)))
     log("常山北明式当日跳空低开破位重点 %d 只" % len(gapdown_picks))
-    _push_report(top_picks, today, positions=positions, skipped=skipped, gapdown_picks=gapdown_picks)
+    _push_report(top_picks, today, positions=positions, skipped=skipped, gapdown_picks=gapdown_picks,
+                 idx_chg=idx_chg, limitup_by_day=limitup_by_day)
     return candidates
 
 
@@ -1063,8 +1142,10 @@ def _recent_recommended_codes(today, positions, window=None):
     return recent
 
 
-def _push_report(top_picks, today, positions=None, skipped=0, gapdown_picks=None):
-    """三段式推送：①当日新提示 ②历史持仓跟进 ③破位重点(常山北明式跳空低开)。无表格。"""
+def _push_report(top_picks, today, positions=None, skipped=0, gapdown_picks=None,
+                 idx_chg=None, limitup_by_day=None):
+    """三段式推送：①当日新提示 ②历史持仓跟进 ③破位重点(常山北明式跳空低开)。无表格。
+    2026-12-08: 当日新提示每只附三维上下文(大盘/行业联动/消息面)。"""
     _dup = ("（已剔除近%d日推荐过的%d只）" % (CONST["DEDUP_DAYS"], skipped)) if skipped else ""
     # 2026-12-03：仅推提示日当天信号；不足6只时如实说明，不拿存量凑数
     _lack = "（当日信号不足6只，已如实全列）" if len(top_picks) < CONST["TOP_PUSH_N"] else ""
@@ -1087,6 +1168,10 @@ def _push_report(top_picks, today, positions=None, skipped=0, gapdown_picks=None
         sd = (e.get("sig_day") or "")[5:]
         lines.append("- %s %s%s ｜ 提示日%s ｜ 评分%d ｜ 支撑%.2f%s" % (
             e["code"], (e.get("name", "") + _resonance_mark(e["code"])), tag, sd, score_v2(e), e["support"], ex_tag))
+        # 2026-12-08: 三维上下文(大盘/行业联动/消息面)，仅当日提示票
+        ctx = build_context_note(e, idx_chg or {}, limitup_by_day or {}, fetch_news=True)
+        if ctx:
+            lines.append("    ↳ %s" % ctx)
     # 历史持仓跟进
     positions = positions if positions is not None else []
     # 2026-12-02 用户要求：历史持仓累计跌幅≥7%(相对推荐基准价entry)→不再推送
