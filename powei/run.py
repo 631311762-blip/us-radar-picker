@@ -181,18 +181,42 @@ def load_index_chg(count=90):
             out[bk] = {}
     return out
 
-def inject_excess(candidates, idx_chg):
-    """给候选事件注入 excess（提示日超额%）。无大盘数据则该字段为 None。"""
-    if not idx_chg:
-        return
+def count_limitups_from_bars(bars_map):
+    """从已加载的全市场K线统计每日涨停家数，零额外网络请求。
+    bars_map: {code: normalized_bars}。返回 {day: count}。"""
+    from collections import defaultdict
+    zt = defaultdict(int)
+    for code, bars in bars_map.items():
+        for i in range(1, len(bars)):
+            b, prev = bars[i], bars[i - 1]
+            if prev["close"] <= 0:
+                continue
+            chg = (b["close"] / prev["close"] - 1) * 100
+            lim = 19.5 if str(code).startswith(("sz30", "sh688", "sz301")) else 9.5
+            if chg >= lim * 0.98 and abs(b["close"] - b["high"]) < 1e-6:
+                zt[b["day"]] += 1
+    return dict(zt)
+
+
+def inject_excess(candidates, idx_chg, limitup_by_day=None):
+    """给候选事件注入 excess（提示日超额%）与 sector_follow（板块强势日跟风标记）。
+    无大盘数据则 excess 为 None；无涨停统计则 sector_follow 不标记。"""
+    c = SCORE_V2_CARD
     for e in candidates:
         sc = e.get("sig_chg")
         if sc is None:
             continue
-        m = idx_chg.get(_board_key(e.get("code", "")), {})
+        m = idx_chg.get(_board_key(e.get("code", "")), {}) if idx_chg else {}
         mk = m.get(e.get("sig_day"))
         if mk is not None:
             e["excess"] = round(sc - mk, 2)
+        # 板块强势日跟风判定（提示日当天收盘可见）
+        if limitup_by_day and mk is not None:
+            hot = limitup_by_day.get(e.get("sig_day"), 0) >= c["SECTOR_HOT_MIN"]
+            follow = (c["FOLLOW_SELF_LO"] <= sc < c["FOLLOW_SELF_HI"]
+                      and not e.get("sealed")
+                      and e["excess"] >= c["FOLLOW_EXCESS_MIN"])
+            e["sector_follow"] = bool(hot and follow)
 
 
 # ============================ 形态检测 ============================
@@ -475,7 +499,18 @@ SCORE_V2_CARD = {
     # 5055信号回测：提示日超额越高，次日开盘买5日胜率越低(75.5%→56.6%)、亏损概率越高(23.7%→43.4%)。
     # 但高超额组强票占比不低(35%)，故只降权不剔除（A方案，用户12-7定）。
     "EXCESS_EDGES": [0, 5, 8, 12, 100],   # 提示日超额%(个股涨幅-大盘涨幅)
-    "EXCESS_PTS": [0, 1, 2, 3],           # 对应扣分：<5不扣/5~8扣1/8~12扣2/>12扣3
+    # 2026-12-07 用户定: 超额8~12由2→3、12+由3→4（严格口径: 超额8~12胜率68.8%/12+胜率59.3%,
+    #   亏损>3%占比14.2%/24.2%, 明显差于0~5的82.1%/1.5%; 原扣分力度不足）
+    "EXCESS_PTS": [0, 1, 3, 4],
+    # 2026-12-07 新增: 板块强势日跟风降权（用户诉求: 风光12-3化工涨停潮只涨9.22%未封板=跟风弱票）。
+    #   判定(提示日当天收盘可见, 非马后炮): 涨停潮日(全市场涨停>=70) + 涨幅8%~9.8%冲高未封板
+    #   + 超额>=8%。额外扣2分。注: 历史统计该组胜率77%不算差, 属风控性规则而非收益优化,
+    #   目的是把"板块给了风口却没封板的跟风票"在当日提示里降权, 不进前列。
+    "SECTOR_HOT_MIN": 70,        # 板块强势日: 提示日全市场涨停家数下限(12-3化工涨停潮日全市场78家,取70可覆盖)
+    "FOLLOW_SELF_LO": 8.0,       # 跟风票涨幅下限%(冲高)
+    "FOLLOW_SELF_HI": 9.8,       # 跟风票涨幅上限%(未封板; >=9.8视为封板走LIMITUP_DISCOUNT)
+    "FOLLOW_EXCESS_MIN": 8.0,    # 跟风票超额下限%
+    "FOLLOW_PENALTY": 2,         # 板块强势日跟风额外扣分
 }
 
 def _band(v, edges, pts):
@@ -498,6 +533,10 @@ def score_v2(e):
     ex = e.get("excess")
     if ex is not None:
         s -= _band(ex, c["EXCESS_EDGES"], c["EXCESS_PTS"])
+    # 板块强势日跟风降权: 涨停潮日冲高未封板且超额高的跟风票额外扣分。
+    # sector_follow 由 inject_excess 在主循环注入（依赖当日涨停家数统计，当天收盘可见）。
+    if e.get("sector_follow"):
+        s -= c.get("FOLLOW_PENALTY", 0)
     return s
 
 
@@ -844,6 +883,7 @@ def run_review(ctx, max_age=None, top_n=None):
 
     candidates = []
     gapdown_picks = []  # 2026-12-03: 常山北明式「当日跳空低开」破位重点
+    bars_map = {}        # 2026-12-07: 收集全市场K线用于统计每日涨停家数（板块强势日判定）
     t0 = time.time()
     done = 0
     for u in universe:
@@ -852,6 +892,7 @@ def run_review(ctx, max_age=None, top_n=None):
         if not bars:
             continue
         nb = _norm(bars)
+        bars_map[code] = nb   # 零额外请求: 复用已加载K线
         evs = detect(nb, code=code, name=name)
         for e in evs:
             if e["age"] <= max_age:
@@ -866,9 +907,12 @@ def run_review(ctx, max_age=None, top_n=None):
         if done % 500 == 0:
             log("进度 %d/%d 命中 %d %.0fs" % (done, len(universe), len(candidates), time.time() - t0))
 
-    inject_excess(candidates, idx_chg)   # 2026-12-07: 注入提示日超额，供降权与文案标注
+    limitup_by_day = count_limitups_from_bars(bars_map)  # 2026-12-07: 全市场每日涨停家数（零额外请求）
+    inject_excess(candidates, idx_chg, limitup_by_day)   # 2026-12-07: 注入超额+板块跟风标记
+    n_follow = sum(1 for e in candidates if e.get("sector_follow"))
     candidates.sort(key=score_v2, reverse=True)
-    log("扫描完成 耗时 %.1fs 命中 %d 只（超额降权已生效）" % (time.time() - t0, len(candidates)))
+    log("扫描完成 耗时 %.1fs 命中 %d 只（超额降权+板块跟风降权，跟风标记%d只）" % (
+        time.time() - t0, len(candidates), n_follow))
 
     # 进入推荐台账（按模型名隔离 → 与别的模型「区分」）
     picks = candidates[:top_n]
@@ -879,6 +923,7 @@ def run_review(ctx, max_age=None, top_n=None):
         "age": e["age"],         "break_to_sig": e.get("break_to_sig"),
         "vol_ratio": e.get("vol_ratio"),
         "sig_chg": e.get("sig_chg"), "excess": e.get("excess"),  # 2026-12-07 跟风识别
+        "sector_follow": e.get("sector_follow"),  # 2026-12-07 板块强势日跟风标记
         "r5": e.get("r5"), "r10": e.get("r10"), "r20": e.get("r20"),
         "op": e.get("op"), "hold3_ret": e.get("hold3_ret"),
         "model": MODEL_NAME,
@@ -1037,6 +1082,8 @@ def _push_report(top_picks, today, positions=None, skipped=0, gapdown_picks=None
         if ex is not None:
             lvl = "高" if ex >= 8 else ("中" if ex >= 5 else "低")
             ex_tag = " ｜ 超额%+.1f%%跟风%s" % (ex, lvl)
+        if e.get("sector_follow"):
+            ex_tag += "⚠️板块跟风降权"
         sd = (e.get("sig_day") or "")[5:]
         lines.append("- %s %s%s ｜ 提示日%s ｜ 评分%d ｜ 支撑%.2f%s" % (
             e["code"], (e.get("name", "") + _resonance_mark(e["code"])), tag, sd, score_v2(e), e["support"], ex_tag))
