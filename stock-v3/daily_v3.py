@@ -259,7 +259,7 @@ def main():
         for i, p in enumerate(latpicks, 1):
             md.append(f"{i}. {fmt(p)}")
 
-    # 历史推荐持续表现（微信展示：首推后5日内、曾进Top6、仍涨的；破位/单日大跌≥7%/高点回撤≥10%/放量下跌/阴包阳即停。后台g10结算不受影响）
+    # 历史推荐持续表现（微信展示：首推后5日内、曾进Top6、仍涨的；破位/单日大跌≥7%/高点回撤≥10%/放量下跌/阴包阳即停；跳空低开收阴会重点提示。后台g10结算不受影响）
     try:
         import oya_score as _SC
         _wl = _SC.push_history_codes()

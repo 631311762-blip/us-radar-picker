@@ -748,6 +748,35 @@ def _bad_signals(b, i, stop, upto=None):
 
 
 FOLLOW_DAYS = 5   # 微信「历史跟踪」窗口：首推后最多5个交易日（用户2026-12-02要求；后台g10结算不受影响）
+GAPDOWN_TH = -2.0  # 跳空低开提示阈值（用户2026-12-07要求）：开盘较前收≤-2%即在历史跟踪中标注提示
+                   # 依据：2026全市场880个低开样本，低开后继续上涨概率仅约39%、当日翻红率24.2%。
+
+
+def _gapdown_note(b, i, upto):
+    """扫描首推后窗口内的跳空低开（开盘较前收≤GAPDOWN_TH%），返回提示文本；无则空串。
+       只做标注提示，不改变跟踪/停止状态（停止由 _bad_signals 的五类信号管）。
+       2026-12-07 用户补充：低开且收盘继续收阴（收盘<开盘）要重点提示——这是回测里最差的
+       「低开深跌」子类(上涨概率37.9%、创持有新高概率仅32.5%)。
+       显示最新一次低开的日期/幅度/是否收阴/当日涨跌，附统计结论。"""
+    note = ""
+    end = upto if upto is not None else len(b)
+    for j in range(i + 1, end):
+        if j <= 0 or j >= len(b):
+            continue
+        prev = b[j - 1]["last"]
+        if not prev:
+            continue
+        gap = (b[j]["open"] / prev - 1) * 100
+        if gap <= GAPDOWN_TH:
+            day = (b[j]["last"] / prev - 1) * 100
+            close_red = b[j]["last"] < b[j]["open"]      # 收盘继续收阴（收盘<开盘）
+            if close_red:
+                note = (f"🚨跳空低开{gap:.1f}%且收阴({b[j]['date'][5:]}当日{day:+.1f}%)"
+                        f"｜低开收阴上涨概率仅38%/创新高仅33%，警惕")
+            else:
+                note = (f"⚠跳空低开{gap:.1f}%({b[j]['date'][5:]}低开高走当日{day:+.1f}%)"
+                        f"｜低开后上涨概率约39%")
+    return note
 
 
 def render_follow_md(r, whitelist=None):
@@ -767,7 +796,7 @@ def render_follow_md(r, whitelist=None):
     if not cache:
         return []
     stopped = _load_stopped()
-    md = [f"### 🔁 历史Top6跟踪（首推后{FOLLOW_DAYS}日内、仍上涨的｜破位/单日大跌≥7%/高点回撤≥10%/放量下跌/阴包阳即停）"]
+    md = [f"### 🔁 历史Top6跟踪（首推后{FOLLOW_DAYS}日内、仍上涨的｜破位/单日大跌≥7%/高点回撤≥10%/放量下跌/阴包阳即停｜跳空低开收阴会提示）"]
     active, just_stopped = [], []
     for x in picks:
         code = x["code"]
@@ -796,23 +825,27 @@ def render_follow_md(r, whitelist=None):
         hi = max((z["high"] for z in after), default=c0)
         hi_ret = (hi / c0 - 1) * 100
         days = len(after)
+        # 2026-12-07 用户要求：窗口内若出现跳空低开（开盘较前收≤-2%），标注提示（不改变跟踪状态）
+        gap_note = _gapdown_note(b, i, i + 1 + len(after))
         if sd:
-            just_stopped.append((x, ret, hi_ret, stop, days, sd, sreason, sdetail))
+            just_stopped.append((x, ret, hi_ret, stop, days, sd, sreason, sdetail, gap_note))
         elif ret > 0:
             # 只跟还涨的
-            active.append((x, ret, hi_ret, stop, days))
+            active.append((x, ret, hi_ret, stop, days, gap_note))
         # 窗口外（首推已超5日）且窗口内未触发终止信号：静默退出，不展示也不写台账
 
     # 未触发终止信号且仍上涨：一直跟
-    for x, ret, hi_ret, stop, days in active:
+    for x, ret, hi_ret, stop, days, gap_note in active:
         flag = "🔥" if ret >= 20 else "↗"
+        tail = f"｜{gap_note}" if gap_note else ""
         md.append(f"- {flag} **{x['name']}** `{x['code']}` 首推{x['date']} 第{days+1}日｜"
                   f"现价{_c0_px(x, ret):.2f}　累计 **{ret:+.1f}%**（最高{hi_ret:+.1f}%）｜"
-                  f"止损{stop} 仍强势")
+                  f"止损{stop} 仍强势{tail}")
     # 刚触发终止信号：说明一次并写入台账
-    for x, ret, hi_ret, stop, days, sd, sreason, sdetail in just_stopped:
+    for x, ret, hi_ret, stop, days, sd, sreason, sdetail, gap_note in just_stopped:
+        tail = f"｜{gap_note}" if gap_note else ""
         md.append(f"- ⛔ **{x['name']}** `{x['code']}` 首推{x['date']}｜"
-                  f"{sd} {sreason}（{sdetail}）　跟踪终止，累计{ret:+.1f}%（最高{hi_ret:+.1f}%）")
+                  f"{sd} {sreason}（{sdetail}）　跟踪终止，累计{ret:+.1f}%（最高{hi_ret:+.1f}%）{tail}")
         stopped[x["code"]] = x["date"]
     if just_stopped:
         _save_stopped(stopped)
