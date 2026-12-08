@@ -44,7 +44,7 @@ except Exception as _e:
 CACHE_DIR = os.path.join(_REPO, "common", "state", "theme_attr")
 MIN_DAYS = 8
 LOOKBACK = 30            # 回溯交易日数
-CACHE_VERSION = 6        # v6：定位完整采用 leader_compare 结论(同步/不同步/劣跟风等)，旧缓存自动失效
+CACHE_VERSION = 7        # v7：低相关也保留题材名(弱相关)，不再置空(用户要求每只票都标注)
 
 try:
     import theme_store as _TS
@@ -342,9 +342,11 @@ def analyze_one(code, end, pool_series, pools=None):
     lead = corr - scored[1][0] if len(scored) > 1 else 1.0
     need_lead = (not _library_ready()) and corr < HIGH_CORR_EXEMPT
     if corr < R_MIN or (need_lead and lead < LEAD_MIN):
-        return {"题材": "", "相关": round(corr, 3), "定位": "独立",
-                "标签": "", "爆发超额": None, "退潮超额": None,
-                "原因": "r低于%.2f或领先不足%.2f" % (R_MIN, LEAD_MIN),
+        # 2026-12-08 用户要求：相关度低也保留最佳题材名+相关度+定位，不再置空
+        t0 = scored[0][1]
+        return {"题材": t0, "相关": round(corr, 3), "定位": "弱相关",
+                "标签": "%s·r%.2f弱相关" % (t0, corr), "爆发超额": None, "退潮超额": None,
+                "原因": "r低于%.2f(保留弱相关)" % R_MIN,
                 "全排名": [{"题材": t, "r": round(c, 3)} for c, t, _ in scored]}
     seg = _seg(ds, eq)
     level, meta = _level(corr, seg)
