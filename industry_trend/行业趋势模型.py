@@ -75,6 +75,9 @@ SEASON_MIN_WIN   = 50        # ①季节性命中要求历史胜率≥该值(%)
 ETF_GOLDEN_MAX_AGE = 5       # ②题材ETF金叉有效天数
 # 题材口径：True=同花顺375概念（覆盖热点概念）；False=原33行业ETF（可回退）
 CONCEPT_MODE     = True
+# 候选模型：False=只用破位/莲花/奥雅三大模型（怡达样本过多，默认剔除）；True=四大模型全用
+USE_YIDA         = False
+MODEL_PICK_NAMES = "破位/莲花/奥雅三大模型" if not USE_YIDA else "怡达/破位/莲花/奥雅四大模型"
 BLOCK2_NAME      = "题材指数趋势" if CONCEPT_MODE else "题材ETF趋势"   # 块②展示名
 BLOCK2_SHORT     = "②指数" if CONCEPT_MODE else "②ETF"               # 块②短标签
 # 概念模式：金叉概念太多(普涨时近200个)，按新鲜度取TOP-N才有筛选意义
@@ -713,7 +716,9 @@ def _scan_first_seen(repo_root=None):
     用于推送判断个股是"新入池"还是"已提示N天"，回答"最早何时能推送"。"""
     root = repo_root or REPO_ROOT
     seen = {}
-    models = [("yida", "yida"), ("powei", "powei"), ("lotus", "lotus")]
+    models = [("powei", "powei"), ("lotus", "lotus")]
+    if USE_YIDA:
+        models.insert(0, ("yida", "yida"))
     for _, folder in models:
         d = os.path.join(root, "common", "state", "recommendations", folder)
         if not os.path.isdir(d):
@@ -771,11 +776,12 @@ def analyze_three_blocks(resonance_list=None, model_picks=None, radar=None,
 
     if model_picks is None:
         model_picks = {
-            "怡达": _latest_ledger("yida", repo_root),
             "破位": _latest_ledger("powei", repo_root),
             "莲花": _latest_ledger("lotus", repo_root),
             "奥雅": _latest_oya_ledger(repo_root),
         }
+        if USE_YIDA:   # 需要时开回怡达（默认关闭：样本过多）
+            model_picks["怡达"] = _latest_ledger("yida", repo_root)
 
     # 候选池 = 四大模型选股（个股由模型选出，本模型不独立选股）
     cand = {}
@@ -1011,11 +1017,12 @@ def overlay_model_picks(resonance_list, model_picks=None, repo_root=None, lookba
 
     if model_picks is None:
         model_picks = {
-            "怡达": _latest_ledger("yida", repo_root),
             "破位": _latest_ledger("powei", repo_root),
             "莲花": _latest_ledger("lotus", repo_root),
             "奥雅": _latest_oya_ledger(repo_root),
         }
+        if USE_YIDA:   # 需要时开回怡达（默认关闭：样本过多）
+            model_picks["怡达"] = _latest_ledger("yida", repo_root)
 
     emphasized = []
     stats = {m: {"total": len(picks), "in_resonant": 0, "by_theme": {}} for m, picks in model_picks.items()}
@@ -1326,10 +1333,10 @@ def build_daily_push(resonance_list=None, emphasized=None, stats=None,
                 lines.append("  …… 另有 %d 只" % (len(single_list) - 12))
         if not blocks:
             lines.append("")
-            lines.append("今日四大模型候选票中无 ✅强相关标的（已过滤⚪中性/⚠️跟风票），暂不推荐。")
+            lines.append("今日%s候选票中无 ✅强相关标的（已过滤⚪中性/⚠️跟风票），暂不推荐。" % MODEL_PICK_NAMES)
         lines.append("")
-        lines.append("📌 研判汇总（仅✅强相关）：🔥绝佳 %d | ⭐双确认 %d | 📍单信号 %d（个股来自怡达/破位/莲花/奥雅四大模型）" % (
-            cnt.get("绝佳", 0), cnt.get("双确认", 0), cnt.get("单信号", 0)))
+        lines.append("📌 研判汇总（仅✅强相关）：🔥绝佳 %d | ⭐双确认 %d | 📍单信号 %d（个股来自%s）" % (
+            cnt.get("绝佳", 0), cnt.get("双确认", 0), cnt.get("单信号", 0), MODEL_PICK_NAMES))
         rc = meta.get("rel_counts", {})
         lines.append("🔗 已过滤：⚪中性 %d | ⚠️跟风票 %d（本推送仅展示✅强相关/🐂龙头）" % (
             rc.get("中性", 0), rc.get("跟风票", 0)))
