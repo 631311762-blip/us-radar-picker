@@ -77,7 +77,11 @@ _THEME_TAGS = {}   # 当日 {code: 精简标签}
 
 def _theme_mark(code):
     c = "".join(ch for ch in str(code) if ch.isdigit())[-6:]
-    return ("｜" + _THEME_TAGS[c]) if _THEME_TAGS.get(c) else ""
+    t = _THEME_TAGS.get(c) or ""
+    # 2026-12-08 用户要求：不展示"不同步"(无指导性)；格式统一为「题材：XX·r0.69劣跟风(涨少跌多)」
+    if (not t) or ("不同步" in t):
+        return ""
+    return " 题材：" + t
 
 MODEL_NAME = "powei"
 MODEL_LABEL = "破位后上涨模型（假破位收复）"
