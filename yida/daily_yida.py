@@ -687,7 +687,10 @@ def _push_two_section(ctx, picks, universe, cfg, ref_date=None):
         signal = p.get("signal", "")
         if not code or not signal:
             continue
-        allsig[(code, signal)] = dict(
+        # ★v7.6关键修复：必须用 dict(p) 保留 main() 已标好的 in_top6/score_p 等评分字段。
+        #   v7.4/v7.5 曾在此逐字段重建dict、漏掉in_top6 → 当日23只全被Top6过滤吃成0只。
+        _item = dict(p)
+        _item.update(dict(
             code=code, name=p.get("name", ""), signal=signal,
             buy=p.get("buy"), vol_mult=p.get("vol_mult"),
             decline=p.get("decline"), cv=p.get("cv"),
@@ -696,7 +699,8 @@ def _push_two_section(ctx, picks, universe, cfg, ref_date=None):
             tier=p.get("tier", 2), fake_break=p.get("fake_break", False),
             plat_cv=p.get("plat_cv"), d1_baoyin=p.get("d1_baoyin"),
             d0_limit_up=p.get("d0_limit_up"),
-        )
+        ))
+        allsig[(code, signal)] = _item
 
     # 2) v6.4铁律：第一段=当天新提示，signal必须严格等于系统当日(today_full)。
     #    绝不用max(台账signal)冒充当天——否则流水线失败当天会把昨日信号重推。
