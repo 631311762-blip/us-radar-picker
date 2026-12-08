@@ -5,6 +5,7 @@ import shutil
 import sys
 import tempfile
 import unittest
+from datetime import datetime, timedelta
 from unittest import mock
 
 BASE = os.path.dirname(os.path.abspath(__file__))
@@ -175,6 +176,164 @@ class ThemeStoreTest(unittest.TestCase):
         self.assertEqual(weak["style"], "弱势题材")
 
         self.assertEqual(ts.match("000001")["code"], "000001")
+
+
+class LeaderCompareTest(unittest.TestCase):
+    """与题材龙头横向比较：同步 / 劣跟风 / 涨少 / 跌多 / 龙头本身 分类。"""
+
+    THEME = "白酒"
+    LEADER = "600519"
+    STOCK = "000858"
+    R = [0.02, 0.03, -0.02, 0.05, 0.02, -0.01, 0.03, 0.025, -0.015, 0.04]
+
+    def setUp(self):
+        self.tmp = tempfile.mkdtemp(prefix="theme-lc-")
+        self._old = (ts.REGISTRY_JSON, ts.MEMBERSHIP_GZ, ts.DAILY_JSON,
+                     ts.MARKET_STORE)
+        ts.REGISTRY_JSON = os.path.join(self.tmp, "registry.json")
+        ts.MEMBERSHIP_GZ = os.path.join(self.tmp, "membership.json.gz")
+        ts.DAILY_JSON = os.path.join(self.tmp, "daily.json")
+        ts._CACHE.clear()
+        ts._MEMBERS_CACHE.update(sig=None, data=None)
+
+    def tearDown(self):
+        ts.REGISTRY_JSON, ts.MEMBERSHIP_GZ, ts.DAILY_JSON, ts.MARKET_STORE = self._old
+        ts._CACHE.clear()
+        ts._MEMBERS_CACHE.update(sig=None, data=None)
+        shutil.rmtree(self.tmp, ignore_errors=True)
+
+    @staticmethod
+    def _seq(closes, start="2026-10-01"):
+        out = []
+        for i, c in enumerate(closes):
+            d = (datetime.strptime(start, "%Y-%m-%d")
+                 + timedelta(days=i)).strftime("%Y-%m-%d")
+            out.append({"date": d, "close": float(c)})
+        return out
+
+    @staticmethod
+    def _from_returns(rets, start=10.0):
+        out = [start]
+        for x in rets:
+            out.append(round(out[-1] * (1 + x), 4))
+        return out
+
+    def _seed(self):
+        ts._write_json(ts.REGISTRY_JSON, {"themes": {
+            self.THEME: {"leaders": [{"code": self.LEADER, "name": "龙"}]}}})
+        ts._write_gzip_json(ts.MEMBERSHIP_GZ, {"stock_themes": {
+            self.LEADER: [self.THEME], self.STOCK: [self.THEME]}})
+        ts._write_json(ts.DAILY_JSON, {"date": "2026-12-06", "themes": {
+            self.THEME: {"hot": 5.0, "pct1": 2.0, "pct5": 5.0, "strong": True,
+                         "leaders": [{"code": self.LEADER, "name": "龙"}],
+                         "ths_leaders": []}}})
+        ts._CACHE.clear()
+        ts._MEMBERS_CACHE.update(sig=None, data=None)
+
+    def _store(self, stock, leader):
+        fake = mock.Mock()
+        fake.load_many.return_value = {self.STOCK: self._seq(stock),
+                                        self.LEADER: self._seq(leader)}
+        ts.MARKET_STORE = fake
+        return fake
+
+    def _run(self, stock, leader):
+        self._store(stock, leader)
+        return ts.leader_compare(self.STOCK, theme=self.THEME, date="2026-12-06")
+
+    def test_max_drawdown(self):
+        # 峰值 13 后跌到 9：回撤 4/13
+        self.assertAlmostEqual(ts._max_drawdown([10, 12, 11, 13, 9]),
+                               4.0 / 13 * 100, places=4)
+        self.assertEqual(ts._max_drawdown([10, 11, 12]), 0.0)   # 单调上行无回撤
+        self.assertEqual(ts._max_drawdown([]), 0.0)
+
+    def test_pearson(self):
+        self.assertAlmostEqual(ts._pearson([1, 2, 3, 4], [2, 4, 6, 8]), 1.0, places=6)
+        self.assertAlmostEqual(ts._pearson([1, 2, 3, 4], [4, 3, 2, 1]), -1.0, places=6)
+        self.assertIsNone(ts._pearson([1, 1, 1], [1, 2, 3]))   # 常数序列方差为 0
+        self.assertIsNone(ts._pearson([1, 2], [3, 4]))          # 样本不足
+
+    def test_sync_when_keeps_up_and_holds_drawdown(self):
+        self._seed()
+        res = self._run(self._from_returns([x * 0.95 for x in self.R]),
+                        self._from_returns(self.R))
+        self.assertEqual(res["label"], "同步")
+        self.assertFalse(res["bad_follower"])
+        self.assertGreaterEqual(res["corr"], ts.LEADER_SYNC_CORR)
+
+    def test_bad_follower_rise_less_and_drop_more(self):
+        self._seed()
+        res = self._run(self._from_returns([x * 0.3 if x > 0 else x * 1.5
+                                            for x in self.R]),
+                        self._from_returns(self.R))
+        self.assertEqual(res["label"], "劣跟风(涨少跌多)")
+        self.assertTrue(res["bad_follower"])
+        self.assertLess(res["gain_ratio"], ts.LEADER_GAIN_OK)
+        self.assertGreater(res["dd_ratio"], ts.LEADER_DD_OK)
+
+    def test_follower_rise_less_only(self):
+        self._seed()
+        res = self._run(self._from_returns([x * 0.3 for x in self.R]),
+                        self._from_returns(self.R))
+        self.assertEqual(res["label"], "跟风(涨少)")
+        self.assertTrue(res["bad_follower"])
+
+    def test_follower_drop_more_only(self):
+        self._seed()
+        res = self._run(self._from_returns([x * 1.0 if x > 0 else x * 1.5
+                                            for x in self.R]),
+                        self._from_returns(self.R))
+        self.assertEqual(res["label"], "跟风(跌多)")
+        self.assertTrue(res["bad_follower"])
+
+    def test_resilient_label_in_down_market(self):
+        self._seed()
+        rd = [-0.01, 0.005, -0.02, -0.02, 0.01, -0.02, -0.02, 0.01, -0.02, -0.01]
+        res = self._run(self._from_returns([x * 0.3 for x in rd]),
+                        self._from_returns(rd))
+        self.assertEqual(res["label"], "同步(抗跌)")
+        self.assertFalse(res["bad_follower"])
+
+    def test_leader_itself(self):
+        self._seed()
+        res = ts.leader_compare(self.LEADER, theme=self.THEME, date="2026-12-06")
+        self.assertEqual(res["label"], "龙头本身")
+        self.assertFalse(res["bad_follower"])
+        self.assertEqual(res["leader_code"], self.LEADER)
+
+    def test_insufficient_common_bars(self):
+        self._seed()
+        fake = mock.Mock()
+        fake.load_many.return_value = {self.STOCK: self._seq([10, 10.5]),
+                                        self.LEADER: self._seq([10, 11])}
+        ts.MARKET_STORE = fake
+        res = ts.leader_compare(self.STOCK, theme=self.THEME, date="2026-12-06")
+        self.assertEqual(res["label"], "无法比较")
+        self.assertFalse(res["bad_follower"])
+
+    def test_not_in_membership_returns_empty_with_leader_fields(self):
+        self._seed()
+        info = ts.match("999999", date="2026-12-06")
+        self.assertEqual(info["themes"], [])
+        self.assertIsNone(info["leader"])
+        self.assertFalse(info["bad_follower"])
+
+    def test_match_surfaces_bad_follower_without_overriding_theme_style(self):
+        self._seed()
+        self._store(self._from_returns([x * 0.3 if x > 0 else x * 1.5
+                                        for x in self.R]),
+                    self._from_returns(self.R))
+        info = ts.match(self.STOCK, date="2026-12-06")
+        self.assertTrue(info["bad_follower"])
+        self.assertEqual(info["leader"]["label"], "劣跟风(涨少跌多)")
+        # style 保留题材层面定位，不被劣跟风标签覆盖
+        self.assertIn(info["style"], ("龙头", "跟风", "强相关", "弱势题材", "中性"))
+        self.assertFalse(info["style"].startswith("劣跟风"))
+        # 龙头本身不被标记为劣跟风
+        leader_info = ts.match(self.LEADER, date="2026-12-06")
+        self.assertEqual(leader_info["style"], "龙头")
+        self.assertFalse(leader_info["bad_follower"])
 
 
 class ThemeAttrPoolsTest(unittest.TestCase):

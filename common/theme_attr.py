@@ -44,7 +44,7 @@ except Exception as _e:
 CACHE_DIR = os.path.join(_REPO, "common", "state", "theme_attr")
 MIN_DAYS = 8
 LOOKBACK = 30            # 回溯交易日数
-CACHE_VERSION = 4        # v4：同花顺成员库 + 按持仓题材判定龙头/跟风，旧缓存自动失效
+CACHE_VERSION = 5        # v5：接入 leader_compare，劣跟风(涨少跌多/涨少/跌多)优先标注，旧缓存自动失效
 
 try:
     import theme_store as _TS
@@ -259,8 +259,18 @@ def _tag_text(theme, level, meta):
     return "%s·%s%s" % (theme, meta, level)
 
 
+def _is_display_style(style):
+    """是否作为推送定位展示的风格标签（含劣跟风子类）。"""
+    return bool(style) and (style in ("龙头", "跟风", "强相关", "弱势题材")
+                            or style.startswith("跟风") or style.startswith("劣跟风"))
+
+
 def _theme_style(code, theme, end, stock_pct1=None):
-    """按相关性最高的题材判定：龙头 / 跟风 / 强相关 / 弱势题材。"""
+    """按相关性最高的题材判定：龙头 / 跟风 / 强相关 / 弱势题材。
+
+    接入 leader_compare：与题材龙头横向比较后，若属「涨少跌多 / 涨少 / 跌多」
+    的劣跟风，优先标注（覆盖普通跟风/强相关），但不覆盖龙头。
+    """
     if not _library_ready():
         return ""
     try:
@@ -269,6 +279,9 @@ def _theme_style(code, theme, end, stock_pct1=None):
             return ""
         if _TS.is_theme_leader(code, theme):
             return "龙头"
+        cmp = _TS.leader_compare(code, theme=theme, date=end)
+        if cmp and cmp.get("bad_follower"):
+            return cmp.get("label") or "劣跟风(涨少跌多)"
         strong = bool(rec.get("strong"))
         if strong and stock_pct1 is not None and stock_pct1 < rec.get("pct1", 0):
             return "跟风"
@@ -330,7 +343,7 @@ def analyze_one(code, end, pool_series, pools=None):
     if len(dates_all) >= 2 and ds[dates_all[-2]] > 0:
         stock_pct1 = (ds[dates_all[-1]] / ds[dates_all[-2]] - 1) * 100
     style = _theme_style(code, theme, end, stock_pct1)
-    pos = style if style in ("龙头", "跟风", "强相关", "弱势题材") else level
+    pos = style if _is_display_style(style) else level
     return {"题材": theme, "相关": round(corr, 3), "定位": pos,
             "标签": _tag_text(theme, pos, meta), "风格": style or level,
             "爆发超额": round(seg["up"], 1) if seg else None,

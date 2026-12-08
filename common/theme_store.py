@@ -25,6 +25,7 @@ import argparse
 import gzip
 import html as html_lib
 import json
+import math
 import os
 import re
 import sys
@@ -61,6 +62,16 @@ FETCH_RETRIES = 2
 DEFAULT_WORKERS = 8
 MIN_SUCCESS_RATIO = 0.60
 LOOKBACK_DAYS = 21
+
+# 与龙头比较的阈值：涨要跟得上、跌不能比龙头多。
+LEADER_WINDOW = 10          # 比较最近 10 个交易日的收益/回撤
+LEADER_GAIN_OK = 0.70       # 上行捕获 ≥ 70% 龙头涨幅才算跟得上
+LEADER_DD_OK = 1.15         # 最大回撤不超过龙头 115% 才算抗跌
+LEADER_SYNC_CORR = 0.40     # 日收益相关性 ≥ 0.4 才算同路径
+# 个股/龙头 K 线加载的回看日历天数。match 内 _stock_recent 与
+# leader_compare/_aligned_series 必须共用同一 start，否则 MarketStore
+# 的单签名索引缓存会被两个 start 来回驱逐，退化为每只股票全量重建。
+SERIES_LOOKBACK_DAYS = 45
 
 _ROW_RE = re.compile(r"<tr[^>]*>(.*?)</tr>", re.S)
 _NAME_RE = re.compile(
@@ -476,8 +487,139 @@ def _stock_recent(code, date=None, count=6):
     if not code:
         return []
     target = date or datetime.now(BJT).strftime("%Y-%m-%d")
-    start = (datetime.strptime(target, "%Y-%m-%d") - timedelta(days=30)).strftime("%Y-%m-%d")
+    start = (datetime.strptime(target, "%Y-%m-%d")
+             - timedelta(days=SERIES_LOOKBACK_DAYS)).strftime("%Y-%m-%d")
     return MARKET_STORE.load_many([code], start=start, count=count).get(code, [])
+
+
+def _max_drawdown(closes):
+    """序列最大回撤（百分比，正数表示跌幅）。"""
+    peak, mdd = None, 0.0
+    for c in closes:
+        if peak is None or c > peak:
+            peak = c
+        if peak and peak > 0:
+            dd = (peak - c) / peak * 100
+            if dd > mdd:
+                mdd = dd
+    return mdd
+
+
+def _pearson(xs, ys):
+    n = len(xs)
+    if n < 3:
+        return None
+    mx, my = sum(xs) / n, sum(ys) / n
+    dx = [x - mx for x in xs]
+    dy = [y - my for y in ys]
+    sx = math.sqrt(sum(d * d for d in dx))
+    sy = math.sqrt(sum(d * d for d in dy))
+    if sx == 0 or sy == 0:
+        return None
+    return sum(a * b for a, b in zip(dx, dy)) / (sx * sy)
+
+
+def _aligned_series(code_a, code_b, date, count):
+    """返回两只股票按日期对齐的 K 线（截取共同日期尾段）。"""
+    if MARKET_STORE is None:
+        return [], []
+    target = date or datetime.now(BJT).strftime("%Y-%m-%d")
+    start = (datetime.strptime(target, "%Y-%m-%d")
+             - timedelta(days=SERIES_LOOKBACK_DAYS)).strftime("%Y-%m-%d")
+    many = MARKET_STORE.load_many([code_a, code_b], start=start, count=count)
+    a = {b["date"]: b["close"] for b in many.get(code_a, []) if b.get("close")}
+    b = {b["date"]: b["close"] for b in many.get(code_b, []) if b.get("close")}
+    common = sorted(set(a) & set(b))[-count:]
+    return [a[d] for d in common], [b[d] for d in common]
+
+
+def leader_compare(code, theme=None, date=None):
+    """将个股与所属题材龙头比较：上行捕获、回撤比、同步相关性。
+
+    返回 dict：
+      leader_code/leader_name, leader_pct, stock_pct,
+      gain_ratio（stock/leader 区间收益比）,
+      dd_ratio（个股最大回撤 / 龙头最大回撤）,
+      corr（日收益相关性）,
+      label（同步 / 同步(抗跌) / 跟风(涨少) / 跟风(跌多) /
+             劣跟风(涨少跌多) / 不同步 / 龙头本身 / 无法比较）,
+      bad_follower（是否劣跟风）。
+    """
+    code = normalize_code(code)
+    base = {"leader_code": "", "leader_name": "", "leader_pct": None,
+            "stock_pct": None, "gain_ratio": None, "dd_ratio": None,
+            "corr": None, "label": "无法比较", "bad_follower": False}
+    if not code:
+        return base
+    names = (load_membership().get("stock_themes") or {}).get(code, [])
+    theme_map = (load_daily().get("themes") or {})
+    if not names or not theme_map:
+        return base
+    candidates = [(name, theme_map[name]) for name in names if name in theme_map]
+    if not candidates:
+        return base
+    candidates.sort(key=lambda kv: kv[1].get("hot", 0), reverse=True)
+    if theme and theme in theme_map:
+        rec = theme_map[theme]
+    else:
+        _, rec = candidates[0]
+    dynamic = rec.get("leaders") or []
+    ths = rec.get("ths_leaders") or []
+    leader = (dynamic[0] if dynamic else (ths[0] if ths else None))
+    if not leader:
+        return base
+    leader_code = normalize_code(leader.get("code"))
+    if not leader_code or leader_code == code:
+        base["label"] = "龙头本身"
+        base["leader_code"] = leader_code
+        base["leader_name"] = leader.get("name", "")
+        return base
+    s_closes, l_closes = _aligned_series(code, leader_code, date, LEADER_WINDOW + 1)
+    if len(s_closes) < 4 or len(l_closes) < 4:
+        return base
+    stock_pct = (s_closes[-1] / s_closes[0] - 1) * 100
+    leader_pct = (l_closes[-1] / l_closes[0] - 1) * 100
+    s_dd = _max_drawdown(s_closes)
+    l_dd = _max_drawdown(l_closes)
+    gain_ratio = round(stock_pct / leader_pct, 2) if abs(leader_pct) > 0.5 else None
+    dd_ratio = round(s_dd / l_dd, 2) if l_dd > 0.5 else None
+    s_rets = [(s_closes[i] / s_closes[i - 1] - 1) for i in range(1, len(s_closes))]
+    l_rets = [(l_closes[i] / l_closes[i - 1] - 1) for i in range(1, len(l_closes))]
+    corr = _pearson(s_rets, l_rets)
+
+    bad = False
+    if corr is not None and corr < LEADER_SYNC_CORR:
+        label = "不同步"
+    elif leader_pct > 0:
+        gains_ok = gain_ratio is None or gain_ratio >= LEADER_GAIN_OK
+        dd_ok = dd_ratio is None or dd_ratio <= LEADER_DD_OK
+        if gains_ok and dd_ok:
+            label = "同步"
+        elif not gains_ok and not dd_ok:
+            label = "劣跟风(涨少跌多)"; bad = True
+        elif not gains_ok:
+            label = "跟风(涨少)"; bad = True
+        else:
+            label = "跟风(跌多)"; bad = True
+    else:
+        # 龙头下跌期：看个股是否抗跌
+        if stock_pct < leader_pct:
+            label = "跟风(跌多)"; bad = True
+        elif stock_pct > leader_pct:
+            label = "同步(抗跌)"
+        else:
+            label = "同步"
+    return {
+        "leader_code": leader_code,
+        "leader_name": leader.get("name", ""),
+        "leader_pct": round(leader_pct, 2),
+        "stock_pct": round(stock_pct, 2),
+        "gain_ratio": gain_ratio,
+        "dd_ratio": dd_ratio,
+        "corr": round(corr, 2) if corr is not None else None,
+        "label": label,
+        "bad_follower": bad,
+    }
 
 
 def match(code, date=None):
@@ -485,7 +627,8 @@ def match(code, date=None):
     code = normalize_code(code)
     empty = {"code": code, "themes": [], "best_theme": "", "is_leader": False,
              "style": "无题材", "theme_pct1": None, "theme_pct5": None,
-             "theme_rank": None, "strong": False}
+             "theme_rank": None, "strong": False, "leader": None,
+             "bad_follower": False}
     if not code:
         return empty
     names = (load_membership().get("stock_themes") or {}).get(code, [])
@@ -522,6 +665,15 @@ def match(code, date=None):
         style = "弱势题材"
     else:
         style = "中性"
+    # 与最强题材龙头横向比较：强相关不等于好，涨少跌多的劣跟风需标注。
+    # style 仍保留题材层面定位（龙头/跟风/强相关/弱势题材），劣跟风结论
+    # 放入独立的 leader 字段与 bad_follower 标志，供推送标签与后续过滤使用。
+    leader_info = None
+    try:
+        leader_info = leader_compare(code, theme=best_name, date=date)
+    except Exception:
+        leader_info = None
+    bad_follower = bool(leader_info and leader_info.get("bad_follower"))
     return {
         "code": code,
         "themes": [name for name, _ in candidates[:3]],
@@ -535,6 +687,8 @@ def match(code, date=None):
         "theme_leaders": best.get("leaders", []),
         "stock_pct1": round(stock_pct1, 2) if stock_pct1 is not None else None,
         "stock_pct5": round(stock_pct5, 2) if stock_pct5 is not None else None,
+        "leader": leader_info,
+        "bad_follower": bad_follower,
     }
 
 
