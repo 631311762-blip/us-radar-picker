@@ -1207,17 +1207,10 @@ def _push_report(top_picks, today, positions=None, skipped=0, gapdown_picks=None
     for e in top_picks:
         sc = e.get("second_confirm")
         tag = " 🔺二次确认" if isinstance(sc, dict) and sc.get("sc_age", 99) <= CONST["SECOND_CONFIRM_FRESH"] else ""
-        # 2026-12-07: 跟风补涨标注（提示日超额越高，胜率越低）
-        ex = e.get("excess")
-        ex_tag = ""
-        if ex is not None:
-            lvl = "高" if ex >= 8 else ("中" if ex >= 5 else "低")
-            ex_tag = " ｜ 超额%+.1f%%跟风%s" % (ex, lvl)
-        if e.get("sector_follow"):
-            ex_tag += "⚠️板块跟风降权"
         sd = (e.get("sig_day") or "")[5:]
-        lines.append("- %s %s%s ｜ 提示日%s ｜ 评分%d ｜ 支撑%.2f%s" % (
-            e["code"], (e.get("name", "") + _resonance_mark(e["code"]) + _theme_mark(e["code"])), tag, sd, score_v2(e), e["support"], ex_tag))
+        # 2026-12-08 用户要求：去掉「超额X%跟风高/中/低」「板块跟风降权」等看不懂字段，行格式精简
+        lines.append("- %s %s%s ｜ 提示日%s ｜ 评分%d ｜ 支撑%.2f" % (
+            e["code"], (e.get("name", "") + _resonance_mark(e["code"]) + _theme_mark(e["code"])), tag, sd, score_v2(e), e["support"]))
     # 历史持仓跟进
     positions = positions if positions is not None else []
     # 2026-12-02 用户要求：历史持仓累计跌幅≥7%(相对推荐基准价entry)→不再推送
