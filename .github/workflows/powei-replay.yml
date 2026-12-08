@@ -1,0 +1,63 @@
+name: 破位后上涨模型-指定日期补发
+
+# 手动补发某一天的破位推送（按当前最新版评分/降权/三维上下文规则重发）。
+# 用于：用户要求重发历史某天微信、当日推送失败补发等。
+# 与每日自动化(powei.yml / 统一流水线)完全独立，不写台账、不改持仓。
+#
+# 用法：Actions → 本工作流 → Run workflow → 填 replay_date (YYYY-MM-DD)
+#       replay_zt 可选：指定当日全市场涨停家数(精确)，留空则实时统计。
+
+on:
+  workflow_dispatch:
+    inputs:
+      replay_date:
+        description: "要补发的日期 YYYY-MM-DD（须有对应 state/archive/YYYY-MM-DD.json）"
+        required: true
+        type: string
+      replay_zt:
+        description: "当日全市场涨停家数（可选，精确指定；留空则实时统计）"
+        required: false
+        type: string
+        default: ""
+
+permissions:
+  contents: read
+
+concurrency:
+  group: powei-replay
+  cancel-in-progress: false
+
+jobs:
+  replay:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      TZ: Asia/Shanghai
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: 安装依赖
+        run: python3 -m pip install --quiet requests
+
+      - name: 校验归档存在
+        working-directory: powei
+        run: |
+          D="${{ inputs.replay_date }}"
+          if [ ! -f "state/archive/${D}.json" ]; then
+            echo "::error::无归档 state/archive/${D}.json，无法补发"
+            echo "可用归档："; ls state/archive/*.json | tail -10
+            exit 1
+          fi
+          echo "归档校验通过: state/archive/${D}.json"
+
+      - name: 按最新版规则补发微信
+        env:
+          PUSHPLUS_TOKEN: ${{ secrets.PUSHPLUS_TOKEN }}
+          REPLAY_ZT_COUNT: ${{ inputs.replay_zt }}
+          STATE_DIR: powei/state
+        working-directory: powei
+        run: python3 run.py --mode replay-push --date "${{ inputs.replay_date }}"
