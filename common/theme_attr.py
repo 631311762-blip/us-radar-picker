@@ -370,6 +370,20 @@ def _as_label(v):
     return str(v) if v else ""
 
 
+def _attach_radar(result, codes, date):
+    """附加 f10 题材「启动状态+龙头」标签（2026-12-08，四模型共用）。
+    失败安全：雷达模块异常时静默返回原标签，绝不阻断推送。"""
+    try:
+        import theme_radar
+        radar = theme_radar.radar_tags(codes, date=date)
+        for c, rtag in radar.items():
+            if rtag and c in result:
+                result[c] = (result[c] + "｜" + rtag) if result[c] else rtag
+    except Exception as e:
+        print("[theme_attr] 雷达标签附加失败(不影响推送): %s" % e, file=sys.stderr)
+    return result
+
+
 def tag_codes(codes, date=None):
     """主接口：{code: 精简标签字符串}。失败安全，任何异常都返回已算出的部分。"""
     codes = [_code(c) for c in codes if str(c).strip()]
@@ -382,7 +396,7 @@ def tag_codes(codes, date=None):
     cached = cache.get("tags", {})
     need = [c for c in codes if c not in cached]
     if not need:
-        return {c: _as_label(cached[c]) for c in codes if c in cached}
+        return _attach_radar({c: _as_label(cached[c]) for c in codes if c in cached}, codes, date)
 
     # 只加载「待判定票实际所属题材」的成员，避免对 300+ 题材全量算相关。
     pools_by_code = {c: _pools_for(c) for c in need}
@@ -405,7 +419,7 @@ def tag_codes(codes, date=None):
             print("[theme_attr] %s 判定异常: %s" % (c, e), file=sys.stderr)
 
     _save_cache(date, {"date": date, "version": CACHE_VERSION, "tags": cached})
-    return {c: _as_label(cached[c]) for c in codes if c in cached and cached[c]}
+    return _attach_radar({c: _as_label(cached[c]) for c in codes if c in cached and cached[c]}, codes, date)
 
 
 def detail_codes(codes, date=None):
