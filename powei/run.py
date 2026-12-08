@@ -1324,16 +1324,138 @@ def run_selftest():
                 (e["r20"] or 0) * 100, (e["peak20"] or 0) * 100, e["age"]))
 
 
+def count_limitups_realtime():
+    """补发专用：用新浪实时行情列表统计当日收盘涨停家数(凌晨未开盘=上一交易日收盘)。
+    返回 (count, day)。失败返回 (None, None)。"""
+    import requests
+    H = {"User-Agent": "Mozilla/5.0", "Referer": "https://finance.sina.com.cn"}
+    base = ("http://vip.stock.finance.sina.com.cn/quotes_service/api/json_v2.php/"
+            "Market_Center.getHQNodeData?page={p}&num=100&sort=changepercent&asc=0&node=hs_a&symbol=&_s_r_a=page")
+    rows = []
+    try:
+        for p in range(1, 9):
+            r = requests.get(base.format(p=p), headers=H, timeout=12)
+            d = r.json()
+            if not d:
+                break
+            rows += d
+    except Exception as ex:
+        log("涨停家数统计失败(%s)，跳过" % type(ex).__name__)
+        return None, None
+    zt = 0
+    day = None
+    for x in rows:
+        try:
+            chg = float(x["changepercent"]); trade = float(x["trade"]); high = float(x["high"])
+            code = x["symbol"]
+            if "ST" in x.get("name", "") or "退" in x.get("name", ""):
+                continue
+            lim = 19.8 if code.startswith(("sz30", "sh688", "sz301")) else 9.8
+            if chg >= lim and abs(trade - high) < 0.011:
+                zt += 1
+        except Exception:
+            pass
+    return zt, day
+
+
+def _kline_sigchg(code_full, day):
+    """联网取某票在 day 的当日涨幅%（相对前一交易日收盘）。失败返回 None。"""
+    import requests
+    try:
+        url = ("https://quotes.sina.cn/cn/api/jsonp_v2.php/var%20_x=/"
+               "CN_MarketDataService.getKLineData?symbol=" + code_full +
+               "&scale=240&ma=no&datalen=8")
+        r = requests.get(url, headers={"User-Agent": "Mozilla/5.0",
+                                       "Referer": "https://finance.sina.com.cn"}, timeout=10)
+        m = re.search(r"\((\[.*\])\)", r.text, re.S)
+        if not m:
+            return None
+        ks = json.loads(m.group(1))
+        days = [x["day"] for x in ks]
+        if day in days:
+            i = days.index(day)
+            if i >= 1:
+                return round((float(ks[i]["close"]) / float(ks[i - 1]["close"]) - 1) * 100, 2)
+    except Exception:
+        pass
+    return None
+
+
+def run_replay_push(date):
+    """补发模式：读指定日期的归档候选，用【当前最新版】评分/降权/推送函数链重发微信。
+    用于「按最新规则重发历史某天推送」。不写台账、不改持仓。"""
+    import requests
+    log("=== 补发模式：按最新版规则重发 %s 推送 ===" % date)
+    js = os.path.join(ARCHIVE_DIR, "%s.json" % date)
+    if not os.path.exists(js):
+        log("无归档 %s，无法补发" % js)
+        return False
+    arch = json.load(open(js, encoding="utf-8"))
+    # 当日新信号(age==0 且 sig_day==date)，代码补前缀
+    def pref(c):
+        c = str(c)
+        return c if c.startswith(("sh", "sz")) else (("sh" if c.startswith("6") else "sz") + c)
+    picks = []
+    for p in arch.get("picks", []):
+        if p.get("age") == 0 and p.get("sig_day") == date:
+            e = dict(p)
+            e["code"] = pref(e["code"])
+            picks.append(e)
+    log("归档当日信号 %d 只，按最新版评分取前 %d" % (len(picks), CONST["TOP_PUSH_N"]))
+    # 联网补当日涨幅(归档可能无sig_chg)
+    for e in picks:
+        if e.get("sig_chg") is None:
+            e["sig_chg"] = _kline_sigchg(e["code"], date)
+    # 大盘指数 + 涨停家数
+    # 涨停家数优先用 REPLAY_ZT_COUNT 显式指定(补发历史日精确可控), 否则用实时统计
+    idx_chg = load_index_chg()
+    zt_env = os.environ.get("REPLAY_ZT_COUNT", "").strip()
+    if zt_env:
+        try:
+            zt = int(float(zt_env))
+        except ValueError:
+            zt, _ = count_limitups_realtime()
+    else:
+        zt, _ = count_limitups_realtime()
+    limitup_by_day = {date: zt} if zt is not None else {}
+    log("涨停家数(补发)=%s%s" % (zt, " [环境变量指定]" if zt_env else " [实时统计]"))
+    # 最新版: 注入超额+板块跟风
+    inject_excess(picks, idx_chg, limitup_by_day)
+    # 最新版评分排序取Top6
+    picks.sort(key=score_v2, reverse=True)
+    picks = picks[:CONST["TOP_PUSH_N"]]
+    # 持仓跟进: 读台账, 完全交给 _push_report 判定
+    positions = []
+    try:
+        h = json.load(open(HOLDINGS_FILE, encoding="utf-8"))
+        positions = [p for p in h.get("positions", []) if p.get("status") == "持有中"]
+    except Exception:
+        pass
+    # 最新版推送函数(含三维上下文)
+    _push_report(picks, date, positions=positions, skipped=0, gapdown_picks=[],
+                 idx_chg=idx_chg, limitup_by_day=limitup_by_day)
+    log("补发完成：%s 精选 %d 只" % (date, len(picks)))
+    return True
+
+
+
 def main():
     ap = argparse.ArgumentParser(description="破位后上涨模型（合并流水线模块）")
-    ap.add_argument("--mode", default="review", choices=["review", "backtest", "selftest"])
+    ap.add_argument("--mode", default="review", choices=["review", "backtest", "selftest", "replay-push"])
     ap.add_argument("--max-age", type=int, default=None, help="仅输出近 N 交易日收复的信号")
     ap.add_argument("--top", type=int, default=None, help="进入台账/推送的前 N 只")
+    ap.add_argument("--date", default=None, help="replay-push 模式：要补发的日期 YYYY-MM-DD")
     a = ap.parse_args()
 
     if a.mode == "selftest":
         run_selftest()
         return 0
+
+    if a.mode == "replay-push":
+        if not a.date:
+            log("replay-push 需要 --date YYYY-MM-DD")
+            return 1
+        return 0 if run_replay_push(a.date) else 1
 
     from common.kit import ModelContext
     ctx = ModelContext(MODEL_NAME)
