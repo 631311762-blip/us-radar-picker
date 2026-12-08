@@ -26,7 +26,7 @@ import gzip
 import glob
 import csv
 import argparse
-from datetime import datetime
+from datetime import datetime, timedelta
 
 import numpy as np
 
@@ -44,6 +44,13 @@ except Exception as _e:
 CACHE_DIR = os.path.join(_REPO, "common", "state", "theme_attr")
 MIN_DAYS = 8
 LOOKBACK = 30            # 回溯交易日数
+CACHE_VERSION = 4        # v4：同花顺成员库 + 按持仓题材判定龙头/跟风，旧缓存自动失效
+
+try:
+    import theme_store as _TS
+except Exception as _e:      # 题材库未就绪时回退到内置 POOLS
+    _TS = None
+    print("[theme_attr] theme_store 加载失败，回退内置题材池: %s" % _e, file=sys.stderr)
 
 # 题材归属门槛（防止"矮子里拔将军"硬套：r 落在噪声区时，最高者也不代表真实题材）
 # 1) 相关系数必须在强相关区，否则走势相似 ≠ 题材归属（如安琪酵母→证券 r0.45）
@@ -77,6 +84,41 @@ def _code(x):
     return str(x).strip().zfill(6)
 
 
+def _library_ready():
+    if _TS is None:
+        return False
+    try:
+        return bool(_TS.load_membership().get("stock_themes"))
+    except Exception:
+        return False
+
+
+def _all_pools():
+    """同花顺全题材成员；库未就绪时回退内置 16 个题材池。"""
+    if _library_ready():
+        try:
+            members = _TS.theme_members()
+            pools = {name: item["codes"] for name, item in members.items()
+                     if item.get("codes")}
+            if pools:
+                return pools
+        except Exception as e:
+            print("[theme_attr] 题材库读取失败，回退内置池: %s" % e, file=sys.stderr)
+    return POOLS
+
+
+def _pools_for(code):
+    """只返回该股票实际所属的题材，避免对全部 300+ 题材做相关性计算。"""
+    if not _library_ready():
+        return POOLS
+    try:
+        names = (_TS.load_membership().get("stock_themes") or {}).get(_code(code), [])
+        pools = _all_pools()
+        return {n: pools[n] for n in names if n in pools}
+    except Exception:
+        return {}
+
+
 def _cache_path(date):
     return os.path.join(CACHE_DIR, (date or "latest") + ".json")
 
@@ -103,6 +145,7 @@ def _save_cache(date, data):
 # 一次性批量加载缓存：避免对题材池每只票逐只调用 load_bars（后者每次全量扫描
 # 全部日分片，80只 × 25s 会跑到 workflow 超时）。由 _load_batch() 填充。
 _BATCH_CACHE = {}
+_BATCH_END = None
 
 
 def _bars_to_series(bars):
@@ -117,11 +160,18 @@ def _bars_to_series(bars):
 
 def _load_batch(codes, end, count=LOOKBACK):
     """一次性从共享K线批量加载所有票的收盘序列，只扫描一次分片。"""
-    global _BATCH_CACHE
+    global _BATCH_CACHE, _BATCH_END
     if _CM is None or not codes:
         return
+    if _BATCH_END != end:
+        _BATCH_CACHE = {}
+        _BATCH_END = end
     try:
-        many = _CM.load_many([_code(c) for c in codes], end=end, count=count)
+        # 只扫描近 90 天分片：题材相关性只需 30 根，避免每次全历史解压。
+        start = (datetime.strptime(end, "%Y-%m-%d")
+                 - timedelta(days=90)).strftime("%Y-%m-%d")
+        many = _CM.load_many([_code(c) for c in codes], start=start,
+                             end=end, count=count)
     except Exception as e:
         print("[theme_attr] 批量加载失败: %s" % e, file=sys.stderr)
         return
@@ -209,14 +259,37 @@ def _tag_text(theme, level, meta):
     return "%s·%s%s" % (theme, meta, level)
 
 
-def analyze_one(code, end, pool_series):
+def _theme_style(code, theme, end, stock_pct1=None):
+    """按相关性最高的题材判定：龙头 / 跟风 / 强相关 / 弱势题材。"""
+    if not _library_ready():
+        return ""
+    try:
+        rec = _TS.theme_info(theme)
+        if not rec:
+            return ""
+        if _TS.is_theme_leader(code, theme):
+            return "龙头"
+        strong = bool(rec.get("strong"))
+        if strong and stock_pct1 is not None and stock_pct1 < rec.get("pct1", 0):
+            return "跟风"
+        if strong:
+            return "强相关"
+        if rec.get("pct5", 0) < 0:
+            return "弱势题材"
+    except Exception:
+        pass
+    return ""
+
+
+def analyze_one(code, end, pool_series, pools=None):
     """单只票判定，返回 {题材,相关,定位,标签}"""
     da = _close_series(code, end)
     if len(da) < MIN_DAYS:
         return None
     ds = dict(da)
     scored = []
-    for theme, members in POOLS.items():
+    pools = pools if pools is not None else _pools_for(code)
+    for theme, members in pools.items():
         # 题材池等权价格 = 成员归一化收盘均值
         member_maps = [pool_series.get(m) for m in members]
         member_maps = [m for m in member_maps if m]
@@ -240,9 +313,11 @@ def analyze_one(code, end, pool_series):
         return None
     scored.sort(key=lambda x: x[0], reverse=True)
     corr, theme, eq = scored[0]
-    # 双门槛：r 低于强相关区、或第一名未显著领先第二名，均视为噪声，不硬套题材
+    # 双门槛：r 低于强相关区、或第一名未显著领先第二名，均视为噪声，不硬套题材。
+    # 同花顺成员库已先按「该股实际所属题材」过滤，此时不再额外要求领先度：
+    # 387 个题材高度重叠（AI应用/AI智能体等），r0.648 vs r0.636 仍是有效归属。
     lead = corr - scored[1][0] if len(scored) > 1 else 1.0
-    need_lead = corr < HIGH_CORR_EXEMPT   # 高相关直接豁免领先度校验
+    need_lead = (not _library_ready()) and corr < HIGH_CORR_EXEMPT
     if corr < R_MIN or (need_lead and lead < LEAD_MIN):
         return {"题材": "", "相关": round(corr, 3), "定位": "独立",
                 "标签": "", "爆发超额": None, "退潮超额": None,
@@ -250,8 +325,14 @@ def analyze_one(code, end, pool_series):
                 "全排名": [{"题材": t, "r": round(c, 3)} for c, t, _ in scored]}
     seg = _seg(ds, eq)
     level, meta = _level(corr, seg)
-    return {"题材": theme, "相关": round(corr, 3), "定位": level,
-            "标签": _tag_text(theme, level, meta),
+    dates_all = sorted(ds)
+    stock_pct1 = None
+    if len(dates_all) >= 2 and ds[dates_all[-2]] > 0:
+        stock_pct1 = (ds[dates_all[-1]] / ds[dates_all[-2]] - 1) * 100
+    style = _theme_style(code, theme, end, stock_pct1)
+    pos = style if style in ("龙头", "跟风", "强相关", "弱势题材") else level
+    return {"题材": theme, "相关": round(corr, 3), "定位": pos,
+            "标签": _tag_text(theme, pos, meta), "风格": style or level,
             "爆发超额": round(seg["up"], 1) if seg else None,
             "退潮超额": round(seg["dn"], 1) if seg else None,
             "全排名": [{"题材": t, "r": round(c, 3)} for c, t, _ in scored]}
@@ -271,13 +352,17 @@ def tag_codes(codes, date=None):
         return {}
     date = date or datetime.now().strftime("%Y-%m-%d")
     cache = _load_cache(date) or {}
+    if cache.get("version") != CACHE_VERSION:
+        cache = {}
     cached = cache.get("tags", {})
     need = [c for c in codes if c not in cached]
     if not need:
         return {c: _as_label(cached[c]) for c in codes if c in cached}
 
-    # 一次性批量加载：待判定票 + 全部题材池成员，只扫描一次分片（性能关键）。
-    pool_codes = sorted({m for members in POOLS.values() for m in members})
+    # 只加载「待判定票实际所属题材」的成员，避免对 300+ 题材全量算相关。
+    pools_by_code = {c: _pools_for(c) for c in need}
+    pool_codes = sorted({m for pools in pools_by_code.values()
+                         for members in pools.values() for m in members})
     all_codes = sorted(set(need) | set(pool_codes))
     _load_batch(all_codes, end=date)
     try:
@@ -288,13 +373,13 @@ def tag_codes(codes, date=None):
 
     for c in need:
         try:
-            r = analyze_one(c, date, pool_series)
+            r = analyze_one(c, date, pool_series, pools=pools_by_code.get(c))
             if r:
                 cached[c] = r
         except Exception as e:
             print("[theme_attr] %s 判定异常: %s" % (c, e), file=sys.stderr)
 
-    _save_cache(date, {"date": date, "tags": cached})
+    _save_cache(date, {"date": date, "version": CACHE_VERSION, "tags": cached})
     return {c: _as_label(cached[c]) for c in codes if c in cached and cached[c]}
 
 
@@ -303,6 +388,8 @@ def detail_codes(codes, date=None):
     codes = [_code(c) for c in codes if str(c).strip()]
     date = date or datetime.now().strftime("%Y-%m-%d")
     cache = _load_cache(date) or {}
+    if cache.get("version") != CACHE_VERSION:
+        return {c: None for c in codes}
     cached = cache.get("tags", {})
     return {c: cached.get(c) for c in codes}
 

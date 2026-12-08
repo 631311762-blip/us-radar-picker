@@ -141,6 +141,23 @@ class ModelContext:
             return True, "不在共同样本池（ST/退市/次新/无行情/立信）"
         return False, ""
 
+    # ---- 题材库：个股归属 / 全市场题材热度 ----
+    def themes(self, code):
+        """返回个股题材匹配：所属题材、最强题材、是否龙头、跟风/强相关/弱势。"""
+        try:
+            import theme_store as _ts
+            return _ts.match(code)
+        except Exception:
+            return {"code": str(code), "themes": [], "style": "无题材"}
+
+    def theme_trend(self, top=10):
+        """返回当前热度最高的题材（含龙头、涨跌幅、上涨占比）。"""
+        try:
+            import theme_store as _ts
+            return _ts.theme_trend(top)
+        except Exception:
+            return []
+
     # ---- 条件④：写推荐台账 ----
     def record(self, picks, date=None, extra=None):
         """写入当日推荐。picks 每项至少含 code，可含 name/close/score 等。
@@ -177,6 +194,17 @@ class ModelContext:
                 "board": p.get("board", ""),
                 "raw": raw,
             })
+        # 题材匹配：记录所属题材与龙头/跟风定位，供推送、复盘和二次筛选使用。
+        try:
+            import theme_store as _ts
+            infos = _ts.match_many([x["code"] for x in norm])
+            for item in norm:
+                info = infos.get(item["code"])
+                if info and info.get("themes"):
+                    item["theme"] = info
+        except Exception as e:
+            print("[kit:%s] 题材匹配失败（不影响台账）: %s" % (self.model, e))
+
         payload = {
             "date": d, "model": self.model, "count": len(norm),
             "picks": norm, "dropped": dropped, "extra": extra or {},

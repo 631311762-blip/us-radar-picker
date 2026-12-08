@@ -15,7 +15,8 @@
 
 数据源（全部仓库内，零额外网络请求）：
   common/state/market_daily/2026/*.csv.gz   qfq 日线
-  industry_trend/sector_members.json        33 题材成分股
+  common/state/themes/                      同花顺全题材成员（约 380+，周六刷新）
+  industry_trend/sector_members.json        33 行业板块（题材库未就绪时的回退）
   common/state/universe.json                股票代码->名称
 推送：复用 common/notify.py 的 pushplus（PushPlus），无 token 时仅打印（dry-run 友好）。
 
@@ -36,6 +37,7 @@ import numpy as np
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
+sys.path.insert(0, os.path.join(ROOT, "common"))
 
 LOOKBACK = 40          # 回看交易日数（算连板/基准足够）
 WINDOW = 2             # 检测窗口：最近 2 个交易日的新启动
@@ -94,7 +96,12 @@ def build_stock_metrics(data):
     """每只股票: 涨幅 / 涨停标记 / 连板高度（按日期索引）"""
     stock = {}
     for c, seq in data.items():
-        lim = 19.5 if c.startswith(("30", "68")) else 9.5
+        if c.startswith(("30", "68")):
+            lim = 19.5
+        elif c.startswith(("8", "4", "92")):
+            lim = 29.5
+        else:
+            lim = 9.5
         chg, luv, streak = {}, {}, {}
         s = 0
         for i in range(1, len(seq)):
@@ -129,6 +136,17 @@ def scan(asof=None, apply_dedup=True, use_concept=False):
         store = os.path.join(ROOT, "common", "state", "market_daily", str(year))
         member_file = ("concept_members.json" if use_concept else "sector_members.json")
         sec = load_json(os.path.join(ROOT, "industry_trend", member_file), {})
+        if not sec:
+            # 行业趋势自带的同花顺概念文件缺失时，回退到统一题材库；
+            # 再缺失才回退 33 个行业板块，保证雷达始终可运行。
+            try:
+                import theme_store as ts
+                sec = ts.theme_members()
+            except Exception:
+                sec = {}
+            if not sec:
+                sec = load_json(os.path.join(ROOT, "industry_trend",
+                                             "sector_members.json"), {})
         uni = load_json(os.path.join(ROOT, "common", "state", "universe.json"), [])
         name_map = {x["code"]: x["name"] for x in uni} if isinstance(uni, list) else {}
         data = load_bars(store)

@@ -119,6 +119,8 @@ jobs:
           # 大额限售解禁排除口径：前后各 N 天窗口内，解禁股数/总股本 ≥ 比例
           UNLOCK_WINDOW_DAYS: ${{ vars.UNLOCK_WINDOW_DAYS || '30' }}
           UNLOCK_BIG_RATIO: ${{ vars.UNLOCK_BIG_RATIO || '0.10' }}
+          # 同花顺题材库周六全量刷新并发；约 5500 只股票，8 并发实测 4~5 分钟。
+          THEME_WORKERS: ${{ vars.THEME_WORKERS || '8' }}
         run: |
           set -o pipefail
           ARGS=""
@@ -153,6 +155,18 @@ jobs:
           hist = m.get("market_history") or {}
           sh = m.get("snapshot_health") or {}
           gate = m.get("model_gate") or {}
+          th = m.get("themes") or {}
+          th_daily = th.get("daily") or {}
+          if th_daily.get("themes"):
+              theme_line = "%s 个题材 / %s 只股票，热度前五：%s" % (
+                  th_daily.get("themes"), th_daily.get("stocks", "-"),
+                  "、".join((th_daily.get("top") or [])[:5]))
+          elif th.get("skipped"):
+              theme_line = "跳过（%s）" % th.get("reason", "-")
+          elif th.get("error"):
+              theme_line = "失败：%s" % th.get("error")
+          else:
+              theme_line = "-"
           out = os.environ.get("GITHUB_OUTPUT")
           if out:
               with open(out, "a", encoding="utf-8") as fh:
@@ -174,6 +188,7 @@ jobs:
               "- 财报/预告窗口（%s 天内）：%s 只" % (
                   (m.get("report_risk") or {}).get("warn_days", "-"),
                   (m.get("report_risk") or {}).get("in_window", "-")),
+              "- 同花顺题材库：%s" % theme_line,
               "- 降级模式：%s" % ("是" if degraded else "否"),
               "- 快照健康：%s（%s 只）%s" % (
                   sh.get("ok", "-"), sh.get("rows", "-"),
@@ -253,6 +268,8 @@ jobs:
           git add common/state/lixin_exclude.json 2>/dev/null || true
           git add common/state/regulatory_exclude.json 2>/dev/null || true
           git add common/state/unlock_exclude.json 2>/dev/null || true
+          # 同花顺题材库：registry（周度成员）+ membership（个股映射）+ daily（每日行情/龙头）
+          git add common/state/themes 2>/dev/null || true
           git add common/state/report_calendar.json 2>/dev/null || true
           git add common/state/recommendations 2>/dev/null || true
           # 按天推送去重标记：跨 runner 持久化，防主流水线/兜底/补跑/重试同日重复推送

@@ -126,6 +126,7 @@ def main():
     ap.add_argument("--no-unlock", action="store_true", help="跳过大解禁排除集更新，复用已有")
     ap.add_argument("--reg-full", action="store_true", help="监管立案扫描滚动一年基线（首次建库）")
     ap.add_argument("--no-report-risk", action="store_true", help="跳过定期报告预约披露日历刷新，复用已有")
+    ap.add_argument("--no-themes", action="store_true", help="跳过同花顺题材库刷新/每日题材行情（调试）")
     ap.add_argument("--weekly-refresh", action="store_true",
                     help="强制周刷新模式：全量重扫立信/监管立案/基础快照（周六自动启用）")
     ap.add_argument("--no-weekly-refresh", action="store_true",
@@ -418,6 +419,33 @@ def main():
                    "集中补数后覆盖率 %.1f%%，达到 %.1f%% 放行门槛，模型继续离线运行。"
                    % (st["coverage"] * 100, min_coverage * 100))
 
+    # ---- 条件⑧：同花顺题材库（周六刷新成员，每日离线计算题材行情/龙头）----
+    # 成员刷新是唯一联网环节（周六，约 4~5 分钟）；周一~五只读本地成员 + 行情库，
+    # 为四大模型提供题材归属、龙头/跟风判定，并为行业趋势提供题材热度。
+    if args.no_themes:
+        print("[prefilter] --no-themes：跳过题材库刷新与每日题材行情。")
+        meta["themes"] = {"skipped": True, "reason": "no_themes"}
+    else:
+        try:
+            import theme_store as ts
+            theme_stats = {}
+            if weekly_refresh:
+                workers = int(os.environ.get("THEME_WORKERS", "8"))
+                theme_stats["rebuild"] = ts.rebuild(workers=workers, verbose=True)
+            if ts.load_registry().get("themes"):
+                theme_stats["daily"] = ts.compute_daily(date=quote_date, verbose=True)
+            else:
+                theme_stats["daily"] = {"skipped": True, "reason": "membership_missing"}
+                print("[prefilter] 题材成员库为空，跳过每日题材行情；"
+                      "待本周六 rebuild 后自动生效。")
+            meta["themes"] = theme_stats
+        except Exception as e:
+            # 题材标签是增强信息，失败不能阻断选股与推送。
+            print("[prefilter] 题材库刷新/计算失败（不影响选股）: %s" % e)
+            meta["themes"] = {"error": str(e)}
+            _alert("题材库刷新失败",
+                   "%s。\n选股与推送不受影响，但题材归属标签/跟风判定可能沿用旧库。" % e)
+
     # ---- 凯众专用：不复权 K 线预填（使凯众零网络抓取，口径与新浪逐日一致）----
     if skip_kline or args.no_kz:
         print("[prefilter] 跳过凯众不复权 K 线预填。")
@@ -477,6 +505,15 @@ def main():
              (meta.get("report_risk") or {}).get("in_window", "-"), is_td,
              meta["models_ready"], meta["model_gate"].get("reason"),
              meta["universe_source"], meta["degraded"], len(ALERTS)))
+    th = meta.get("themes") or {}
+    if (th.get("daily") or {}).get("themes"):
+        print("[prefilter] 题材库：%s 个题材 / %s 只股票，热度前五：%s"
+              % (th["daily"]["themes"], th["daily"].get("stocks"),
+                 "、".join((th["daily"].get("top") or [])[:5])))
+    elif th.get("skipped"):
+        print("[prefilter] 题材库：跳过（%s）" % th.get("reason"))
+    elif th.get("error"):
+        print("[prefilter] 题材库：失败（%s）" % th["error"])
     return 0
 
 
