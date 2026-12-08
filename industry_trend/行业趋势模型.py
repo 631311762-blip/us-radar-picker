@@ -1174,8 +1174,15 @@ def build_daily_push(resonance_list=None, emphasized=None, stats=None,
 
     if blocks is not None:
         # ===== 三块信号版 =====
+        # 只推送强相关（含龙头），过滤中性/跟风票/数据不足
+        blocks = [b for b in blocks if str(b.get("rel_level", "")).startswith("强相关")]
         meta = meta or {}
-        cnt = meta.get("counts", {})
+        # 分级统计仅基于实际推送的强相关票
+        cnt = {}
+        _hit_name = {3: "绝佳", 2: "双确认", 1: "单信号"}
+        for _b in blocks:
+            _k = _hit_name.get(_b.get("hit_count"), "其他")
+            cnt[_k] = cnt.get(_k, 0) + 1
         lines.append("")
         lines.append("🎯【三块研判】①历史行业经验 ②题材ETF趋势 ③题材启动雷达（满足任一即推荐，全中=绝佳）")
         season_th = meta.get("season_themes", [])
@@ -1271,15 +1278,13 @@ def build_daily_push(resonance_list=None, emphasized=None, stats=None,
                 lines.append("  …… 另有 %d 只" % (len(single_list) - 12))
         if not blocks:
             lines.append("")
-            lines.append("今日四大模型候选票三块均未命中，无推荐标的。")
+            lines.append("今日四大模型候选票中无 ✅强相关标的（已过滤⚪中性/⚠️跟风票），暂不推荐。")
         lines.append("")
-        lines.append("📌 研判汇总：🔥绝佳 %d | ⭐双确认 %d | 📍单信号 %d（个股来自怡达/破位/莲花/奥雅四大模型）" % (
+        lines.append("📌 研判汇总（仅✅强相关）：🔥绝佳 %d | ⭐双确认 %d | 📍单信号 %d（个股来自怡达/破位/莲花/奥雅四大模型）" % (
             cnt.get("绝佳", 0), cnt.get("双确认", 0), cnt.get("单信号", 0)))
         rc = meta.get("rel_counts", {})
-        if rc:
-            lines.append("🔗 相关性分布：🐂龙头 %d | ✅强相关 %d | ⚪中性 %d | ⚠️跟风票 %d" % (
-                rc.get("强相关·龙头", 0), rc.get("强相关", 0),
-                rc.get("中性", 0), rc.get("跟风票", 0)))
+        lines.append("🔗 已过滤：⚪中性 %d | ⚠️跟风票 %d（本推送仅展示✅强相关/🐂龙头）" % (
+            rc.get("中性", 0), rc.get("跟风票", 0)))
     else:
         # ===== 旧版两块展示（兼容） =====
         if emphasized:
@@ -1299,7 +1304,7 @@ def build_daily_push(resonance_list=None, emphasized=None, stats=None,
             lines.append("📌 命中统计：" + "；".join(
                 "%s %d/%d" % (m, s["in_resonant"], s["total"]) for m, s in stats.items()))
     lines.append("")
-    lines.append("（①历史行业经验=题材月度季节性2020-2026；②题材ETF趋势=ETF MA5金叉MA10；③题材启动=雷达两级确认非一日游；三块或关系；相关性=题材内涨幅分位+与题材走势同步度+超额+龙头综合判定，⚠️跟风票为滞涨弱势标的；非投资建议）")
+    lines.append("（①历史行业经验=题材月度季节性2020-2026；②题材ETF趋势=ETF MA5金叉MA10；③题材启动=雷达两级确认非一日游；三块或关系；相关性=题材内涨幅分位+与题材走势同步度+超额+龙头综合判定；本推送仅展示✅强相关/🐂龙头，⚪中性/⚠️跟风票已过滤；非投资建议）")
     return "\n".join(lines)
 
 
