@@ -45,6 +45,13 @@ CACHE_DIR = os.path.join(_REPO, "common", "state", "theme_attr")
 MIN_DAYS = 8
 LOOKBACK = 30            # 回溯交易日数
 
+# 题材归属门槛（防止"矮子里拔将军"硬套：r 落在噪声区时，最高者也不代表真实题材）
+# 1) 相关系数必须在强相关区，否则走势相似 ≠ 题材归属（如安琪酵母→证券 r0.45）
+# 2) 第一名必须显著领先第二名，否则多个题材 r 接近，属于挑不出代表的情况
+R_MIN = 0.60             # 题材相关性硬门槛，低于此值不显示题材标签
+LEAD_MIN = 0.10          # 第一名 r 需领先第二名的幅度，不足视为噪声并列
+HIGH_CORR_EXEMPT = 0.75  # r 高于此值直接判定强相关，豁免领先度校验（鸿蒙/算力池共享成分股，高 r 时天然难拉开差距）
+
 # ============ 题材对标池（新浪6位代码，与本地工具一致） ============
 POOLS = {
     "算力/AI算力": ["600839", "002261", "000158", "300339", "301236", "000977", "603019"],
@@ -233,6 +240,14 @@ def analyze_one(code, end, pool_series):
         return None
     scored.sort(key=lambda x: x[0], reverse=True)
     corr, theme, eq = scored[0]
+    # 双门槛：r 低于强相关区、或第一名未显著领先第二名，均视为噪声，不硬套题材
+    lead = corr - scored[1][0] if len(scored) > 1 else 1.0
+    need_lead = corr < HIGH_CORR_EXEMPT   # 高相关直接豁免领先度校验
+    if corr < R_MIN or (need_lead and lead < LEAD_MIN):
+        return {"题材": "", "相关": round(corr, 3), "定位": "独立",
+                "标签": "", "爆发超额": None, "退潮超额": None,
+                "原因": "r低于%.2f或领先不足%.2f" % (R_MIN, LEAD_MIN),
+                "全排名": [{"题材": t, "r": round(c, 3)} for c, t, _ in scored]}
     seg = _seg(ds, eq)
     level, meta = _level(corr, seg)
     return {"题材": theme, "相关": round(corr, 3), "定位": level,
