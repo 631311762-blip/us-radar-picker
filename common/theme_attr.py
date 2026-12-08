@@ -360,6 +360,14 @@ def analyze_one(code, end, pool_series, pools=None):
     if len(dates_all) >= 2 and ds[dates_all[-2]] > 0:
         stock_pct1 = (ds[dates_all[-1]] / ds[dates_all[-2]] - 1) * 100
     style = _theme_style(code, theme, end, stock_pct1)
+    # 2026-12-09 用户定稿：与题材龙头「不同步」→ 不按该题材驱动，题材标签直接留空，
+    # 不再顶着题材名、也不顺延次优（顺延=换题材硬套）。r 高只证明走势像，不代表受该题材驱动。
+    # 「劣跟风(涨少跌多)」属于跟但跟得弱，仍保留题材名+劣跟风标注，不算清退。
+    if style == "不同步":
+        return {"题材": "", "相关": round(corr, 3), "定位": "无强相关题材",
+                "标签": "", "风格": "", "爆发超额": None, "退潮超额": None,
+                "原因": "与%s龙头不同步,清退题材归属" % theme,
+                "全排名": [{"题材": t, "r": round(c, 3)} for c, t, _ in scored]}
     pos = style if _is_display_style(style) else level
     return {"题材": theme, "相关": round(corr, 3), "定位": pos,
             "标签": _tag_text(theme, pos, meta), "风格": style or level,
