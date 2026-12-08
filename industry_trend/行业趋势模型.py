@@ -88,6 +88,9 @@ REL_POS_WEAK    = 35         # 分位≤该值 = 滞涨（跟风嫌疑）
 REL_CORR_STRONG = 0.50       # 与ETF收益率相关系数≥该值 = 同步强相关
 REL_CORR_WEAK   = 0.30       # 相关系数<该值 = 联动弱/背离
 REL_EXCESS_WEAK = -3.0       # 近5日相对ETF超额≤该% = 明显跑输
+# 口径对齐：相关性判定叠加奥雅同款「题材龙头横向比较」，bad_follower 强制降级为跟风票
+# 解决同一只票在奥雅=劣跟风、行业趋势=强相关的矛盾（用户2026-12-09要求两边一致）
+ALIGN_LEADER_STYLE = True
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 REPO_ROOT = os.path.abspath(os.path.join(HERE, ".."))
@@ -552,6 +555,29 @@ def _corr(a, b):
     return sum((a[i] - ma) * (b[i] - mb) for i in range(n)) / (va * vb) ** 0.5
 
 
+_THEME_STORE = None
+_THEME_STORE_TRIED = False
+
+
+def _get_theme_store(repo_root=None):
+    """惰性加载 common/theme_store（奥雅题材龙头比较口径），失败返回 None。"""
+    global _THEME_STORE, _THEME_STORE_TRIED
+    if _THEME_STORE_TRIED:
+        return _THEME_STORE
+    _THEME_STORE_TRIED = True
+    try:
+        root = repo_root or REPO_ROOT
+        common_dir = os.path.join(root, "common")
+        if common_dir not in sys.path:
+            sys.path.insert(0, common_dir)
+        import theme_store
+        _THEME_STORE = theme_store
+    except Exception as e:
+        print("[相关性对齐] theme_store 加载失败: %s" % str(e)[:80], file=sys.stderr)
+        _THEME_STORE = None
+    return _THEME_STORE
+
+
 def stock_theme_relevance(code, theme, is_leader=False, repo_root=None,
                           market=None, etf_cache=None, members=None):
     """综合判定个股与所属题材的相关性强弱。
@@ -573,6 +599,12 @@ def stock_theme_relevance(code, theme, is_leader=False, repo_root=None,
     try:
         market = market if market is not None else load_market_bars(repo_root)
         members = members if members is not None else load_sector_members()
+        # 收集市场最新交易日（供龙头比较对齐日期）
+        _mkt_dates = []
+        try:
+            _mkt_dates = [s[-1][0] for s in market.values() if s]
+        except Exception:
+            pass
         info = members.get(theme, {})
         member_codes = info.get("codes", [])
         seq = market.get(code, [])
@@ -673,6 +705,35 @@ def stock_theme_relevance(code, theme, is_leader=False, repo_root=None,
             level = "跟风票"
         else:
             level = "中性"
+        # ===== 口径对齐奥雅：叠加「题材龙头横向比较」=====
+        # 四维打分只比题材均值，龙头一家独大时普通票也会"强相关"；
+        # 奥雅用 leader_compare 比龙头，涨少跌多=劣跟风。两边必须一致：
+        # 只要 leader_compare 判 bad_follower，无论四维分数多高，强制降级为跟风票。
+        if ALIGN_LEADER_STYLE and not is_leader:
+            ts = _get_theme_store(repo_root)
+            if ts is not None:
+                try:
+                    cur_date = max(_mkt_dates) if _mkt_dates else None
+                    # 直接复用奥雅的 match()：题材归属+龙头选择+跟风判定全用奥雅口径，
+                    # 不传行业趋势自己的题材（题材归属不同会选到不同龙头，导致误判）。
+                    mt = ts.match(code, date=cur_date)
+                    if mt and mt.get("bad_follower"):
+                        lc = mt.get("leader") or {}
+                        lbl = lc.get("label", "")
+                        ld = lc.get("leader_name", "")
+                        lp = lc.get("leader_pct")
+                        sp = lc.get("stock_pct")
+                        note = "奥雅口径·与龙头%s：%s" % (ld, lbl)
+                        if lp is not None and sp is not None:
+                            note += "（龙头%+.1f%% vs 个股%+.1f%%）" % (lp, sp)
+                        reasons.append(note)
+                        out["leader_label"] = lbl
+                        out["leader_name"] = ld
+                        out["leader_theme"] = mt.get("best_theme", "")
+                        level = "跟风票"   # 强制降级，与奥雅口径一致
+                        score = min(score, -1)
+                except Exception:
+                    pass   # 龙头比较失败时保留四维判定
         out["level"] = level
         out["score"] = score
         out["desc"] = "；".join(reasons) if reasons else "与题材联动中性，无明显领涨或滞涨"
