@@ -1171,11 +1171,21 @@ def _recent_recommended_codes(today, positions, window=None):
 def _push_report(top_picks, today, positions=None, skipped=0, gapdown_picks=None,
                  idx_chg=None, limitup_by_day=None):
     """三段式推送：①当日新提示 ②历史持仓跟进 ③破位重点(常山北明式跳空低开)。无表格。"""
-    # 题材归属标签（失败不影响推送）
+    # 题材归属标签（2026-12-08：扩展覆盖本日推荐 + 历史持仓，标注龙头/跟风/强相关/同步）
+    # 失败不影响推送。同花顺题材库按个股实际所属题材判定，含 r 值与龙头定位。
     global _THEME_TAGS
     if theme_attr is not None:
         try:
-            _THEME_TAGS = theme_attr.tag_codes([e["code"] for e in top_picks], date=today)
+            _tag_codes = []
+            for e in top_picks:
+                pc = "".join(ch for ch in str(e.get("code", "")) if ch.isdigit())[-6:]
+                if pc:
+                    _tag_codes.append(pc)
+            for p in (positions or []):
+                pc = "".join(ch for ch in str(p.get("code", "")) if ch.isdigit())[-6:]
+                if pc:
+                    _tag_codes.append(pc)
+            _THEME_TAGS = theme_attr.tag_codes(sorted(set(_tag_codes)), date=today)
         except Exception as _e:
             print("[powei] 题材标签生成失败(不影响推送): %s" % _e)
     _dup = ("（已剔除近%d日推荐过的%d只）" % (CONST["DEDUP_DAYS"], skipped)) if skipped else ""
@@ -1214,15 +1224,15 @@ def _push_report(top_picks, today, positions=None, skipped=0, gapdown_picks=None
             sign = "+" if ret > 0 else ""
             # 首推第几天：path里已记录的交易日数（首推当天=第1天）
             day_n = len(p.get("path", [])) or 1
-            lines.append("- %s %s ｜ 首推第%d天 ｜ 基准%.2f→现%.2f ｜ %s%.2f%% ｜ 止损%.2f" % (
-                p["code"], p["name"], day_n, p["entry"], last.get("close", p["entry"]), sign, ret, p["stop"]))
+            lines.append("- %s %s%s ｜ 首推第%d天 ｜ 基准%.2f→现%.2f ｜ %s%.2f%% ｜ 止损%.2f" % (
+                p["code"], p["name"], _theme_mark(p["code"]), day_n, p["entry"], last.get("close", p["entry"]), sign, ret, p["stop"]))
         for p in closed:
             ret = p.get("final_ret") or 0
             sign = "+" if ret > 0 else ""
             day_n = len(p.get("path", [])) or 1
             sd = (p.get("start_date") or "")[5:]
-            lines.append("- %s %s ｜ 首推%s(第%d天) ｜ 基准%.2f→%.2f ｜ %s%.2f%% ｜ 已%s(%s)" % (
-                p["code"], p["name"], sd, day_n, p["entry"], p.get("exit_price", p["entry"]), sign, ret,
+            lines.append("- %s %s%s ｜ 首推%s(第%d天) ｜ 基准%.2f→%.2f ｜ %s%.2f%% ｜ 已%s(%s)" % (
+                p["code"], p["name"], _theme_mark(p["code"]), sd, day_n, p["entry"], p.get("exit_price", p["entry"]), sign, ret,
                 p.get("status", "平仓").replace("已",""), (p.get("exit_date") or "")[5:]))
     # 第三段：破位重点——常山北明式「跳空低开洗盘」当日提示
     gapdown_picks = gapdown_picks or []
