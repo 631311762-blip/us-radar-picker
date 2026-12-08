@@ -109,8 +109,11 @@ def build_stock_metrics(data):
     return stock
 
 
-def scan(asof=None, apply_dedup=True):
+def scan(asof=None, apply_dedup=True, use_concept=False):
     """【可复用接口】扫描题材启动信号，返回结构化结果（不推送）。
+
+    use_concept=True 时题材成分改用同花顺375概念（concept_members.json），
+    供行业趋势模型概念模式调用；默认 False 仍用33行业，不影响独立雷达 workflow。
 
     供行业趋势模型作为第三块信号现场调用。返回 dict：
       {"ok": bool, "asof": 日期,
@@ -124,7 +127,8 @@ def scan(asof=None, apply_dedup=True):
     try:
         year = datetime.now().year
         store = os.path.join(ROOT, "common", "state", "market_daily", str(year))
-        sec = load_json(os.path.join(ROOT, "industry_trend", "sector_members.json"), {})
+        member_file = ("concept_members.json" if use_concept else "sector_members.json")
+        sec = load_json(os.path.join(ROOT, "industry_trend", member_file), {})
         uni = load_json(os.path.join(ROOT, "common", "state", "universe.json"), [])
         name_map = {x["code"]: x["name"] for x in uni} if isinstance(uni, list) else {}
         data = load_bars(store)

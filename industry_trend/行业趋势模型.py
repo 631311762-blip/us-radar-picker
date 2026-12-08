@@ -73,6 +73,12 @@ USE_THEME_RADAR  = True      # 第三块；失败自动降级为①②两块
 SEASON_TOP_N     = 6         # ①当前月历史季节性排名前N的题材命中
 SEASON_MIN_WIN   = 50        # ①季节性命中要求历史胜率≥该值(%)
 ETF_GOLDEN_MAX_AGE = 5       # ②题材ETF金叉有效天数
+# 题材口径：True=同花顺375概念（覆盖热点概念）；False=原33行业ETF（可回退）
+CONCEPT_MODE     = True
+BLOCK2_NAME      = "题材指数趋势" if CONCEPT_MODE else "题材ETF趋势"   # 块②展示名
+BLOCK2_SHORT     = "②指数" if CONCEPT_MODE else "②ETF"               # 块②短标签
+# 概念模式：金叉概念太多(普涨时近200个)，按新鲜度取TOP-N才有筛选意义
+CONCEPT_GOLDEN_TOP_N = 8
 # 个股-题材相关性判定阈值（强相关 / 跟风票）
 REL_POS_STRONG  = 65         # 近5日涨幅在题材内分位≥该值 = 领涨
 REL_POS_WEAK    = 35         # 分位≤该值 = 滞涨（跟风嫌疑）
@@ -86,6 +92,10 @@ SEASON_FILE = os.path.join(HERE, "etf_seasonality.json")   # 历史月度规律�
 ETF_UNIVERSE_FILE = os.path.join(HERE, "etf_universe.json")
 SECTOR_MEMBERS_FILE = os.path.join(HERE, "sector_members.json")
 ETF_DAILY_FILE = os.path.join(HERE, "etf_daily_qfq.json.gz")   # 本地缓存（qfq日线，gzip，每周刷新）
+# 同花顺概念数据（CONCEPT_MODE=True 时启用）
+CONCEPT_MEMBERS_FILE = os.path.join(HERE, "concept_members.json")          # {题材:{codes,concept_code,n}}
+CONCEPT_INDEX_FILE   = os.path.join(HERE, "concept_index_cache.json.gz")  # {题材:{bars:[{d,o,h,l,c,v}]}}
+CONCEPT_SEASON_FILE  = os.path.join(HERE, "concept_seasonality.json")     # 概念版月度规律
 STATE_DIR = os.path.join(HERE, "state")                        # 周度状态落盘目录
 STRONG_FILE = os.path.join(STATE_DIR, "strong_codes.json")     # 强共振行业成分股清单（供每日推送读取）
 _ETF_CACHE = None   # 惰性加载：{code: {theme,name,bars:[{d,o,h,l,c,v}]}}
@@ -121,14 +131,32 @@ def load_etf_universe():
 
 
 def load_sector_members():
+    """题材成分映射。CONCEPT_MODE=True 读同花顺375概念，否则读原33行业ETF。
+
+    统一返回 {theme: {"codes":[...], "etf_code":..., "n":...}}，调用方无需区分口径。
+    """
+    if CONCEPT_MODE:
+        raw = _load_json(CONCEPT_MEMBERS_FILE, {}) or {}
+        if raw:
+            return {t: {"codes": v.get("codes", []), "etf_code": "",
+                        "concept_code": v.get("concept_code", ""), "n": v.get("n", 0)}
+                    for t, v in raw.items()}
     return _load_json(SECTOR_MEMBERS_FILE, {}) or {}
 
 
 def load_etf_cache(force=False):
-    """惰性加载本地 ETF 日线缓存（优先，避免每次联网现抓）。"""
+    """惰性加载题材趋势缓存：概念模式读概念指数，否则读 ETF 日线。
+
+    统一返回 {theme: {"theme":..., "bars":[{d,o,h,l,c,v}]}}。
+    """
     global _ETF_CACHE
     if _ETF_CACHE is None or force:
-        _ETF_CACHE = _load_json(ETF_DAILY_FILE, {}) or {}
+        if CONCEPT_MODE:
+            raw = _load_json(CONCEPT_INDEX_FILE, {}) or {}
+            _ETF_CACHE = {t: {"theme": t, "bars": v.get("bars", [])}
+                          for t, v in raw.items()}
+        else:
+            _ETF_CACHE = _load_json(ETF_DAILY_FILE, {}) or {}
     return _ETF_CACHE
 
 
@@ -378,7 +406,11 @@ def refresh_sector_members():
 
 # ============ 【G】三块信号：①历史行业经验 ②题材ETF趋势 ③题材雷达 ============
 def load_seasonality():
-    """加载历史月度规律数据（2020-2026，season_top/heat/heat_win等）。"""
+    """加载历史月度规律数据（2020-2026）。概念模式读概念版季节性。"""
+    if CONCEPT_MODE:
+        d = _load_json(CONCEPT_SEASON_FILE, {}) or {}
+        if d:
+            return d
     return _load_json(SEASON_FILE, {}) or {}
 
 
@@ -393,6 +425,8 @@ def season_themes(month=None):
         month = datetime.now().month
     d = load_seasonality()
     tops = d.get("season_top", {}).get(str(month), []) or []
+    # 概念版 season_top 含全部概念(按评分降序)，须截断到 TOP-N，否则命中过多失去筛选意义
+    tops = tops[:SEASON_TOP_N]
     hit, detail = set(), {}
     for r in tops:
         theme = r.get("题材", "")
@@ -414,6 +448,7 @@ def etf_golden_themes():
     """
     cache = load_etf_cache() or {}
     hit, detail = set(), {}
+    ranked = []   # (排序键, theme, detail)：概念模式按新鲜度取TOP-N
     for code, info in cache.items():
         theme = info.get("theme", "")
         bars = info.get("bars", [])
@@ -435,11 +470,23 @@ def etf_golden_themes():
                 golden, age = True, abs(i)
                 break
         bull = ma5 > ma10
-        if golden or bull:
+        if not (golden or bull):
+            continue
+        dev = round((ma5/ma10-1)*100, 2) if ma10 else 0
+        d = {"金叉": golden, "金叉天数": age if golden else None,
+             "MA5偏离": dev, "趋势": "金叉" if golden else "多头排列"}
+        if CONCEPT_MODE:
+            # 排序：金叉优先(0) > 纯多头(1)；金叉天数越近越前；偏离越小(刚启动)越前
+            key = (0 if golden else 1, age if golden else 99, abs(dev))
+            ranked.append((key, theme, d))
+        else:
             hit.add(theme)
-            detail[theme] = {"金叉": golden, "金叉天数": age if golden else None,
-                             "MA5偏离": round((ma5/ma10-1)*100, 2) if ma10 else 0,
-                             "趋势": "金叉" if golden else "多头排列"}
+            detail[theme] = d
+    if CONCEPT_MODE:
+        ranked.sort(key=lambda x: x[0])
+        for _, theme, d in ranked[:CONCEPT_GOLDEN_TOP_N]:
+            hit.add(theme)
+            detail[theme] = d
     return hit, detail
 
 
@@ -652,7 +699,8 @@ def run_theme_radar(repo_root=None):
         import daily_radar
         import importlib
         importlib.reload(daily_radar)   # 用最新代码
-        res = daily_radar.scan(asof=None, apply_dedup=False)
+        # 概念模式让雷达也扫375概念，确保块③题材名与①②口径对齐
+        res = daily_radar.scan(asof=None, apply_dedup=False, use_concept=CONCEPT_MODE)
         if not res.get("ok"):
             return False, {}, res.get("error", "雷达扫描失败")
         return True, res, ""
@@ -1184,13 +1232,13 @@ def build_daily_push(resonance_list=None, emphasized=None, stats=None,
             _k = _hit_name.get(_b.get("hit_count"), "其他")
             cnt[_k] = cnt.get(_k, 0) + 1
         lines.append("")
-        lines.append("🎯【三块研判】①历史行业经验 ②题材ETF趋势 ③题材启动雷达（满足任一即推荐，全中=绝佳）")
+        lines.append("🎯【三块研判】①历史行业经验 ②%s ③题材启动雷达（满足任一即推荐，全中=绝佳）" % BLOCK2_NAME)
         season_th = meta.get("season_themes", [])
         lines.append("   · ①%s月历史强势题材 %d 个%s" % (
             meta.get("season_month", ""), len(season_th),
             ("：" + "、".join(season_th[:8])) if season_th else ""))
         etf_th = meta.get("etf_themes", [])
-        lines.append("   · ②题材ETF均线金叉/多头 %d 个%s" % (
+        lines.append("   · ②题材指数均线金叉/多头 %d 个%s" % (
             meta.get("etf_count", 0), ("：" + "、".join(etf_th[:8])) if etf_th else ""))
         if meta.get("radar_ok"):
             ths = meta.get("radar_themes", [])
@@ -1242,9 +1290,9 @@ def build_daily_push(resonance_list=None, emphasized=None, stats=None,
                 if b.get("season"):
                     extra = " 历史%s月均%+.1f%%/胜率%d%%" % (
                         meta.get("season_month", ""), b["season"].get("均值", 0), b["season"].get("胜率", 0))
-                lines.append("  • %s(%s)%s <- %s%s | ①历史✓ ②ETF✓ ③启动✓ | %s | 相关性:%s" % (
+                lines.append("  • %s(%s)%s <- %s%s | ①历史✓ %s✓ ③启动✓ | %s | 相关性:%s" % (
                     b["name"] or b["code"], b["code"], entry_tag(b), b["theme"] or "-", extra,
-                    b["model"], rel_tag(b)))
+                    BLOCK2_SHORT, b["model"], rel_tag(b)))
             if len(great) > 15:
                 lines.append("  …… 另有 %d 只" % (len(great) - 15))
         if double_list:
@@ -1253,7 +1301,7 @@ def build_daily_push(resonance_list=None, emphasized=None, stats=None,
             for b in double_list[:15]:
                 tags = []
                 if b["block1"]: tags.append("①历史")
-                if b["block2"]: tags.append("②ETF")
+                if b["block2"]: tags.append(BLOCK2_SHORT)
                 if b["block3"]: tags.append("③启动")
                 lines.append("  • %s(%s)%s %s <- %s | %s | 相关性:%s" % (
                     b["name"] or b["code"], b["code"], entry_tag(b), "+".join(tags), b["theme"] or "-",
@@ -1269,7 +1317,7 @@ def build_daily_push(resonance_list=None, emphasized=None, stats=None,
             for b in sorted(single_list, key=single_key)[:12]:
                 tags = []
                 if b["block1"]: tags.append("①历史")
-                if b["block2"]: tags.append("②ETF")
+                if b["block2"]: tags.append(BLOCK2_SHORT)
                 if b["block3"]: tags.append("③启动")
                 lines.append("  • %s(%s)%s %s <- %s | %s | 相关性:%s" % (
                     b["name"] or b["code"], b["code"], entry_tag(b), "+".join(tags), b["theme"] or "-",
@@ -1304,7 +1352,8 @@ def build_daily_push(resonance_list=None, emphasized=None, stats=None,
             lines.append("📌 命中统计：" + "；".join(
                 "%s %d/%d" % (m, s["in_resonant"], s["total"]) for m, s in stats.items()))
     lines.append("")
-    lines.append("（①历史行业经验=题材月度季节性2020-2026；②题材ETF趋势=ETF MA5金叉MA10；③题材启动=雷达两级确认非一日游；三块或关系；相关性=题材内涨幅分位+与题材走势同步度+超额+龙头综合判定；本推送仅展示✅强相关/🐂龙头，⚪中性/⚠️跟风票已过滤；非投资建议）")
+    lines.append("（①历史行业经验=题材月度季节性2020-2026；②%s=%s MA5金叉MA10；③题材启动=雷达两级确认非一日游；三块或关系；相关性=题材内涨幅分位+与题材走势同步度+超额+龙头综合判定；本推送仅展示✅强相关/🐂龙头，⚪中性/⚠️跟风票已过滤；非投资建议）" % (
+        BLOCK2_NAME, "概念指数" if CONCEPT_MODE else "题材ETF"))
     return "\n".join(lines)
 
 
@@ -1317,12 +1366,16 @@ def run_daily(do_push=True, repo_root=None, use_radar=None):
     返回 (推送文本, 报告dict)。供每日 workflow 一键调用。"""
     report = {}
     members = load_sector_members()
-    if not members:
+    if not members and not CONCEPT_MODE:
         n, fail = refresh_sector_members()
         report["sector_members"] = {"ok": n, "fail": fail}
         print("[每日] 首次运行，已刷新行业成分映射: %d行业" % n)
-    res = weekly_resonance_all()
-    save_strong_codes(res)
+    # 概念模式：三块研判直接用概念成分映射，不再联网抓33行业ETF周线共振（省时且口径一致）
+    if CONCEPT_MODE:
+        print("[每日] 概念模式：题材口径=同花顺%d概念，跳过行业ETF周线共振" % len(members))
+    else:
+        res = weekly_resonance_all()
+        save_strong_codes(res)
 
     # ===== 现场运行题材启动雷达（第三块信号）=====
     if use_radar is None:
@@ -1340,9 +1393,10 @@ def run_daily(do_push=True, repo_root=None, use_radar=None):
                        "asof": radar.get("asof", ""), "err": radar_err}
 
     # ===== 三块研判 =====
-    blocks, meta = analyze_three_blocks(res, radar=radar, radar_ok=radar_ok,
+    # 三块研判自己从四大模型台账取候选票，不依赖周线共振 res
+    blocks, meta = analyze_three_blocks(None, radar=radar, radar_ok=radar_ok,
                                         radar_err=radar_err, repo_root=repo_root)
-    text = build_daily_push(res, blocks=blocks, meta=meta)
+    text = build_daily_push([], blocks=blocks, meta=meta)
     report["total_candidates"] = meta["total"]
     report["counts"] = meta["counts"]
     report["rel_counts"] = meta.get("rel_counts", {})
