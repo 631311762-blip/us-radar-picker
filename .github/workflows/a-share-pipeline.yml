@@ -301,6 +301,10 @@ jobs:
           else
             echo "无状态变更"
           fi
+          # 修复(2026-12-08)：运行时残留的未暂存/未跟踪副产物会阻塞 pull --rebase
+          #（报 cannot pull with rebase: You have unstaged changes），导致回写永远推送失败、
+          # 当日台账无法落盘。关键产物已在上方 git add 并 commit，这里 stash 掉残留再 rebase。
+          git stash push --include-untracked -m "pipeline-residual-$(date -u +%s)" >/dev/null 2>&1 || true
           # rebase 到远端最新，避免非 fast-forward；推送失败自动重试 3 次
           git pull --rebase origin main || true
           PUSH_OK=0
