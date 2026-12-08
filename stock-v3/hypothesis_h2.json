@@ -31,24 +31,24 @@
   "start_from": "2026-11-18",
   "groups": {
    "control": {
-    "n_recorded": 90,
-    "n_settled": 24,
+    "n_recorded": 96,
+    "n_settled": 30,
     "stat": {
-     "n": 24,
-     "g10": 22.03,
-     "hit": 37.5
+     "n": 30,
+     "g10": 22.33,
+     "hit": 33.3
     }
    },
    "experiment": {
-    "n_recorded": 90,
-    "n_settled": 24,
+    "n_recorded": 96,
+    "n_settled": 30,
     "stat": {
-     "n": 24,
-     "g10": 22.03,
-     "hit": 37.5
+     "n": 30,
+     "g10": 22.33,
+     "hit": 33.3
     }
    }
   },
-  "n_days_recorded": 15
+  "n_days_recorded": 16
  }
 }

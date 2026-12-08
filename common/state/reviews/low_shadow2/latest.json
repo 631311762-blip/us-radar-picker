@@ -1,21 +1,21 @@
 {
   "model": "low_shadow2",
   "spec": "v2.0 (D+1开盘买; 1/3/5日high+close, 10日close; 胜率R>3%)",
-  "generated_at": "2026-12-07T16:58:14+08:00",
-  "batches": 14,
-  "samples": 101,
-  "win_rate": 0.1281,
+  "generated_at": "2026-12-08T20:02:52+08:00",
+  "batches": 15,
+  "samples": 102,
+  "win_rate": 0.1278,
   "win_rate_basis": "t5_close",
   "by_horizon": {
     "t1_high": {
-      "samples": 100,
-      "win_rate": 0.1,
+      "samples": 101,
+      "win_rate": 0.099,
       "avg_return": -0.047
     },
     "t1_close": {
-      "samples": 100,
-      "win_rate": 0.09,
-      "avg_return": -0.1024
+      "samples": 101,
+      "win_rate": 0.0891,
+      "avg_return": -0.1019
     },
     "t3_high": {
       "samples": 99,
@@ -1227,7 +1227,14 @@
     {
       "code": "920152",
       "name": "昆工科技",
-      "date": "2026-12-04"
+      "date": "2026-12-04",
+      "t1_high": -0.0447,
+      "t1_close": -0.0472
+    },
+    {
+      "code": "688296",
+      "name": "和达科技",
+      "date": "2026-12-07"
     }
   ]
 }

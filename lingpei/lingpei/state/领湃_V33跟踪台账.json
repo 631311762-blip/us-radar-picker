@@ -2794,10 +2794,10 @@
         "done": true
       },
       "t10": {
-        "date": null,
-        "close": null,
-        "ret": null,
-        "done": false
+        "date": "2026-12-08",
+        "close": 135.8,
+        "ret": 0.0713,
+        "done": true
       }
     },
     {
@@ -2835,10 +2835,10 @@
         "done": true
       },
       "t10": {
-        "date": null,
-        "close": null,
-        "ret": null,
-        "done": false
+        "date": "2026-12-08",
+        "close": 25.53,
+        "ret": -0.0101,
+        "done": true
       }
     },
     {
@@ -3274,10 +3274,10 @@
       "entry_close": 21.14,
       "position": "贴线/略破",
       "t3": {
-        "date": null,
-        "close": null,
-        "ret": null,
-        "done": false
+        "date": "2026-12-08",
+        "close": 22.4,
+        "ret": 0.0596,
+        "done": true
       },
       "t5": {
         "date": null,
@@ -3315,10 +3315,10 @@
       "entry_close": 4.85,
       "position": "贴线/略破",
       "t3": {
-        "date": null,
-        "close": null,
-        "ret": null,
-        "done": false
+        "date": "2026-12-08",
+        "close": 5.05,
+        "ret": 0.0412,
+        "done": true
       },
       "t5": {
         "date": null,
@@ -3356,10 +3356,10 @@
       "entry_close": 7.69,
       "position": "深破MA60",
       "t3": {
-        "date": null,
-        "close": null,
-        "ret": null,
-        "done": false
+        "date": "2026-12-08",
+        "close": 8.07,
+        "ret": 0.0494,
+        "done": true
       },
       "t5": {
         "date": null,
@@ -3397,10 +3397,10 @@
       "entry_close": 16.45,
       "position": "MA60上方",
       "t3": {
-        "date": null,
-        "close": null,
-        "ret": null,
-        "done": false
+        "date": "2026-12-08",
+        "close": 17.08,
+        "ret": 0.0383,
+        "done": true
       },
       "t5": {
         "date": null,

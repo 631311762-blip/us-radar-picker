@@ -1452,7 +1452,7 @@
     "break_vol_x": 6.22,
     "score": 0.7697,
     "status": "out",
-    "ret": -2.86,
+    "ret": -2.22,
     "out_date": "2026-12-03",
     "out_reason": "收盘跌破0.5黄金分割线3.00",
     "v3_date": null,
@@ -1461,7 +1461,7 @@
     "hit_dates": [
       "2026-12-01"
     ],
-    "last_check": "2026-12-07",
+    "last_check": "2026-12-08",
     "note": "反包入选后破0.5线出局，持有2日"
   },
   {
@@ -1483,7 +1483,7 @@
     "break_vol_x": 6.92,
     "score": 0.8723,
     "status": "tracking",
-    "ret": -3.85,
+    "ret": -1.71,
     "out_date": null,
     "out_reason": "",
     "v3_date": null,
@@ -1492,7 +1492,7 @@
     "hit_dates": [
       "2026-12-02"
     ],
-    "last_check": "2026-12-07",
+    "last_check": "2026-12-08",
     "note": "反包阳线入选，跟踪5日"
   },
   {
@@ -1514,7 +1514,7 @@
     "break_vol_x": 7.35,
     "score": 0.4408,
     "status": "out",
-    "ret": -5.16,
+    "ret": -3.2,
     "out_date": "2026-12-07",
     "out_reason": "收盘跌破0.5黄金分割线11.01",
     "v3_date": null,
@@ -1524,7 +1524,7 @@
       "2026-12-02",
       "2026-12-03"
     ],
-    "last_check": "2026-12-07",
+    "last_check": "2026-12-08",
     "note": "反包入选后破0.5线出局，持有3日"
   },
   {
@@ -1546,7 +1546,7 @@
     "break_vol_x": 3.85,
     "score": 0.4055,
     "status": "tracking",
-    "ret": 4.65,
+    "ret": 4.93,
     "out_date": null,
     "out_reason": "",
     "v3_date": null,
@@ -1556,7 +1556,7 @@
       "2026-12-02",
       "2026-12-03"
     ],
-    "last_check": "2026-12-07",
+    "last_check": "2026-12-08",
     "note": "反包阳线入选，跟踪5日"
   },
   {
@@ -1578,7 +1578,7 @@
     "break_vol_x": 9.36,
     "score": 0.4188,
     "status": "out",
-    "ret": -2.12,
+    "ret": 0.3,
     "out_date": "2026-12-07",
     "out_reason": "收盘跌破0.5黄金分割线6.49",
     "v3_date": null,
@@ -1587,7 +1587,7 @@
     "hit_dates": [
       "2026-12-03"
     ],
-    "last_check": "2026-12-07",
+    "last_check": "2026-12-08",
     "note": "反包入选后破0.5线出局，持有2日"
   },
   {
@@ -1609,7 +1609,7 @@
     "break_vol_x": 3.9,
     "score": 0.3502,
     "status": "tracking",
-    "ret": 2.45,
+    "ret": 2.9,
     "out_date": null,
     "out_reason": "",
     "v3_date": null,
@@ -1618,7 +1618,162 @@
     "hit_dates": [
       "2026-12-03"
     ],
-    "last_check": "2026-12-07",
+    "last_check": "2026-12-08",
+    "note": "反包阳线入选，跟踪5日"
+  },
+  {
+    "code": "002187",
+    "name": "广百股份",
+    "date": "2026-12-08",
+    "buy_price": 5.45,
+    "gold_500": 5.33,
+    "gold_382": 5.35,
+    "gold_618": 5.3,
+    "gold_h": 5.48,
+    "gold_l": 5.18,
+    "bd_date": "2026-12-04",
+    "b1_date": "2026-10-28",
+    "platform_top": 5.92,
+    "support": 5.25,
+    "plat_conc": 0.875,
+    "body": 4.81,
+    "break_vol_x": 8.26,
+    "score": 0.5824,
+    "status": "tracking",
+    "ret": 0.0,
+    "out_date": null,
+    "out_reason": "",
+    "v3_date": null,
+    "concepts": "创投,黄金概念,电商概念,粤港自贸,央国企改革,网红经济,新零售,免税概念,退税商店,预制菜概念,首发经济,零售概念,机构重仓,深股通,内贸流通,破增发价股,2026中报扭亏,私募重仓,连续亏损",
+    "industry": "商贸零售-零售-百货",
+    "hit_dates": [
+      "2026-12-08"
+    ],
+    "last_check": "2026-12-08",
+    "note": "反包阳线入选，跟踪5日"
+  },
+  {
+    "code": "600628",
+    "name": "新世界",
+    "date": "2026-12-08",
+    "buy_price": 6.07,
+    "gold_500": 6.0,
+    "gold_382": 6.02,
+    "gold_618": 5.98,
+    "gold_h": 6.08,
+    "gold_l": 5.92,
+    "bd_date": "2026-12-04",
+    "b1_date": "2026-11-27",
+    "platform_top": 6.58,
+    "support": 5.82,
+    "plat_conc": 0.883,
+    "body": 2.36,
+    "break_vol_x": 6.22,
+    "score": 0.4603,
+    "status": "tracking",
+    "ret": 0.0,
+    "out_date": null,
+    "out_reason": "",
+    "v3_date": null,
+    "concepts": "长江三角,中药概念,央国企改革,体育产业,新零售,退税商店,谷子经济,冰雪经济,零售概念,沪股通,内贸流通,破增发价股",
+    "industry": "商贸零售-零售-百货",
+    "hit_dates": [
+      "2026-12-08"
+    ],
+    "last_check": "2026-12-08",
+    "note": "反包阳线入选，跟踪5日"
+  },
+  {
+    "code": "603381",
+    "name": "永臻股份",
+    "date": "2026-12-08",
+    "buy_price": 13.94,
+    "gold_500": 13.7,
+    "gold_382": 13.76,
+    "gold_618": 13.64,
+    "gold_h": 13.95,
+    "gold_l": 13.25,
+    "bd_date": "2026-12-07",
+    "b1_date": "2026-11-04",
+    "platform_top": 15.13,
+    "support": 13.81,
+    "plat_conc": 0.9,
+    "body": 3.57,
+    "break_vol_x": 5.89,
+    "score": 0.4141,
+    "status": "tracking",
+    "ret": 0.0,
+    "out_date": null,
+    "out_reason": "",
+    "v3_date": null,
+    "concepts": "光伏概念,储能概念,机器人概念,液冷服务器,人形机器人,融资融券,沪股通,昨日涨停,昨日连板,专精特新,昨日涨停_含一字,昨日连板_含一字,反内卷概念,昨日高振幅,东方财富热股,最近多板,破发股,题材股,私募重仓",
+    "industry": "电气设备-其他电气设备-其他电气设备",
+    "hit_dates": [
+      "2026-12-08"
+    ],
+    "last_check": "2026-12-08",
+    "note": "反包阳线入选，跟踪5日"
+  },
+  {
+    "code": "000528",
+    "name": "柳    工",
+    "date": "2026-12-08",
+    "buy_price": 7.62,
+    "gold_500": 7.54,
+    "gold_382": 7.56,
+    "gold_618": 7.52,
+    "gold_h": 7.63,
+    "gold_l": 7.44,
+    "bd_date": "2026-12-04",
+    "b1_date": "2026-10-23",
+    "platform_top": 8.24,
+    "support": 7.5,
+    "plat_conc": 0.913,
+    "body": 2.14,
+    "break_vol_x": 5.12,
+    "score": 0.3565,
+    "status": "tracking",
+    "ret": 0.0,
+    "out_date": null,
+    "out_reason": "",
+    "v3_date": null,
+    "concepts": "核能核电,西部大开发,央国企改革,一带一路,人工智能,工程机械概念,中俄贸易概念,机器人概念,新型工业化,雅下水电概念,AI应用,农机,高端装备,转债标的,深成500,融资融券,中证500,深股通,富时罗素,标准普尔,小盘股,小盘价值",
+    "industry": "机械设备-专用设备-工程机械",
+    "hit_dates": [
+      "2026-12-08"
+    ],
+    "last_check": "2026-12-08",
+    "note": "反包阳线入选，跟踪5日"
+  },
+  {
+    "code": "603081",
+    "name": "大丰实业",
+    "date": "2026-12-08",
+    "buy_price": 9.2,
+    "gold_500": 9.09,
+    "gold_382": 9.11,
+    "gold_618": 9.06,
+    "gold_h": 9.22,
+    "gold_l": 8.83,
+    "bd_date": "2026-12-07",
+    "b1_date": "2026-10-29",
+    "platform_top": 10.37,
+    "support": 9.19,
+    "plat_conc": 0.893,
+    "body": 2.56,
+    "break_vol_x": 8.6,
+    "score": 0.3264,
+    "status": "tracking",
+    "ret": 0.0,
+    "out_date": null,
+    "out_reason": "",
+    "v3_date": null,
+    "concepts": "体育产业,PPP模式,虚拟现实,雄安新区,裸眼3D,人形机器人,首发经济,文娱消费,沪股通,昨日高振幅,基金减仓,外资背景",
+    "industry": "机械设备-专用设备-其他专用机械",
+    "hit_dates": [
+      "2026-12-08"
+    ],
+    "last_check": "2026-12-08",
     "note": "反包阳线入选，跟踪5日"
   }
 ]

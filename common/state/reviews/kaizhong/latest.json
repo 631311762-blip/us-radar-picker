@@ -1,10 +1,10 @@
 {
   "model": "kaizhong",
   "spec": "v2.0 (D+1开盘买; 1/3/5日high+close, 10日close; 胜率R>3%)",
-  "generated_at": "2026-12-07T16:58:14+08:00",
-  "batches": 15,
+  "generated_at": "2026-12-08T20:02:52+08:00",
+  "batches": 16,
   "samples": 60,
-  "win_rate": 0.178,
+  "win_rate": 0.1748,
   "win_rate_basis": "t5_close",
   "by_horizon": {
     "t1_high": {
@@ -18,24 +18,24 @@
       "avg_return": -0.0317
     },
     "t3_high": {
-      "samples": 48,
-      "win_rate": 0.375,
-      "avg_return": 0.015
+      "samples": 54,
+      "win_rate": 0.3704,
+      "avg_return": 0.0179
     },
     "t3_close": {
-      "samples": 48,
-      "win_rate": 0.3125,
-      "avg_return": -0.0185
+      "samples": 54,
+      "win_rate": 0.3148,
+      "avg_return": -0.0131
     },
     "t5_high": {
-      "samples": 38,
-      "win_rate": 0.3947,
-      "avg_return": -0.0072
+      "samples": 44,
+      "win_rate": 0.3636,
+      "avg_return": 0.0014
     },
     "t5_close": {
-      "samples": 38,
-      "win_rate": 0.2368,
-      "avg_return": -0.0478
+      "samples": 44,
+      "win_rate": 0.2273,
+      "avg_return": -0.0355
     },
     "t10_close": {
       "samples": 23,
@@ -492,7 +492,9 @@
       "t1_high": 0.0483,
       "t1_close": 0.0322,
       "t3_high": 0.0204,
-      "t3_close": -0.0422
+      "t3_close": -0.0422,
+      "t5_high": 0.0113,
+      "t5_close": 0.0104
     },
     {
       "code": "688128",
@@ -501,7 +503,9 @@
       "t1_high": 0.0049,
       "t1_close": -0.0124,
       "t3_high": 0.0116,
-      "t3_close": -0.0182
+      "t3_close": -0.0182,
+      "t5_high": 0.0182,
+      "t5_close": 0.0111
     },
     {
       "code": "301311",
@@ -510,7 +514,9 @@
       "t1_high": 0.0951,
       "t1_close": 0.0613,
       "t3_high": 0.255,
-      "t3_close": 0.1599
+      "t3_close": 0.1599,
+      "t5_high": 0.4817,
+      "t5_close": 0.4183
     },
     {
       "code": "603258",
@@ -519,7 +525,9 @@
       "t1_high": 0.0007,
       "t1_close": -0.0204,
       "t3_high": -0.0241,
-      "t3_close": -0.1043
+      "t3_close": -0.1043,
+      "t5_high": -0.0649,
+      "t5_close": -0.0649
     },
     {
       "code": "300637",
@@ -528,7 +536,9 @@
       "t1_high": 0.001,
       "t1_close": -0.0165,
       "t3_high": 0.0309,
-      "t3_close": -0.068
+      "t3_close": -0.068,
+      "t5_high": -0.0763,
+      "t5_close": -0.0794
     },
     {
       "code": "300310",
@@ -537,7 +547,9 @@
       "t1_high": 0.059,
       "t1_close": 0.0459,
       "t3_high": 0.1419,
-      "t3_close": 0.0961
+      "t3_close": 0.0961,
+      "t5_high": -0.0349,
+      "t5_close": -0.0415
     },
     {
       "code": "603680",
@@ -580,42 +592,54 @@
       "name": "昆船智能",
       "date": "2026-12-02",
       "t1_high": 0.1894,
-      "t1_close": 0.0993
+      "t1_close": 0.0993,
+      "t3_high": 0.4043,
+      "t3_close": 0.3442
     },
     {
       "code": "300310",
       "name": "宜通世纪",
       "date": "2026-12-02",
       "t1_high": 0.0717,
-      "t1_close": 0.0287
+      "t1_close": 0.0287,
+      "t3_high": -0.0943,
+      "t3_close": -0.1004
     },
     {
       "code": "600728",
       "name": "佳都科技",
       "date": "2026-12-02",
       "t1_high": -0.0759,
-      "t1_close": -0.1148
+      "t1_close": -0.1148,
+      "t3_high": -0.1051,
+      "t3_close": -0.1051
     },
     {
       "code": "002982",
       "name": "湘佳股份",
       "date": "2026-12-02",
       "t1_high": 0.0247,
-      "t1_close": -0.0255
+      "t1_close": -0.0255,
+      "t3_high": -0.0031,
+      "t3_close": -0.0046
     },
     {
       "code": "603680",
       "name": "今创集团",
       "date": "2026-12-02",
       "t1_high": 0.037,
-      "t1_close": 0.0018
+      "t1_close": 0.0018,
+      "t3_high": 0.0685,
+      "t3_close": 0.0658
     },
     {
       "code": "301318",
       "name": "维海德",
       "date": "2026-12-02",
       "t1_high": -0.011,
-      "t1_close": -0.0717
+      "t1_close": -0.0717,
+      "t3_high": -0.0198,
+      "t3_close": -0.0207
     },
     {
       "code": "300310",
