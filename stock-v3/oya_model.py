@@ -837,17 +837,30 @@ def render_follow_md(r, whitelist=None):
             active.append((x, ret, hi_ret, stop, days, gap_note))
         # 窗口外（首推已超5日）且窗口内未触发终止信号：静默退出，不展示也不写台账
 
+    # 历史段每天刷新雷达标签（2026-12-09）：用当天行情重算，含炸板/题材退潮、跟风缩量转强升级
+    _follow = {}
+    try:
+        import theme_attr as _ta
+        _fdate = r.get("base_date") if isinstance(r, dict) else None
+        _fcodes = [x["code"] for x, *_ in active] + [x[0]["code"] for x in just_stopped]
+        if _fcodes:
+            _follow = _ta.follow_tags(_fcodes, date=_fdate)
+    except Exception as _e:
+        print("  [警告] 奥雅历史段雷达标签失败(不影响推送):", _e)
+    def _ftag(code):
+        return ("｜" + _follow[code]) if _follow.get(code) else ""
+
     # 未触发终止信号且仍上涨：一直跟
     for x, ret, hi_ret, stop, days, gap_note in active:
         flag = "🔥" if ret >= 20 else "↗"
         tail = f"｜{gap_note}" if gap_note else ""
-        md.append(f"- {flag} **{x['name']}** `{x['code']}` 首推{x['date']} 第{days+1}日｜"
+        md.append(f"- {flag} **{x['name']}** `{x['code']}`{_ftag(x['code'])} 首推{x['date']} 第{days+1}日｜"
                   f"现价{_c0_px(x, ret):.2f}　累计 **{ret:+.1f}%**（最高{hi_ret:+.1f}%）｜"
                   f"止损{stop} 仍强势{tail}")
     # 刚触发终止信号：说明一次并写入台账
     for x, ret, hi_ret, stop, days, sd, sreason, sdetail, gap_note in just_stopped:
         tail = f"｜{gap_note}" if gap_note else ""
-        md.append(f"- ⛔ **{x['name']}** `{x['code']}` 首推{x['date']}｜"
+        md.append(f"- ⛔ **{x['name']}** `{x['code']}`{_ftag(x['code'])} 首推{x['date']}｜"
                   f"{sd} {sreason}（{sdetail}）　跟踪终止，累计{ret:+.1f}%（最高{hi_ret:+.1f}%）{tail}")
         stopped[x["code"]] = x["date"]
     if just_stopped:

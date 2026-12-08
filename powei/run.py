@@ -77,11 +77,7 @@ _THEME_TAGS = {}   # 当日 {code: 精简标签}
 
 def _theme_mark(code):
     c = "".join(ch for ch in str(code) if ch.isdigit())[-6:]
-    t = _THEME_TAGS.get(c) or ""
-    # 2026-12-08 用户要求：每只票都要有题材+相关度+定位；不同步也展示；无题材兜底
-    if not t:
-        return " 题材：（无题材）"
-    return " 题材：" + t
+    return ("｜" + _THEME_TAGS[c]) if _THEME_TAGS.get(c) else ""
 
 MODEL_NAME = "powei"
 MODEL_LABEL = "破位后上涨模型（假破位收复）"
@@ -173,22 +169,9 @@ def _norm(bars):
 #   科创(sh688*) → 科创50(sh000688)；创业板(sz30*/sz301*) → 创业板指(sz399006)；其余 → 上证(sh000001)
 INDEX_BY_BOARD = {"sh": "sh000001", "cyb": "sz399006", "kc": "sh000688"}
 
-def _pure_code(code):
-    """归一化成纯6位数字：兼容带前缀(sh688306/sz300528)与纯6位(688306/300750)两种格式。
-
-    修复(2026-12-08)：原 _board_key/_limit_pct 只匹配 'sh688'/'sz30' 前缀，
-    而主线 universe 传入的是纯6位code(如 '300750')，导致双创被全部误判为主板
-    （指数归属判成上证、涨停阈值判成10%）。此函数统一提取数字主体后再判断。
-    """
-    s = "".join(ch for ch in str(code or "") if ch.isdigit())[-6:]
-    return s.zfill(6) if s else ""
-
 def _board_key(code):
-    """板块键：kc科创(688) / cyb创业(30,301) / sh主板。兼容带前缀与纯6位。"""
-    c = _pure_code(code)
-    if c.startswith("688"): return "kc"
-    if c.startswith(("30", "301")): return "cyb"
-    return "sh"
+    c = str(code)
+    return "kc" if c.startswith("sh688") else ("cyb" if c.startswith(("sz30", "sz301")) else "sh")
 
 def load_index_chg(count=90):
     """拉三大指数日线，返回 {board_key: {day: 涨跌幅%}}。失败返回空dict(不降权,不影响主流程)。"""
@@ -351,12 +334,11 @@ def _support(win):
     return best, True
 
 def _limit_pct(code, name=""):
-    """按板块返回涨跌停幅度（用于封板涨停识别）。兼容带前缀与纯6位。"""
+    """按板块返回涨跌停幅度（用于封板涨停识别）。"""
+    s = (code or "").lower()
     if "st" in (name or "").lower(): return 0.05
-    s = str(code or "").lower()
     if s.startswith("bj"): return 0.30
-    c = _pure_code(code)
-    if c.startswith(("688", "30", "301")): return 0.20
+    if s.startswith("sh688") or s.startswith("sz30"): return 0.20
     return 0.10
 
 def _is_sealed(bars, idx, code, name=""):
@@ -1174,26 +1156,13 @@ def _recent_recommended_codes(today, positions, window=None):
 
 def _push_report(top_picks, today, positions=None, skipped=0, gapdown_picks=None,
                  idx_chg=None, limitup_by_day=None):
-    """三段式推送：①当日新提示 ②历史持仓跟进 ③破位重点(常山北明式跳空低开)。无表格。"""
-    # 题材归属标签（2026-12-08：扩展覆盖本日推荐 + 历史持仓，标注龙头/跟风/强相关/同步）
-    # 失败不影响推送。同花顺题材库按个股实际所属题材判定，含 r 值与龙头定位。
+    """三段式推送：①当日新提示 ②历史持仓跟进 ③破位重点(常山北明式跳空低开)。无表格。
+    2026-12-08: 当日新提示每只附三维上下文(大盘/行业联动/消息面)。"""
+    # 题材归属标签（失败不影响推送）
     global _THEME_TAGS
     if theme_attr is not None:
         try:
-            _tag_codes = []
-            for e in top_picks:
-                pc = "".join(ch for ch in str(e.get("code", "")) if ch.isdigit())[-6:]
-                if pc:
-                    _tag_codes.append(pc)
-            for p in (positions or []):
-                pc = "".join(ch for ch in str(p.get("code", "")) if ch.isdigit())[-6:]
-                if pc:
-                    _tag_codes.append(pc)
-            for g in (gapdown_picks or []):
-                pc = "".join(ch for ch in str(g.get("code", "")) if ch.isdigit())[-6:]
-                if pc:
-                    _tag_codes.append(pc)
-            _THEME_TAGS = theme_attr.tag_codes(sorted(set(_tag_codes)), date=today)
+            _THEME_TAGS = theme_attr.tag_codes([e["code"] for e in top_picks], date=today)
         except Exception as _e:
             print("[powei] 题材标签生成失败(不影响推送): %s" % _e)
     _dup = ("（已剔除近%d日推荐过的%d只）" % (CONST["DEDUP_DAYS"], skipped)) if skipped else ""
@@ -1207,33 +1176,61 @@ def _push_report(top_picks, today, positions=None, skipped=0, gapdown_picks=None
     for e in top_picks:
         sc = e.get("second_confirm")
         tag = " 🔺二次确认" if isinstance(sc, dict) and sc.get("sc_age", 99) <= CONST["SECOND_CONFIRM_FRESH"] else ""
+        # 2026-12-07: 跟风补涨标注（提示日超额越高，胜率越低）
+        ex = e.get("excess")
+        ex_tag = ""
+        if ex is not None:
+            lvl = "高" if ex >= 8 else ("中" if ex >= 5 else "低")
+            ex_tag = " ｜ 超额%+.1f%%跟风%s" % (ex, lvl)
+        if e.get("sector_follow"):
+            ex_tag += "⚠️板块跟风降权"
         sd = (e.get("sig_day") or "")[5:]
-        # 2026-12-08 用户要求：去掉「超额X%跟风高/中/低」「板块跟风降权」等看不懂字段，行格式精简
-        lines.append("- %s %s%s ｜ 提示日%s ｜ 评分%d ｜ 支撑%.2f" % (
-            e["code"], (e.get("name", "") + _resonance_mark(e["code"]) + _theme_mark(e["code"])), tag, sd, score_v2(e), e["support"]))
+        lines.append("- %s %s%s ｜ 提示日%s ｜ 评分%d ｜ 支撑%.2f%s" % (
+            e["code"], (e.get("name", "") + _resonance_mark(e["code"]) + _theme_mark(e["code"])), tag, sd, score_v2(e), e["support"], ex_tag))
+        # 2026-12-08: 三维上下文(大盘/行业联动/消息面)，仅当日提示票
+        ctx = build_context_note(e, idx_chg or {}, limitup_by_day or {}, fetch_news=True)
+        if ctx:
+            lines.append("    ↳ %s" % ctx)
     # 历史持仓跟进
     positions = positions if positions is not None else []
     # 2026-12-02 用户要求：历史持仓累计跌幅≥7%(相对推荐基准价entry)→不再推送
     positions = [p for p in positions if (p.get("final_ret") is None or p["final_ret"] > -7.0)]
     active = [p for p in positions if p.get("status") == "持有中"]
     closed = [p for p in positions if p.get("status") != "持有中"]
-    # 2026-12-08 用户要求：历史跟踪精简——只推持有中；已止损(破位)/已到期结算不再推送
-    if active:
-        lines += ["", "【持仓跟进·持有中 %d只】" % len(active)]
+    # 持仓段每天刷新雷达标签（2026-12-09）：用当天行情重算，含炸板/题材退潮
+    _follow = {}
+    if theme_attr is not None and positions:
+        try:
+            _follow = theme_attr.follow_tags([p["code"] for p in positions], date=today)
+        except Exception as _e:
+            print("[powei] 持仓段雷达标签失败(不影响推送): %s" % _e)
+    def _ftag(code):
+        return ("｜" + _follow[code]) if _follow.get(code) else ""
+    if active or closed:
+        lines += ["", "【持仓跟进】"]
         for p in active:
             last = p.get("path", [])[-1] if p.get("path") else {}
             ret = p.get("final_ret") or 0
             sign = "+" if ret > 0 else ""
+            # 首推第几天：path里已记录的交易日数（首推当天=第1天）
             day_n = len(p.get("path", [])) or 1
             lines.append("- %s %s%s ｜ 首推第%d天 ｜ 基准%.2f→现%.2f ｜ %s%.2f%% ｜ 止损%.2f" % (
-                p["code"], p["name"], _theme_mark(p["code"]), day_n, p["entry"], last.get("close", p["entry"]), sign, ret, p["stop"]))
+                p["code"], p["name"], _ftag(p["code"]), day_n, p["entry"], last.get("close", p["entry"]), sign, ret, p["stop"]))
+        for p in closed:
+            ret = p.get("final_ret") or 0
+            sign = "+" if ret > 0 else ""
+            day_n = len(p.get("path", [])) or 1
+            sd = (p.get("start_date") or "")[5:]
+            lines.append("- %s %s%s ｜ 首推%s(第%d天) ｜ 基准%.2f→%.2f ｜ %s%.2f%% ｜ 已%s(%s)" % (
+                p["code"], p["name"], _ftag(p["code"]), sd, day_n, p["entry"], p.get("exit_price", p["entry"]), sign, ret,
+                p.get("status", "平仓").replace("已",""), (p.get("exit_date") or "")[5:]))
     # 第三段：破位重点——常山北明式「跳空低开洗盘」当日提示
     gapdown_picks = gapdown_picks or []
     if gapdown_picks:
         lines += ["", "【破位重点1：常山北明式样本提示】"]
         for g in gapdown_picks:
-            lines.append("- %s %s%s ｜ 提示日%s ｜ 今日跳空低开%+.1f%%(盘低%+.1f%%) ｜ 最低%.2f贴成本线%+.1f%% ｜ 平台%.1fx→今日%.1fx缩量" % (
-                g["code"], g["name"], _theme_mark(g["code"]), g["sig_day"][5:], g["gap_open"], g["gap_low"],
+            lines.append("- %s %s ｜ 提示日%s ｜ 今日跳空低开%+.1f%%(盘低%+.1f%%) ｜ 最低%.2f贴成本线%+.1f%% ｜ 平台%.1fx→今日%.1fx缩量" % (
+                g["code"], g["name"], g["sig_day"][5:], g["gap_open"], g["gap_low"],
                 g["low"], g["floor_pct"], g["plat_avg"], g["gd_vr"]))
         lines.append("  形态：涨停放量→天量平台→大跳空低开缩量→回踩成本线双优区(-8%~+2%)；只取本波首次标准大跳空，关注次日反包，反包涨停为发动信号。")
     else:
@@ -1336,138 +1333,16 @@ def run_selftest():
                 (e["r20"] or 0) * 100, (e["peak20"] or 0) * 100, e["age"]))
 
 
-def count_limitups_realtime():
-    """补发专用：用新浪实时行情列表统计当日收盘涨停家数(凌晨未开盘=上一交易日收盘)。
-    返回 (count, day)。失败返回 (None, None)。"""
-    import requests
-    H = {"User-Agent": "Mozilla/5.0", "Referer": "https://finance.sina.com.cn"}
-    base = ("http://vip.stock.finance.sina.com.cn/quotes_service/api/json_v2.php/"
-            "Market_Center.getHQNodeData?page={p}&num=100&sort=changepercent&asc=0&node=hs_a&symbol=&_s_r_a=page")
-    rows = []
-    try:
-        for p in range(1, 9):
-            r = requests.get(base.format(p=p), headers=H, timeout=12)
-            d = r.json()
-            if not d:
-                break
-            rows += d
-    except Exception as ex:
-        log("涨停家数统计失败(%s)，跳过" % type(ex).__name__)
-        return None, None
-    zt = 0
-    day = None
-    for x in rows:
-        try:
-            chg = float(x["changepercent"]); trade = float(x["trade"]); high = float(x["high"])
-            code = x["symbol"]
-            if "ST" in x.get("name", "") or "退" in x.get("name", ""):
-                continue
-            lim = 19.8 if code.startswith(("sz30", "sh688", "sz301")) else 9.8
-            if chg >= lim and abs(trade - high) < 0.011:
-                zt += 1
-        except Exception:
-            pass
-    return zt, day
-
-
-def _kline_sigchg(code_full, day):
-    """联网取某票在 day 的当日涨幅%（相对前一交易日收盘）。失败返回 None。"""
-    import requests
-    try:
-        url = ("https://quotes.sina.cn/cn/api/jsonp_v2.php/var%20_x=/"
-               "CN_MarketDataService.getKLineData?symbol=" + code_full +
-               "&scale=240&ma=no&datalen=8")
-        r = requests.get(url, headers={"User-Agent": "Mozilla/5.0",
-                                       "Referer": "https://finance.sina.com.cn"}, timeout=10)
-        m = re.search(r"\((\[.*\])\)", r.text, re.S)
-        if not m:
-            return None
-        ks = json.loads(m.group(1))
-        days = [x["day"] for x in ks]
-        if day in days:
-            i = days.index(day)
-            if i >= 1:
-                return round((float(ks[i]["close"]) / float(ks[i - 1]["close"]) - 1) * 100, 2)
-    except Exception:
-        pass
-    return None
-
-
-def run_replay_push(date):
-    """补发模式：读指定日期的归档候选，用【当前最新版】评分/降权/推送函数链重发微信。
-    用于「按最新规则重发历史某天推送」。不写台账、不改持仓。"""
-    import requests
-    log("=== 补发模式：按最新版规则重发 %s 推送 ===" % date)
-    js = os.path.join(ARCHIVE_DIR, "%s.json" % date)
-    if not os.path.exists(js):
-        log("无归档 %s，无法补发" % js)
-        return False
-    arch = json.load(open(js, encoding="utf-8"))
-    # 当日新信号(age==0 且 sig_day==date)，代码补前缀
-    def pref(c):
-        c = str(c)
-        return c if c.startswith(("sh", "sz")) else (("sh" if c.startswith("6") else "sz") + c)
-    picks = []
-    for p in arch.get("picks", []):
-        if p.get("age") == 0 and p.get("sig_day") == date:
-            e = dict(p)
-            e["code"] = pref(e["code"])
-            picks.append(e)
-    log("归档当日信号 %d 只，按最新版评分取前 %d" % (len(picks), CONST["TOP_PUSH_N"]))
-    # 联网补当日涨幅(归档可能无sig_chg)
-    for e in picks:
-        if e.get("sig_chg") is None:
-            e["sig_chg"] = _kline_sigchg(e["code"], date)
-    # 大盘指数 + 涨停家数
-    # 涨停家数优先用 REPLAY_ZT_COUNT 显式指定(补发历史日精确可控), 否则用实时统计
-    idx_chg = load_index_chg()
-    zt_env = os.environ.get("REPLAY_ZT_COUNT", "").strip()
-    if zt_env:
-        try:
-            zt = int(float(zt_env))
-        except ValueError:
-            zt, _ = count_limitups_realtime()
-    else:
-        zt, _ = count_limitups_realtime()
-    limitup_by_day = {date: zt} if zt is not None else {}
-    log("涨停家数(补发)=%s%s" % (zt, " [环境变量指定]" if zt_env else " [实时统计]"))
-    # 最新版: 注入超额+板块跟风
-    inject_excess(picks, idx_chg, limitup_by_day)
-    # 最新版评分排序取Top6
-    picks.sort(key=score_v2, reverse=True)
-    picks = picks[:CONST["TOP_PUSH_N"]]
-    # 持仓跟进: 读台账, 完全交给 _push_report 判定
-    positions = []
-    try:
-        h = json.load(open(HOLDINGS_FILE, encoding="utf-8"))
-        positions = [p for p in h.get("positions", []) if p.get("status") == "持有中"]
-    except Exception:
-        pass
-    # 最新版推送函数(含三维上下文)
-    _push_report(picks, date, positions=positions, skipped=0, gapdown_picks=[],
-                 idx_chg=idx_chg, limitup_by_day=limitup_by_day)
-    log("补发完成：%s 精选 %d 只" % (date, len(picks)))
-    return True
-
-
-
 def main():
     ap = argparse.ArgumentParser(description="破位后上涨模型（合并流水线模块）")
-    ap.add_argument("--mode", default="review", choices=["review", "backtest", "selftest", "replay-push"])
+    ap.add_argument("--mode", default="review", choices=["review", "backtest", "selftest"])
     ap.add_argument("--max-age", type=int, default=None, help="仅输出近 N 交易日收复的信号")
     ap.add_argument("--top", type=int, default=None, help="进入台账/推送的前 N 只")
-    ap.add_argument("--date", default=None, help="replay-push 模式：要补发的日期 YYYY-MM-DD")
     a = ap.parse_args()
 
     if a.mode == "selftest":
         run_selftest()
         return 0
-
-    if a.mode == "replay-push":
-        if not a.date:
-            log("replay-push 需要 --date YYYY-MM-DD")
-            return 1
-        return 0 if run_replay_push(a.date) else 1
 
     from common.kit import ModelContext
     ctx = ModelContext(MODEL_NAME)

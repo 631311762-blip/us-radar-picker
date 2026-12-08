@@ -405,6 +405,136 @@ def radar_tags(codes, date=None):
     return {c: cache[c] for c in codes if c in cache and cache[c]}
 
 
+def _follow_cache_path(date):
+    """历史跟踪段标签的独立缓存（与当日段 *.radar.json 隔离，互不污染）"""
+    return os.path.join(CACHE_DIR, (date or "latest") + ".radar-follow.json")
+
+
+def _load_follow_cache(date):
+    try:
+        with open(_follow_cache_path(date), encoding="utf-8") as f:
+            return json.load(f)
+    except Exception:
+        return {}
+
+
+def _save_follow_cache(date, data):
+    try:
+        os.makedirs(CACHE_DIR, exist_ok=True)
+        tmp = _follow_cache_path(date) + ".tmp"
+        with open(tmp, "w", encoding="utf-8") as f:
+            json.dump(data, f, ensure_ascii=False)
+        os.replace(tmp, _follow_cache_path(date))
+    except Exception as e:
+        print("[theme_radar] 跟踪段缓存写入失败(不影响判定): %s" % e, file=sys.stderr)
+
+
+def radar_follow_tags(codes, date=None):
+    """历史跟踪段专用：用【当天】行情重算题材状态+龙头定位（每天刷新）。
+
+    与 radar_tags（当日新信号段）的区别：
+      1. 独立缓存（*.radar-follow.json），不污染当日段；
+      2. 新增退潮枚举：触板未封=⚠️炸板退潮、题材熄火且收跌=↘题材退潮；
+      3. 封板票按当天缩量封板排名重新定位——故"跟风缩量转强"会自动升级为潜龙。
+
+    失败安全：无信号返回空串，异常不抛出。返回 {code: label}。"""
+    global _MARKET, _DATES, _BASE_LU, _STATE_CACHE, _RANK_CACHE
+    if _CM is None or not THEMES:
+        return {}
+    codes = [_code(c) for c in codes if str(c).strip()]
+    if not codes:
+        return {}
+    date = date or datetime.now().strftime("%Y-%m-%d")
+    # 兼容 "12-08" 短日期，统一补成当年完整日期（保证缓存 key 一致）
+    if len(date) < 10:
+        date = datetime.now().strftime("%Y-") + date
+    cache = _load_follow_cache(date)
+    need = [c for c in codes if c not in cache]
+    if not need:
+        return {c: cache[c] for c in codes if c in cache and cache[c]}
+
+    # 行情加载：若当日段已加载过同一天则复用，避免二次 IO
+    if not (_DATES and _DATES[-1] >= date[:10]):
+        _MARKET, dates = _load_market(date)
+        _DATES = dates
+    dates = _DATES
+    if not dates:
+        return {}
+    asof = min(date, dates[-1])
+    if asof not in dates[-5:]:
+        asof = dates[-1]
+    # 全市场当日涨停占比基准（跟踪段独立算，不依赖当日段状态）
+    lu = tot = 0
+    for c0, m in _MARKET.items():
+        b = m.get(asof)
+        pc = _prev_close(c0, asof, dates)
+        if b and pc and pc > 0:
+            tot += 1
+            if (float(b["close"]) / pc - 1) * 100 >= _lim(c0):
+                lu += 1
+    base_lu = lu / tot * 100 if tot else 0
+    state_cache = {}
+
+    def get_state(t):
+        if t not in state_cache:
+            state_cache[t] = _theme_state(t, asof, dates, base_lu)
+        return state_cache[t]
+
+    rank_cache = {}
+    for c in need:
+        themes = _stock_themes(c)
+        b = _MARKET.get(c, {}).get(asof)
+        pc = _prev_close(c, asof, dates)
+        if not b or not pc or pc <= 0:
+            cache[c] = ""
+            continue
+        chg = (float(b["close"]) / pc - 1) * 100
+        hi_chg = (float(b["high"]) / pc - 1) * 100
+        lim = _lim(c)
+        started = [(t, get_state(t)) for t in themes
+                   if get_state(t) and get_state(t)["started"]]
+
+        # ① 题材仍启动 + 个股封板 → 用当天排名重新定位（缩量转强自动升级）
+        if started and chg >= lim:
+            ranked = []
+            for t, st in started:
+                if t not in rank_cache:
+                    rank_cache[t] = _candidate_rank(t, st, asof, dates)
+                rk = rank_cache[t].get(c)
+                if rk:
+                    ranked.append((rk[0], t, st, rk[1]))
+            if ranked:
+                ranked.sort(key=lambda x: (x[0], -x[3]))
+                rank, t, st, total = ranked[0]
+                state_label = "✅启动确认" if st["continued"] and st["ms"] >= 2 else "⚡今日启动"
+                if rank == 1:
+                    pos = "🔥潜龙①(缩量封板)"
+                elif rank <= 3:
+                    pos = "🔥候补T%d" % rank
+                else:
+                    pos = "跟风涨停"
+                cache[c] = "%s·%s·%s(封板T%d/%d)" % (t, state_label, pos, rank, total)
+                continue
+        # ② 炸板退潮：盘中触及涨停但收盘未封住
+        if hi_chg >= lim - 0.2 and chg < lim - 0.2:
+            cache[c] = "⚠️炸板退潮(触板未封 收%.1f%%)" % chg
+            continue
+        # ③ 题材熄火 + 个股收跌 → 题材退潮
+        if not started and chg < 0:
+            cache[c] = "↘题材退潮(收%.1f%%)" % chg
+            continue
+        # ④ 题材仍启动但个股未封板 → 未封板跟随（当天刷新）
+        if started:
+            t, st = max(started, key=lambda x: x[1]["ex_lu"])
+            state_label = "✅启动确认" if st["continued"] and st["ms"] >= 2 else "⚡今日启动"
+            cache[c] = "%s·%s·未封板跟随" % (t, state_label)
+            continue
+        cache[c] = ""
+
+    _save_follow_cache(date, cache)
+    return {c: cache[c] for c in codes if c in cache and cache[c]}
+
+
 def main():
     ap = argparse.ArgumentParser(description="f10 题材启动+龙头标签")
     ap.add_argument("codes", nargs="+")

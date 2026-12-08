@@ -85,7 +85,6 @@ try:
     import theme_attr   # 通用题材归属判定（共享K线+按天缓存，四模型共用）
 except Exception as _e:
     theme_attr = None
-    print(f"[yida] 题材归属模块加载失败(不影响推送): {_e}", flush=True)
 try:
     import score as yscore   # v7.0 评分模块(逻辑回归,纯Python无sklearn依赖)
 except Exception as _e:
@@ -663,22 +662,17 @@ def _golden_block():
     return lines
 
 
-def _push_two_section(ctx, picks, universe, cfg, ref_date=None):
+def _push_two_section(ctx, picks, universe, cfg):
     """严格两段式推送（用户定版 2026-11-24）：
     第一段 = 当天提示的票（signal == 最新交易日/最新提示日）
     第二段 = 历史提示、仍在5日观察期、且未破位的票
     ★ 破位/缩量的票 → 直接剔除，完全不推送（无退出告知段）
     ★ 观察期满(≥5交易日) → 自然剔除
-    ref_date: 仅用于回溯复现(如补推昨天),线上日常不传=系统当天。
     """
     import datetime
     use_top6_flag = bool(cfg.get("score_top6", True)) and yscore is not None
-    if ref_date:
-        today_full = ref_date
-        today = ref_date[5:]
-    else:
-        today = datetime.datetime.now(kit.cm.BJT).strftime("%m-%d")
-        today_full = datetime.datetime.now(kit.cm.BJT).strftime("%Y-%m-%d")
+    today = datetime.datetime.now(kit.cm.BJT).strftime("%m-%d")
+    today_full = datetime.datetime.now(kit.cm.BJT).strftime("%Y-%m-%d")
 
     # 1) 汇总所有信号：台账历史 + 本次 picks（picks 参数最全，覆盖同 key）
     allsig = _load_reco_signals(ctx)
@@ -687,10 +681,7 @@ def _push_two_section(ctx, picks, universe, cfg, ref_date=None):
         signal = p.get("signal", "")
         if not code or not signal:
             continue
-        # ★v7.6关键修复：必须用 dict(p) 保留 main() 已标好的 in_top6/score_p 等评分字段。
-        #   v7.4/v7.5 曾在此逐字段重建dict、漏掉in_top6 → 当日23只全被Top6过滤吃成0只。
-        _item = dict(p)
-        _item.update(dict(
+        allsig[(code, signal)] = dict(
             code=code, name=p.get("name", ""), signal=signal,
             buy=p.get("buy"), vol_mult=p.get("vol_mult"),
             decline=p.get("decline"), cv=p.get("cv"),
@@ -699,8 +690,7 @@ def _push_two_section(ctx, picks, universe, cfg, ref_date=None):
             tier=p.get("tier", 2), fake_break=p.get("fake_break", False),
             plat_cv=p.get("plat_cv"), d1_baoyin=p.get("d1_baoyin"),
             d0_limit_up=p.get("d0_limit_up"),
-        ))
-        allsig[(code, signal)] = _item
+        )
 
     # 2) v6.4铁律：第一段=当天新提示，signal必须严格等于系统当日(today_full)。
     #    绝不用max(台账signal)冒充当天——否则流水线失败当天会把昨日信号重推。
@@ -746,18 +736,27 @@ def _push_two_section(ctx, picks, universe, cfg, ref_date=None):
         (seg1 if sig_date == latest_signal else seg2).append(item)
 
     # 4) 组装推送（只有两段，票名带形态标签 + v6★分级）
-    # v7.5 题材归属标签（共享K线+按天缓存，四模型共用；失败不影响推送）
-    # 用户定版格式：`代码 名称｜题材·r0.xx弱势/同步/领涨`
+    # 题材归属标签（共享K线+按天缓存，失败不影响推送）
     tt = {}
     if theme_attr is not None:
         try:
-            tt = theme_attr.tag_codes([x["code"] for x in seg1] + [x["code"] for x in seg2],
-                                      date=latest_signal)
+            # 当日段：题材归属+当日启动/龙头（用完整日期）
+            tt = theme_attr.tag_codes([x["code"] for x in seg1], date=today_full)
         except Exception as _e:
             print(f"[yida] 题材标签生成失败(不影响推送): {_e}", flush=True)
+    # 历史跟踪段：每天用当天行情重算，含炸板/退潮（2026-12-09）
+    tf = {}
+    if theme_attr is not None and seg2:
+        try:
+            tf = theme_attr.follow_tags([x["code"] for x in seg2], date=today_full)
+        except Exception as _e:
+            print(f"[yida] 跟踪段雷达标签失败(不影响推送): {_e}", flush=True)
 
     def theme_mark(code):
         return ("｜" + tt[code]) if tt.get(code) else ""
+
+    def follow_mark(code):
+        return ("｜" + tf[code]) if tf.get(code) else ""
 
     def tag(x):
         base = "⚡加速" if x.get("pattern") == "accel" else "🔵平台"
@@ -777,11 +776,7 @@ def _push_two_section(ctx, picks, universe, cfg, ref_date=None):
     if not seg1:
         lines.append("当日无新提示")
     # 干净版：个股只列代码/名称/标签，策略与买点统一放脚注说明一次
-    # v7.4：当天Top6按评分降序(最优在前),同级tier/放量作次序
-    def rank_t6(z):
-        sp = z.get("score_p")
-        return (0, -float(sp)) if sp is not None else (1,) + rank(z)
-    for x in sorted(seg1, key=rank_t6):
+    for x in sorted(seg1, key=rank):
         lines.append(f"`{x['code']}` {x['name']} {tag(x)}{theme_mark(x['code'])}")
 
     lines += ["", f"【二、历史跟踪·Top6持有中 {len(seg2)}只（3日内·未出局）】"]
@@ -789,7 +784,7 @@ def _push_two_section(ctx, picks, universe, cfg, ref_date=None):
         lines.append("无")
     for x in sorted(seg2, key=lambda z: (z["signal"], int(z.get("tier") or 2)), reverse=True):
         flag = "✓" if x["ret"] >= cfg["target"] * 100 else ""
-        lines.append(f"`{x['code']}` {x['name']} {tag(x)}{theme_mark(x['code'])} {x['signal'][5:]}提示 买{x['buy']} "
+        lines.append(f"`{x['code']}` {x['name']} {tag(x)}{follow_mark(x['code'])} {x['signal'][5:]}提示 买{x['buy']} "
                      f"观察{x['held']}/{x['pat_hold']}日 {x['ret']:+.1f}%{flag}")
 
     # v7.3：建模原型股票段(原型+提示日,方便用户记忆)。不再写抽象"原始模型口径"说明
@@ -815,21 +810,6 @@ def main():
     print("[yida] 读取前置流水线样本池（common/state/universe.json）...", flush=True)
     universe = ctx.universe()
     print(f"[yida] 样本池 {len(universe)} 只", flush=True)
-
-    # v7.4：最新交易日 = 样本池K线真实末日(与推送段口径一致,周末/停牌不误判)
-    # 用于把评分Top6限定在"当日新提示"——历史老票不参与打分,避免挤掉当天新票
-    latest_trade_day = ""
-    try:
-        for _x in universe[:5]:
-            _b = ctx.kline(str(_x.get("code", "")).zfill(6), count=5)
-            if _b:
-                latest_trade_day = str(_b[-1]["date"])
-                break
-    except Exception:
-        pass
-    if not latest_trade_day:
-        latest_trade_day = datetime.datetime.now(kit.cm.BJT).strftime("%Y-%m-%d")
-    print(f"[yida-v7] 最新交易日={latest_trade_day}", flush=True)
 
     picks = []
     for x in universe:
@@ -859,19 +839,11 @@ def main():
                 sig["score_p"] = None
         picks.append(sig)
 
-    # v7.4 评分Top6标记(形态配额 平台4+加速2)
-    # ★关键修复：只对"当日新提示"(signal==最新交易日)打分选Top6。
-    #   v7.0~v7.3 对全部picks打分,而detect返回每只票最近一个信号(多为历史老票),
-    #   老票涨得多评分高把当天新票全挤出Top6 → 连续多日"当日0只"。
-    #   历史老票的Top6资格由它们各自提示日那次运行写入台账,不在这里重算。
+    # v7.0 评分Top6标记(形态配额 平台4+加速2)
     use_top6 = bool(cfg.get("score_top6", True)) and yscore is not None
     top6codes = set()
     if use_top6:
-        today_new = [p for p in picks if p.get("signal") == latest_trade_day]
-        if cfg.get("score_today_only", True):
-            scored = [p for p in today_new if p.get("score_p") is not None]
-        else:
-            scored = [p for p in picks if p.get("score_p") is not None]  # 回退v7.3
+        scored = [p for p in picks if p.get("score_p") is not None]
         scored.sort(key=lambda z: -z["score_p"])
         for i, p in enumerate(scored):
             p["rank_in_day"] = i + 1
@@ -882,8 +854,7 @@ def main():
         top6codes = {p["code"] for p, _ in chosen}
         for p in picks:
             p["in_top6"] = p["code"] in top6codes
-        print(f"[yida-v7] 当日新提示{len(today_new)}只 → 评分Top6 {len(top6codes)}只 "
-              f"(全市场picks{len(picks)}只,历史老票不参与打分)", flush=True)
+        print(f"[yida-v7] 全市场{len(picks)}只信号 → 评分Top6 {len(top6codes)}只", flush=True)
         for p in scored[:10]:
             print(f"   {p['rank_in_day']:>2} {p['code']} {p['name']} p={p['score_p']:.3f} "
                   f"{'★入选' if p['code'] in top6codes else ''}", flush=True)

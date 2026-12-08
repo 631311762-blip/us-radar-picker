@@ -384,6 +384,17 @@ def _attach_radar(result, codes, date):
     return result
 
 
+def follow_tags(codes, date=None):
+    """历史跟踪段标签：每天用当天行情重算「启动状态+龙头定位+退潮」（四模型共用）。
+    返回 {code: 雷达标签}，失败安全。与 tag_codes 的当日段标签完全隔离。"""
+    try:
+        import theme_radar
+        return theme_radar.radar_follow_tags(codes, date=date)
+    except Exception as e:
+        print("[theme_attr] 跟踪段雷达标签失败(不影响推送): %s" % e, file=sys.stderr)
+        return {}
+
+
 def tag_codes(codes, date=None):
     """主接口：{code: 精简标签字符串}。失败安全，任何异常都返回已算出的部分。"""
     codes = [_code(c) for c in codes if str(c).strip()]

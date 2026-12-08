@@ -10,13 +10,13 @@
   · 推送：复用 common/notify.py（PushPlus，token 从 PUSHPLUS_TOKEN 环境变量读）
 
 三段式微信推送：
-  第一段【当日推送】  —— 当日莲花精选池（V1.6 四闸门·G1放宽4%），主策略不进微信
+  第一段【当日推送】  —— 当日莲花精选池（V1.5 四闸门·方案2放宽），主策略不进微信
   第二段【历史样本观察】—— 最近已推精选池样本的后续表现（统一复盘口径）
   第三段【莲花重点1】  —— 江南化工式二次买点：从历史莲花样本里找"今日缩量不跌日"
 
 两段选股逻辑：
   A. 原始买点：大涨突破后3~6日下探实体中位线并回升（黄金坑），提示日=下探回升当日；
-     主策略V1.2 + 精选池V1.6四闸门（G1上限4%、实体≥0.3、萎缩比<1.8）；T+1开盘买、T+2高点卖。
+     主策略V1.2 + 精选池V1.5四闸门（方案2：实体≥0.3、萎缩比<1.8）；T+1开盘买、T+2高点卖。
   B. 莲花重点1（江南化工式二次买点）：历史莲花提示日后走出≥10%趋势，
      今日出现缩量不跌日（量比<0.7、跌幅>-3%、收盘≥提示日收盘）→ 当日提示二次上车点。
 
@@ -45,8 +45,8 @@ except Exception as _e:
 
 # ---- 参数（与 lotus/config.json 保持一致）----
 P_BASE = dict(cv=0.09, amp=0.30, brk=9.0, vr=1.5, gap=(3, 6), vcv=0.50)
-# V1.6（G1上限3→4）：V1.5方案2实体0.3/萎缩1.8基础上，G1提示日涨幅上限3%→4%纳入证通电子类
-P_LEAN = dict(body_min=0.3, depth_lo=20, depth_hi=150, tip_lo=-2, tip_hi=4)
+# V1.5（方案2·獐子岛类并入精选池）：实体下限0.5→0.3，萎缩上限1.0→1.8（避开≥2.0危险区）
+P_LEAN = dict(body_min=0.3, depth_lo=20, depth_hi=150, tip_lo=-2, tip_hi=3)
 P_WANE = dict(amp15=28.0, cv15=5.0, shrink=1.8)
 # 莲花重点1：江南化工式二次买点（宽松两条件 + 缩量不跌日起算）
 P_RETRACE = dict(trend_days=5, trend_up=10.0, vr_s=0.70,
@@ -244,9 +244,9 @@ def build_history_observe(ctx, max_rows=3):
 
 
 def build_push(ctx, picks, universe_n, tip_date, retrace_hits, hist_rows, hist_stat):
-    """生成三段式微信推送（纯文本清晰列表 · 适配 PushPlus template=txt）。
+    """生成三段式微信推送（瘦身版·PushPlus html 友好）。
     第一段当日精选池；第二段历史样本观察；第三段莲花重点1。
-    全程不使用任何 HTML 标签，避免 txt 模板下 <b>/<br> 等标签裸露成乱码。"""
+    每段最多3行、紧凑文本呈现，避免大表格刷屏与内容截断。"""
     lean = [p for p in picks if p["level"] == "精选池"]
     # 题材归属标签（共享K线+按天缓存，失败不影响推送）
     tt = {}
@@ -258,61 +258,63 @@ def build_push(ctx, picks, universe_n, tip_date, retrace_hits, hist_rows, hist_s
             print("[lotus] 题材标签生成失败(不影响推送): %s" % _e, flush=True)
 
     def _theme(code):
-        return ("   题材：%s" % tt[code]) if tt.get(code) else ""
+        return ("｜" + tt[code]) if tt.get(code) else ""
 
-    title = "莲花模型 %s｜精选池%d 莲花重点%d" % (tip_date, len(lean), len(retrace_hits))
-    lines = ["莲花模型 · %s ｜样本池%d ｜T+1开盘买" % (tip_date, universe_n), ""]
+    # 历史样本观察段：每天用当天行情重算雷达标签（2026-12-09）
+    tf = {}
+    if theme_attr is not None and hist_rows:
+        try:
+            tf = theme_attr.follow_tags([r["code"] for r in hist_rows], date=tip_date)
+        except Exception as _e:
+            print("[lotus] 历史段雷达标签失败(不影响推送): %s" % _e, flush=True)
+    def _follow(code):
+        return ("｜" + tf[code]) if tf.get(code) else ""
 
-    # ===== 第一段：当日推送 =====
-    lines.append("【一、当日推送】精选池V1.6 · %s" % tip_date)
+    title = "莲花模型 · %s 精选池%d｜莲花重点%d" % (tip_date, len(lean), len(retrace_hits))
+    lines = ["<b>莲花模型 · %s</b>｜样本池 %d｜T+1开盘买" % (tip_date, universe_n), ""]
+
+    # ===== 第一段：当日推送（最多3行）=====
+    lines.append("<b>【一、当日推送】精选池 V1.5 · %s</b>" % tip_date)
     if lean:
-        for i, p in enumerate(lean[:3], 1):
-            lines.append("%d) %s %s" % (i, p["code"], p["name"]))
-            lines.append("   涨幅%+.2f%% 深度%.0f%% 萎缩比%.2f" % (
-                p["tip_pct"], p["depth"], p["shrink"]))
-            th = _theme(p["code"])
-            if th:
-                lines.append(th)
+        for p in lean[:3]:
+            lines.append("%s %s｜涨幅%+.2f%% 深度%.0f%% 萎缩比%.2f%s" % (
+                p["code"], p["name"], p["tip_pct"], p["depth"], p["shrink"], _theme(p["code"])))
         if len(lean) > 3:
             lines.append("…等%d只（详见台账）" % len(lean))
     else:
         lines.append("今日无标的。四闸门全过者稀少，空仓也是一种操作。")
     lines.append("")
 
-    # ===== 第二段：历史样本观察（胜率统一3日收盘口径）=====
-    lines.append("【二、历史样本观察】近期精选池（3日收盘口径 达标R>3%）")
+    # ===== 第二段：历史样本观察（最多3行，胜率统一3日收盘口径）=====
+    lines.append("<b>【二、历史样本观察】近期精选池（3日收盘口径 R&gt;3%）</b>")
     if hist_stat and hist_stat.get("n"):
         s = hist_stat
-        lines.append("近%d只 · 达标%d只 · 胜率%.1f%% · 均值%+.2f%%" % (
-            s["n"], s["win"], s["wr"], s["avg"]))
+        head = "近%d只 · 达标%d只 · 胜率<b>%.1f%%</b> · 均值%+.2f%%" % (
+            s["n"], s["win"], s["wr"], s["avg"])
+        lines.append(head)
         for r in (hist_rows or [])[:3]:
-            lines.append("   ✅ %s %s %s %+.2f%%" % (
-                r["date"], r["code"], r["name"], r["ret3"]))
+            lines.append("✅ %s %s %s %+.2f%%%s" % (
+                r["date"], r["code"], r["name"], r["ret3"], _follow(r["code"])))
     else:
         lines.append("暂无历史推荐记录，自本期起开始跟踪。")
     lines.append("")
 
-    # ===== 第三段：莲花重点1 =====
-    lines.append("【三、莲花重点1】江南化工式二次买点")
+    # ===== 第三段：莲花重点1（最多3行）=====
+    lines.append("<b>【三、莲花重点1】江南化工式二次买点</b>")
     if retrace_hits:
-        for i, r in enumerate(retrace_hits[:3], 1):
-            lines.append("%d) %s %s" % (i, r["code"], r["name"]))
-            lines.append("   提示日%s 累涨%.0f%% 今量比%.2f 今收买" % (
-                r["tip_date"], r["up_max"], r["vr_s"]))
-            th = _theme(r["code"])
-            if th:
-                lines.append(th)
+        for r in retrace_hits[:3]:
+            lines.append("%s %s｜提示日%s 累涨%.0f%% 今量比%.2f 今收买%s" % (
+                r["code"], r["name"], r["tip_date"], r["up_max"], r["vr_s"], _theme(r["code"])))
         if len(retrace_hits) > 3:
             lines.append("…等%d只" % len(retrace_hits))
-        lines.append("回溯975样本：理想卖52.31%／现实收盘37.23%")
+        lines.append("回溯975样本：理想卖52.31%／现实收盘37.23%。")
     else:
         lines.append("今日无缩量不跌标的。")
     lines.append("")
 
-    lines.append("📈操作：T+1开盘买，+5~6%止盈、不超3日、破买入价-5%止损")
-    lines.append("（最高价为理想卖点、实盘打折，快出优于死拿）")
-    lines.append("历史形态统计，不构成投资建议")
-    return title, "\n".join(lines)
+    lines.append("📈操作：T+1开盘买，+5~6%止盈、不超3日、破买入价-5%止损；最高价为理想卖点、实盘打折，快出优于死拿。")
+    lines.append("历史形态统计，不构成投资建议。")
+    return title, "<br>".join(lines)
 
 
 def main():
@@ -359,7 +361,7 @@ def main():
     # 落台账（仅原始买点，保持统一回溯口径；莲花重点1摘要放 extra）
     tip_date = picks[0]["tip_date"] if picks else ctx.today
     ctx.record(picks, date=tip_date,
-               extra={"model_version": cfg.get("版本", "V1.6"),
+               extra={"model_version": cfg.get("版本", "V1.5"),
                       "莲花重点1": [{"code": r["code"], "name": r["name"],
                                   "tip_date": r["tip_date"], "s_date": r["s_date"]}
                                  for r in retrace_hits]})
