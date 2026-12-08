@@ -93,14 +93,12 @@ def _save_cache(date, data):
         print("[theme_attr] 缓存写入失败(不影响判定): %s" % e, file=sys.stderr)
 
 
-def _close_series(code, end, count=LOOKBACK):
-    """从共享K线取收盘价序列 [(date_str, close)]"""
-    if _CM is None:
-        return []
-    try:
-        bars = _CM.load_bars(code, end=end, count=count)
-    except Exception:
-        return []
+# 一次性批量加载缓存：避免对题材池每只票逐只调用 load_bars（后者每次全量扫描
+# 全部日分片，80只 × 25s 会跑到 workflow 超时）。由 _load_batch() 填充。
+_BATCH_CACHE = {}
+
+
+def _bars_to_series(bars):
     out = []
     for b in bars or []:
         try:
@@ -108,6 +106,34 @@ def _close_series(code, end, count=LOOKBACK):
         except Exception:
             continue
     return out
+
+
+def _load_batch(codes, end, count=LOOKBACK):
+    """一次性从共享K线批量加载所有票的收盘序列，只扫描一次分片。"""
+    global _BATCH_CACHE
+    if _CM is None or not codes:
+        return
+    try:
+        many = _CM.load_many([_code(c) for c in codes], end=end, count=count)
+    except Exception as e:
+        print("[theme_attr] 批量加载失败: %s" % e, file=sys.stderr)
+        return
+    for c, bars in (many or {}).items():
+        _BATCH_CACHE[c] = dict(_bars_to_series(bars))
+
+
+def _close_series(code, end, count=LOOKBACK):
+    """从共享K线取收盘价序列 [(date_str, close)]，优先读批量缓存。"""
+    c = _code(code)
+    if c in _BATCH_CACHE:
+        return list(_BATCH_CACHE[c].items())
+    if _CM is None:
+        return []
+    try:
+        bars = _CM.load_bars(code, end=end, count=count)
+    except Exception:
+        return []
+    return _bars_to_series(bars)
 
 
 def _series_map(codes, end, count=LOOKBACK):
@@ -235,8 +261,10 @@ def tag_codes(codes, date=None):
     if not need:
         return {c: _as_label(cached[c]) for c in codes if c in cached}
 
-    # 预加载所有题材池成分股的收盘序列（一次性，避免重复IO）
+    # 一次性批量加载：待判定票 + 全部题材池成员，只扫描一次分片（性能关键）。
     pool_codes = sorted({m for members in POOLS.values() for m in members})
+    all_codes = sorted(set(need) | set(pool_codes))
+    _load_batch(all_codes, end=date)
     try:
         pool_series = _series_map(pool_codes, end=date)
     except Exception as e:
