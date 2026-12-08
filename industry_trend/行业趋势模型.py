@@ -73,6 +73,12 @@ USE_THEME_RADAR  = True      # 第三块；失败自动降级为①②两块
 SEASON_TOP_N     = 6         # ①当前月历史季节性排名前N的题材命中
 SEASON_MIN_WIN   = 50        # ①季节性命中要求历史胜率≥该值(%)
 ETF_GOLDEN_MAX_AGE = 5       # ②题材ETF金叉有效天数
+# 个股-题材相关性判定阈值（强相关 / 跟风票）
+REL_POS_STRONG  = 65         # 近5日涨幅在题材内分位≥该值 = 领涨
+REL_POS_WEAK    = 35         # 分位≤该值 = 滞涨（跟风嫌疑）
+REL_CORR_STRONG = 0.50       # 与ETF收益率相关系数≥该值 = 同步强相关
+REL_CORR_WEAK   = 0.30       # 相关系数<该值 = 联动弱/背离
+REL_EXCESS_WEAK = -3.0       # 近5日相对ETF超额≤该% = 明显跑输
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 REPO_ROOT = os.path.abspath(os.path.join(HERE, ".."))
@@ -83,6 +89,7 @@ ETF_DAILY_FILE = os.path.join(HERE, "etf_daily_qfq.json.gz")   # 本地缓存（
 STATE_DIR = os.path.join(HERE, "state")                        # 周度状态落盘目录
 STRONG_FILE = os.path.join(STATE_DIR, "strong_codes.json")     # 强共振行业成分股清单（供每日推送读取）
 _ETF_CACHE = None   # 惰性加载：{code: {theme,name,bars:[{d,o,h,l,c,v}]}}
+_MARKET_BARS = None # 惰性加载：全市场个股日线 {code: [(date, close), ...]}，用于相关性计算
 
 
 # ============ 数据加载 ============
@@ -436,6 +443,195 @@ def etf_golden_themes():
     return hit, detail
 
 
+# ============ 【D】个股-题材相关性判定（强相关 / 跟风票）============
+def load_market_bars(repo_root=None):
+    """惰性加载全市场个股日线 {code: [(date, close), ...]}，只读本地缓存。"""
+    global _MARKET_BARS
+    if _MARKET_BARS is not None:
+        return _MARKET_BARS
+    import glob as _glob
+    import gzip as _gzip
+    root = repo_root or REPO_ROOT
+    store = os.path.join(root, "common", "state", "market_daily")
+    data = {}
+    for fp in sorted(_glob.glob(os.path.join(store, "*", "*.csv.gz"))):
+        try:
+            with _gzip.open(fp, "rt", encoding="utf-8") as f:
+                next(f, None)
+                for line in f:
+                    p = line.rstrip("\n").split(",")
+                    if len(p) < 6:
+                        continue
+                    try:
+                        data.setdefault(p[0], []).append((p[1], float(p[5])))
+                    except (ValueError, IndexError):
+                        pass
+        except Exception:
+            continue
+    for c in data:
+        data[c].sort(key=lambda x: x[0])
+    _MARKET_BARS = data
+    return data
+
+
+def _closes_from(seq, n):
+    """取序列最近 n 个收盘价。"""
+    return [c for _, c in seq[-n:]]
+
+
+def _ret_n(closes, n):
+    """近 n 日涨幅(%)，收盘序列长度需 > n。"""
+    if len(closes) <= n:
+        return None
+    base = closes[-1 - n]
+    return (closes[-1] / base - 1) * 100 if base else None
+
+
+def _corr(a, b):
+    """皮尔逊相关系数，返回 float 或 None。"""
+    if not a or not b or len(a) != len(b):
+        return None
+    n = len(a)
+    if n < 3:
+        return None
+    ma, mb = sum(a) / n, sum(b) / n
+    va = sum((x - ma) ** 2 for x in a)
+    vb = sum((y - mb) ** 2 for y in b)
+    if va <= 0 or vb <= 0:
+        return None
+    return sum((a[i] - ma) * (b[i] - mb) for i in range(n)) / (va * vb) ** 0.5
+
+
+def stock_theme_relevance(code, theme, is_leader=False, repo_root=None,
+                          market=None, etf_cache=None, members=None):
+    """综合判定个股与所属题材的相关性强弱。
+
+    基准用「题材成分股等权组合」（与个股同为 market_daily，日期完全对齐；
+    不用题材ETF缓存，因其更新滞后于个股日线）。四维度综合：
+      ① 个股近5日涨幅在题材成分股中的分位（领涨=强，滞涨=跟风）
+      ② 个股近20日收益率与题材等权基准的相关系数（同步=强，背离=跟风）
+      ③ 个股近5日相对题材等权基准的超额（跑赢=强）
+      ④ 雷达龙头标记（龙头直接判强相关·龙头）
+
+    返回 dict：
+      level(强相关·龙头/强相关/中性/跟风票), score, desc,
+      pos_pct(题材内分位), corr(与题材基准相关), excess5(相对题材超额%)
+    """
+    out = {"level": "数据不足", "score": 0, "desc": "行情数据不足，无法判定",
+           "pos_pct": None, "corr": None, "excess5": None,
+           "ret5": None, "theme_ret5": None}
+    try:
+        market = market if market is not None else load_market_bars(repo_root)
+        members = members if members is not None else load_sector_members()
+        info = members.get(theme, {})
+        member_codes = info.get("codes", [])
+        seq = market.get(code, [])
+        if len(seq) < 25:
+            return out
+        closes = _closes_from(seq, 30)
+        ret5 = _ret_n(closes, 5)
+        if ret5 is None:
+            return out
+        out["ret5"] = round(ret5, 2)
+
+        # 收集题材成分股近5日涨幅 + 近20日收益率序列（全部同日对齐）
+        peer_rets = []
+        peer_ret_series = []
+        for mc in member_codes:
+            s = market.get(mc, [])
+            if len(s) < 25:
+                continue
+            cl = _closes_from(s, 30)
+            r = _ret_n(cl, 5)
+            if r is None:
+                continue
+            peer_rets.append(r)
+            if len(cl) >= 21:
+                peer_ret_series.append([(cl[i] / cl[i - 1] - 1) for i in range(len(cl) - 20, len(cl))])
+
+        # ① 题材内近5日涨幅分位 + 题材等权5日涨幅（取中位数，抗极端）
+        pos_pct = None
+        theme_ret5 = None
+        if peer_rets:
+            theme_ret5 = float(np.median(peer_rets))
+            pos_pct = sum(1 for r in peer_rets if r <= ret5) / len(peer_rets) * 100
+            out["pos_pct"] = round(pos_pct, 1)
+            out["peer_n"] = len(peer_rets)
+            out["theme_ret5"] = round(theme_ret5, 2)
+
+        # ②③ 个股与题材等权基准的相关系数 + 相对超额
+        corr = None
+        excess5 = None
+        if peer_ret_series:
+            # 基准每日收益 = 当日所有成分股收益的中位数
+            base = [float(np.median([ps[i] for ps in peer_ret_series]))
+                    for i in range(20)]
+            sr = [(closes[i] / closes[i - 1] - 1) for i in range(len(closes) - 20, len(closes))]
+            corr = _corr(sr, base)
+        if theme_ret5 is not None:
+            excess5 = ret5 - theme_ret5
+        out["corr"] = round(corr, 2) if corr is not None else None
+        out["excess5"] = round(excess5, 2) if excess5 is not None else None
+
+        # ===== 综合评分 =====
+        # 设计原则：滞涨/跑输是"跟风票"的核心特征，权重足够大；
+        # "走势同步"只在领涨时加分（同步但滞涨=典型跟风，不给补偿分）。
+        score = 0
+        reasons = []
+        weak_flags = []   # 滞涨类负面证据
+        if is_leader:
+            score += 4
+            reasons.append("题材龙头")
+        if pos_pct is not None:
+            rank_pct = 100 - pos_pct
+            if pos_pct >= REL_POS_STRONG:
+                score += 2
+                if rank_pct <= 2:
+                    reasons.append("近5日涨幅居题材首位(领涨)")
+                else:
+                    reasons.append("近5日涨幅居题材前%.0f%%(领涨)" % rank_pct)
+            elif pos_pct <= REL_POS_WEAK:
+                score -= 3
+                weak_flags.append("近5日涨幅居题材后%.0f%%(滞涨)" % pos_pct)
+        if corr is not None:
+            if corr >= REL_CORR_STRONG:
+                if pos_pct is None or pos_pct >= REL_POS_WEAK:
+                    score += 2
+                    reasons.append("与题材走势同步(相关%.2f)" % corr)
+                else:
+                    reasons.append("随题材波动(相关%.2f)但自身滞涨" % corr)
+            elif corr < REL_CORR_WEAK:
+                score -= 1
+                weak_flags.append("与题材走势背离(相关%.2f)" % corr)
+        if excess5 is not None:
+            if excess5 > 0:
+                score += 1
+                reasons.append("跑赢题材%+.1f%%" % excess5)
+            elif excess5 <= REL_EXCESS_WEAK:
+                score -= 2
+                weak_flags.append("跑输题材%+.1f%%" % excess5)
+        reasons.extend(weak_flags)
+
+        if is_leader:
+            level = "强相关·龙头"
+        elif len(weak_flags) >= 1 and score <= 0:
+            # 有明确滞涨/跑输证据且无强正向加分 → 跟风票
+            level = "跟风票"
+        elif score >= 3:
+            level = "强相关"
+        elif score <= -3:
+            level = "跟风票"
+        else:
+            level = "中性"
+        out["level"] = level
+        out["score"] = score
+        out["desc"] = "；".join(reasons) if reasons else "与题材联动中性，无明显领涨或滞涨"
+        return out
+    except Exception as e:
+        out["desc"] = "相关性计算异常：%s" % str(e)[:60]
+        return out
+
+
 def run_theme_radar(repo_root=None):
     """现场调用 theme_radar/daily_radar.scan()，返回题材启动信号。
 
@@ -530,6 +726,12 @@ def analyze_three_blocks(resonance_list=None, model_picks=None, radar=None,
         except Exception:
             pass
 
+    # 预加载全市场日线（相关性判定用，只加载一次）
+    try:
+        _mkt = load_market_bars(repo_root)
+    except Exception:
+        _mkt = {}
+
     blocks = []
     for code, info in cand.items():
         my_themes = [t[0] for t in code2theme.get(code, [])]  # 个股所属题材
@@ -560,6 +762,9 @@ def analyze_three_blocks(resonance_list=None, model_picks=None, radar=None,
             level = "单信号"
         # 该题材的补充说明（供推送展示历史经验/ETF趋势详情）
         show_theme = theme1 or theme2 or theme3 or theme
+        # 个股-题材相关性判定（强相关 / 跟风票）
+        rel = stock_theme_relevance(code, show_theme, is_leader=is_leader,
+                                    repo_root=repo_root, market=_mkt, members=members)
         blocks.append({
             "code": code, "name": info["name"], "theme": show_theme,
             "etf_code": etf, "model": "/".join(info["sources"]), "score": info["score"],
@@ -568,6 +773,7 @@ def analyze_three_blocks(resonance_list=None, model_picks=None, radar=None,
             "season": season_detail.get(theme1, {}) if block1 else {},
             "etf_trend": etf_detail.get(theme2, {}) if block2 else {},
             "is_leader": is_leader,
+            "rel": rel, "rel_level": rel.get("level", "数据不足"), "rel_desc": rel.get("desc", ""),
             "hit_count": hit_count, "level": level,
         })
 
@@ -582,12 +788,14 @@ def analyze_three_blocks(resonance_list=None, model_picks=None, radar=None,
             counts["单信号"] += 1
     radar_leaders = [r.get("leader_name") or r.get("leader", "") for r in
                      radar.get("secondary", []) + radar.get("primary", []) if r.get("leader")]
+    from collections import Counter as _Counter
+    rel_counts = dict(_Counter(b["rel_level"] for b in blocks))
     meta = {"radar_ok": radar_ok, "radar_err": radar_err,
             "radar_count": len(start_themes), "radar_themes": sorted(start_themes),
             "radar_asof": radar.get("asof", ""), "radar_leaders": radar_leaders,
             "season_month": month or datetime.now().month, "season_themes": sorted(season_set),
             "etf_count": len(etf_set), "etf_themes": sorted(etf_set),
-            "total": len(cand), "counts": counts}
+            "total": len(cand), "counts": counts, "rel_counts": rel_counts}
     return blocks, meta
 
 
@@ -937,6 +1145,22 @@ def build_daily_push(resonance_list=None, emphasized=None, stats=None,
         great = [b for b in blocks if b["hit_count"] == 3]
         double_list = [b for b in blocks if b["hit_count"] == 2]
         single_list = [b for b in blocks if b["hit_count"] == 1]
+
+        def rel_tag(b):
+            """个股-题材相关性短标签 + 关键依据。"""
+            lv = b.get("rel_level", "数据不足")
+            icon = {"强相关·龙头": "🐂", "强相关": "✅", "中性": "⚪", "跟风票": "⚠️"}.get(lv, "❓")
+            tag = "%s%s" % (icon, lv)
+            rel = b.get("rel") or {}
+            bits = []
+            if rel.get("pos_pct") is not None:
+                bits.append("题材内前%.0f%%" % (100 - rel["pos_pct"]))
+            if rel.get("corr") is not None:
+                bits.append("相关%.2f" % rel["corr"])
+            if rel.get("excess5") is not None:
+                bits.append("超额%+.1f%%" % rel["excess5"])
+            return tag + ("（%s）" % "、".join(bits) if bits else "")
+
         if great:
             lines.append("")
             lines.append("🔥【绝佳 · 三块全中】%d只：" % len(great))
@@ -945,8 +1169,9 @@ def build_daily_push(resonance_list=None, emphasized=None, stats=None,
                 if b.get("season"):
                     extra = " 历史%s月均%+.1f%%/胜率%d%%" % (
                         meta.get("season_month", ""), b["season"].get("均值", 0), b["season"].get("胜率", 0))
-                lines.append("  • %s(%s) <- %s%s | ①历史✓ ②ETF✓ ③启动✓ | %s" % (
-                    b["name"] or b["code"], b["code"], b["theme"] or "-", extra, b["model"]))
+                lines.append("  • %s(%s) <- %s%s | ①历史✓ ②ETF✓ ③启动✓ | %s | 相关性:%s" % (
+                    b["name"] or b["code"], b["code"], b["theme"] or "-", extra,
+                    b["model"], rel_tag(b)))
             if len(great) > 15:
                 lines.append("  …… 另有 %d 只" % (len(great) - 15))
         if double_list:
@@ -957,8 +1182,9 @@ def build_daily_push(resonance_list=None, emphasized=None, stats=None,
                 if b["block1"]: tags.append("①历史")
                 if b["block2"]: tags.append("②ETF")
                 if b["block3"]: tags.append("③启动")
-                lines.append("  • %s(%s) %s <- %s | %s" % (
-                    b["name"] or b["code"], b["code"], "+".join(tags), b["theme"] or "-", b["model"]))
+                lines.append("  • %s(%s) %s <- %s | %s | 相关性:%s" % (
+                    b["name"] or b["code"], b["code"], "+".join(tags), b["theme"] or "-",
+                    b["model"], rel_tag(b)))
             if len(double_list) > 15:
                 lines.append("  …… 另有 %d 只" % (len(double_list) - 15))
         if single_list:
@@ -972,8 +1198,9 @@ def build_daily_push(resonance_list=None, emphasized=None, stats=None,
                 if b["block1"]: tags.append("①历史")
                 if b["block2"]: tags.append("②ETF")
                 if b["block3"]: tags.append("③启动")
-                lines.append("  • %s(%s) %s <- %s | %s" % (
-                    b["name"] or b["code"], b["code"], "+".join(tags), b["theme"] or "-", b["model"]))
+                lines.append("  • %s(%s) %s <- %s | %s | 相关性:%s" % (
+                    b["name"] or b["code"], b["code"], "+".join(tags), b["theme"] or "-",
+                    b["model"], rel_tag(b)))
             if len(single_list) > 12:
                 lines.append("  …… 另有 %d 只" % (len(single_list) - 12))
         if not blocks:
@@ -982,6 +1209,11 @@ def build_daily_push(resonance_list=None, emphasized=None, stats=None,
         lines.append("")
         lines.append("📌 研判汇总：🔥绝佳 %d | ⭐双确认 %d | 📍单信号 %d（个股来自怡达/破位/莲花/奥雅四大模型）" % (
             cnt.get("绝佳", 0), cnt.get("双确认", 0), cnt.get("单信号", 0)))
+        rc = meta.get("rel_counts", {})
+        if rc:
+            lines.append("🔗 相关性分布：🐂龙头 %d | ✅强相关 %d | ⚪中性 %d | ⚠️跟风票 %d" % (
+                rc.get("强相关·龙头", 0), rc.get("强相关", 0),
+                rc.get("中性", 0), rc.get("跟风票", 0)))
     else:
         # ===== 旧版两块展示（兼容） =====
         if emphasized:
@@ -1001,7 +1233,7 @@ def build_daily_push(resonance_list=None, emphasized=None, stats=None,
             lines.append("📌 命中统计：" + "；".join(
                 "%s %d/%d" % (m, s["in_resonant"], s["total"]) for m, s in stats.items()))
     lines.append("")
-    lines.append("（①历史行业经验=题材月度季节性2020-2026；②题材ETF趋势=ETF MA5金叉MA10；③题材启动=雷达两级确认非一日游；三块或关系；非投资建议）")
+    lines.append("（①历史行业经验=题材月度季节性2020-2026；②题材ETF趋势=ETF MA5金叉MA10；③题材启动=雷达两级确认非一日游；三块或关系；相关性=题材内涨幅分位+与题材走势同步度+超额+龙头综合判定，⚠️跟风票为滞涨弱势标的；非投资建议）")
     return "\n".join(lines)
 
 
@@ -1042,6 +1274,13 @@ def run_daily(do_push=True, repo_root=None, use_radar=None):
     text = build_daily_push(res, blocks=blocks, meta=meta)
     report["total_candidates"] = meta["total"]
     report["counts"] = meta["counts"]
+    report["rel_counts"] = meta.get("rel_counts", {})
+    report["strong_rel"] = [{"code": b["code"], "name": b["name"], "theme": b["theme"],
+                             "rel": b.get("rel_level"), "desc": b.get("rel_desc", "")}
+                            for b in blocks if b.get("rel_level", "").startswith("强相关")]
+    report["followers"] = [{"code": b["code"], "name": b["name"], "theme": b["theme"],
+                            "desc": b.get("rel_desc", "")}
+                           for b in blocks if b.get("rel_level") == "跟风票"]
     report["great"] = [b for b in blocks if b["hit_count"] == 3]
     report["double"] = [b for b in blocks if b["hit_count"] == 2]
     report["season_themes"] = meta["season_themes"]
