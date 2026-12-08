@@ -82,6 +82,11 @@ for _p in (REPO, os.path.join(REPO, "common")):
 import kit
 import notify as common_notify
 try:
+    import theme_attr   # 通用题材归属判定（共享K线+按天缓存，四模型共用）
+except Exception as _e:
+    theme_attr = None
+    print(f"[yida] 题材归属模块加载失败(不影响推送): {_e}", flush=True)
+try:
     import score as yscore   # v7.0 评分模块(逻辑回归,纯Python无sklearn依赖)
 except Exception as _e:
     yscore = None
@@ -737,6 +742,19 @@ def _push_two_section(ctx, picks, universe, cfg, ref_date=None):
         (seg1 if sig_date == latest_signal else seg2).append(item)
 
     # 4) 组装推送（只有两段，票名带形态标签 + v6★分级）
+    # v7.5 题材归属标签（共享K线+按天缓存，四模型共用；失败不影响推送）
+    # 用户定版格式：`代码 名称｜题材·r0.xx弱势/同步/领涨`
+    tt = {}
+    if theme_attr is not None:
+        try:
+            tt = theme_attr.tag_codes([x["code"] for x in seg1] + [x["code"] for x in seg2],
+                                      date=latest_signal)
+        except Exception as _e:
+            print(f"[yida] 题材标签生成失败(不影响推送): {_e}", flush=True)
+
+    def theme_mark(code):
+        return ("｜" + tt[code]) if tt.get(code) else ""
+
     def tag(x):
         base = "⚡加速" if x.get("pattern") == "accel" else "🔵平台"
         return ("★" + base) if int(x.get("tier") or 2) == 1 else base
@@ -760,14 +778,14 @@ def _push_two_section(ctx, picks, universe, cfg, ref_date=None):
         sp = z.get("score_p")
         return (0, -float(sp)) if sp is not None else (1,) + rank(z)
     for x in sorted(seg1, key=rank_t6):
-        lines.append(f"`{x['code']}` {x['name']} {tag(x)}")
+        lines.append(f"`{x['code']}` {x['name']} {tag(x)}{theme_mark(x['code'])}")
 
     lines += ["", f"【二、历史跟踪·Top6持有中 {len(seg2)}只（3日内·未出局）】"]
     if not seg2:
         lines.append("无")
     for x in sorted(seg2, key=lambda z: (z["signal"], int(z.get("tier") or 2)), reverse=True):
         flag = "✓" if x["ret"] >= cfg["target"] * 100 else ""
-        lines.append(f"`{x['code']}` {x['name']} {tag(x)} {x['signal'][5:]}提示 买{x['buy']} "
+        lines.append(f"`{x['code']}` {x['name']} {tag(x)}{theme_mark(x['code'])} {x['signal'][5:]}提示 买{x['buy']} "
                      f"观察{x['held']}/{x['pat_hold']}日 {x['ret']:+.1f}%{flag}")
 
     # v7.3：建模原型股票段(原型+提示日,方便用户记忆)。不再写抽象"原始模型口径"说明
