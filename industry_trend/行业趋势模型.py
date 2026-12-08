@@ -1322,33 +1322,24 @@ def build_daily_push(resonance_list=None, emphasized=None, stats=None,
         single_list = [b for b in blocks if b["hit_count"] == 1]
 
         def rel_tag(b):
-            """个股-题材相关性短标签 + 关键依据。"""
-            lv = b.get("rel_level", "数据不足")
-            icon = {"强相关·龙头": "🐂", "强相关": "✅", "中性": "⚪", "跟风票": "⚠️"}.get(lv, "❓")
-            tag = "%s%s" % (icon, lv)
+            """破位同款题材标签：题材：{theme}·r{corr:.2f}{定位}。
+            定位仍用行业趋势自己的口径（强相关/龙头），不套用 theme_attr 的
+            题材归属与跟风判定——两套体系题材归属不同，混用会出现"强相关票标劣跟风"的矛盾。"""
+            theme = b.get("theme") or "-"
             rel = b.get("rel") or {}
-            bits = []
-            if rel.get("pos_pct") is not None:
-                rank = 100 - rel["pos_pct"]
-                if rank <= 2:
-                    bits.append("题材内居首")
-                else:
-                    bits.append("题材内前%.0f%%" % rank)
-            if rel.get("corr") is not None:
-                bits.append("相关%.2f" % rel["corr"])
-            if rel.get("excess5") is not None:
-                bits.append("超额%+.1f%%" % rel["excess5"])
-            return tag + ("（%s）" % "、".join(bits) if bits else "")
+            corr = rel.get("corr")
+            lv = b.get("rel_level", "")
+            pos = "龙头" if lv == "强相关·龙头" else "强相关"
+            rtxt = ("r%.2f" % corr) if corr is not None else "r-"
+            return "题材：%s·%s%s" % (theme, rtxt, pos)
 
         def entry_tag(b):
-            """入选新鲜度：首次入选日 + 已提示天数，回答"最早何时能推送"。"""
-            fs = b.get("first_seen", "")
+            """破位同款入选新鲜度：首推第N天（首推当天=第1天）。"""
             ds = b.get("days_seen", 0) or 0
-            if not fs:
-                return ""
-            if ds <= 1:
-                return "🆕首推%s" % fs[5:]
-            return "入选%s·第%d天" % (fs[5:], ds)
+            if ds <= 0:
+                fs = b.get("first_seen", "")
+                return "首推第1天" if fs else ""
+            return "首推第%d天" % ds
 
         if great:
             lines.append("")
@@ -1358,9 +1349,9 @@ def build_daily_push(resonance_list=None, emphasized=None, stats=None,
                 if b.get("season"):
                     extra = " 历史%s月均%+.1f%%/胜率%d%%" % (
                         meta.get("season_month", ""), b["season"].get("均值", 0), b["season"].get("胜率", 0))
-                lines.append("  • %s(%s)%s <- %s%s | ①历史✓ %s✓ ③启动✓ | %s | 相关性:%s" % (
-                    b["name"] or b["code"], b["code"], entry_tag(b), b["theme"] or "-", extra,
-                    BLOCK2_SHORT, b["model"], rel_tag(b)))
+                lines.append("  • %s(%s) ｜ ①历史✓ %s✓ ③启动✓%s ｜ %s ｜ %s ｜ %s" % (
+                    b["name"] or b["code"], b["code"], BLOCK2_SHORT, extra,
+                    rel_tag(b), entry_tag(b), b["model"]))
             if len(great) > 15:
                 lines.append("  …… 另有 %d 只" % (len(great) - 15))
         if double_list:
@@ -1371,9 +1362,9 @@ def build_daily_push(resonance_list=None, emphasized=None, stats=None,
                 if b["block1"]: tags.append("①历史")
                 if b["block2"]: tags.append(BLOCK2_SHORT)
                 if b["block3"]: tags.append("③启动")
-                lines.append("  • %s(%s)%s %s <- %s | %s | 相关性:%s" % (
-                    b["name"] or b["code"], b["code"], entry_tag(b), "+".join(tags), b["theme"] or "-",
-                    b["model"], rel_tag(b)))
+                lines.append("  • %s(%s) ｜ %s ｜ %s ｜ %s ｜ %s" % (
+                    b["name"] or b["code"], b["code"], "+".join(tags),
+                    rel_tag(b), entry_tag(b), b["model"]))
             if len(double_list) > 15:
                 lines.append("  …… 另有 %d 只" % (len(double_list) - 15))
         if single_list:
@@ -1387,9 +1378,9 @@ def build_daily_push(resonance_list=None, emphasized=None, stats=None,
                 if b["block1"]: tags.append("①历史")
                 if b["block2"]: tags.append(BLOCK2_SHORT)
                 if b["block3"]: tags.append("③启动")
-                lines.append("  • %s(%s)%s %s <- %s | %s | 相关性:%s" % (
-                    b["name"] or b["code"], b["code"], entry_tag(b), "+".join(tags), b["theme"] or "-",
-                    b["model"], rel_tag(b)))
+                lines.append("  • %s(%s) ｜ %s ｜ %s ｜ %s ｜ %s" % (
+                    b["name"] or b["code"], b["code"], "+".join(tags),
+                    rel_tag(b), entry_tag(b), b["model"]))
             if len(single_list) > 12:
                 lines.append("  …… 另有 %d 只" % (len(single_list) - 12))
         if not blocks:
@@ -1420,7 +1411,7 @@ def build_daily_push(resonance_list=None, emphasized=None, stats=None,
             lines.append("📌 命中统计：" + "；".join(
                 "%s %d/%d" % (m, s["in_resonant"], s["total"]) for m, s in stats.items()))
     lines.append("")
-    lines.append("（①历史行业经验=题材月度季节性2020-2026；②%s=%s MA5金叉MA10；③题材启动=雷达两级确认非一日游；三块或关系；相关性=题材内涨幅分位+与题材走势同步度+超额+龙头综合判定；本推送仅展示✅强相关/🐂龙头，⚪中性/⚠️跟风票已过滤；非投资建议）" % (
+    lines.append("（①历史行业经验=题材月度季节性2020-2026；②%s=%s MA5金叉MA10；③题材启动=雷达两级确认非一日游；三块或关系；标签题材·r=与题材走势相关系数，定位=强相关/龙头（已叠加奥雅龙头对比校验，劣跟风强制过滤）；本推送仅展示✅强相关/🐂龙头，⚪中性/⚠️跟风票已过滤；非投资建议）" % (
         BLOCK2_NAME, "概念指数" if CONCEPT_MODE else "题材ETF"))
     return "\n".join(lines)
 
