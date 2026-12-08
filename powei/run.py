@@ -169,9 +169,22 @@ def _norm(bars):
 #   科创(sh688*) → 科创50(sh000688)；创业板(sz30*/sz301*) → 创业板指(sz399006)；其余 → 上证(sh000001)
 INDEX_BY_BOARD = {"sh": "sh000001", "cyb": "sz399006", "kc": "sh000688"}
 
+def _pure_code(code):
+    """归一化成纯6位数字：兼容带前缀(sh688306/sz300528)与纯6位(688306/300750)两种格式。
+
+    修复(2026-12-08)：原 _board_key/_limit_pct 只匹配 'sh688'/'sz30' 前缀，
+    而主线 universe 传入的是纯6位code(如 '300750')，导致双创被全部误判为主板
+    （指数归属判成上证、涨停阈值判成10%）。此函数统一提取数字主体后再判断。
+    """
+    s = "".join(ch for ch in str(code or "") if ch.isdigit())[-6:]
+    return s.zfill(6) if s else ""
+
 def _board_key(code):
-    c = str(code)
-    return "kc" if c.startswith("sh688") else ("cyb" if c.startswith(("sz30", "sz301")) else "sh")
+    """板块键：kc科创(688) / cyb创业(30,301) / sh主板。兼容带前缀与纯6位。"""
+    c = _pure_code(code)
+    if c.startswith("688"): return "kc"
+    if c.startswith(("30", "301")): return "cyb"
+    return "sh"
 
 def load_index_chg(count=90):
     """拉三大指数日线，返回 {board_key: {day: 涨跌幅%}}。失败返回空dict(不降权,不影响主流程)。"""
@@ -334,11 +347,12 @@ def _support(win):
     return best, True
 
 def _limit_pct(code, name=""):
-    """按板块返回涨跌停幅度（用于封板涨停识别）。"""
-    s = (code or "").lower()
+    """按板块返回涨跌停幅度（用于封板涨停识别）。兼容带前缀与纯6位。"""
     if "st" in (name or "").lower(): return 0.05
+    s = str(code or "").lower()
     if s.startswith("bj"): return 0.30
-    if s.startswith("sh688") or s.startswith("sz30"): return 0.20
+    c = _pure_code(code)
+    if c.startswith(("688", "30", "301")): return 0.20
     return 0.10
 
 def _is_sealed(bars, idx, code, name=""):
