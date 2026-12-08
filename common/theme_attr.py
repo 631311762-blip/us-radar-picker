@@ -44,7 +44,7 @@ except Exception as _e:
 CACHE_DIR = os.path.join(_REPO, "common", "state", "theme_attr")
 MIN_DAYS = 8
 LOOKBACK = 30            # 回溯交易日数
-CACHE_VERSION = 7        # v7：低相关也保留题材名(弱相关)，不再置空(用户要求每只票都标注)
+CACHE_VERSION = 8        # v8：龙头只认当日动态第一(leaders[0])，移除同花顺静态标签的龙头资格(静态行业地位≠当前领涨)，旧缓存自动失效
 
 try:
     import theme_store as _TS
@@ -285,7 +285,12 @@ def _theme_style(code, theme, end, stock_pct1=None):
         rec = _TS.theme_info(theme)
         if not rec:
             return ""
-        if _TS.is_theme_leader(code, theme):
+        # v8修正(2026-12-09)：龙头=近期题材行情最强者，只认当日动态第一(leaders[0])。
+        # 旧逻辑 is_theme_leader() 把同花顺静态行业地位标签(ths_leaders)也算龙头并直接返回，
+        # 导致"龙头当天不涨"错配（如株冶集团靠静态标签标龙头，金属锌当日第一实为京蓝科技）。
+        # 静态标签不再算龙头；其余票继续走 leader_compare 横向比较，该判跟风/同步就判跟风/同步。
+        dynamic = rec.get("leaders") or []
+        if dynamic and _code(dynamic[0].get("code")) == _code(code):
             return "龙头"
         cmp = _TS.leader_compare(code, theme=theme, date=end)
         if cmp:
