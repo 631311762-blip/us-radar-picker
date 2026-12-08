@@ -660,6 +660,32 @@ def run_theme_radar(repo_root=None):
         return False, {}, "雷达调用异常: %s" % str(e)[:100]
 
 
+def _scan_first_seen(repo_root=None):
+    """扫描四大模型台账全部历史文件，返回 {code: 最早入选日}。
+    用于推送判断个股是"新入池"还是"已提示N天"，回答"最早何时能推送"。"""
+    root = repo_root or REPO_ROOT
+    seen = {}
+    models = [("yida", "yida"), ("powei", "powei"), ("lotus", "lotus")]
+    for _, folder in models:
+        d = os.path.join(root, "common", "state", "recommendations", folder)
+        if not os.path.isdir(d):
+            continue
+        for f in sorted(x for x in os.listdir(d) if x.endswith(".json")):
+            dt = f[:10]
+            try:
+                j = _load_json(os.path.join(d, f), {}) or {}
+                picks = j.get("picks", []) if isinstance(j, dict) else []
+                for p in picks:
+                    c = str(p.get("code", "")).zfill(6)
+                    if not c.isdigit():
+                        continue
+                    if c not in seen or dt < seen[c]:
+                        seen[c] = dt
+            except Exception:
+                continue
+    return seen
+
+
 def analyze_three_blocks(resonance_list=None, model_picks=None, radar=None,
                          radar_ok=False, radar_err="", repo_root=None, month=None):
     """对四大模型候选票逐只研判三块题材信号，「或」关系，三块全中标🔥绝佳。
@@ -732,6 +758,9 @@ def analyze_three_blocks(resonance_list=None, model_picks=None, radar=None,
     except Exception:
         _mkt = {}
 
+    # 预扫描台账：每只候选票的"最早入选日/入选天数"（供推送判断新老票）
+    first_seen = _scan_first_seen(repo_root)
+
     blocks = []
     for code, info in cand.items():
         my_themes = [t[0] for t in code2theme.get(code, [])]  # 个股所属题材
@@ -765,6 +794,28 @@ def analyze_three_blocks(resonance_list=None, model_picks=None, radar=None,
         # 个股-题材相关性判定（强相关 / 跟风票）
         rel = stock_theme_relevance(code, show_theme, is_leader=is_leader,
                                     repo_root=repo_root, market=_mkt, members=members)
+        # 入选历史：最早入选日 + 已提示天数（相对最新交易日=雷达asof或行情最新日）
+        fs = first_seen.get(code, "")
+        info_date = info.get("date", "") or ""
+        cur_day = radar.get("asof", "") or (radar.get("asof", "") or "")
+        if not cur_day and _mkt:
+            try:
+                cur_day = max(seq[-1][0] for seq in _mkt.values() if seq)
+            except Exception:
+                cur_day = ""
+        if fs and cur_day:
+            try:
+                days_seen = (datetime.strptime(cur_day, "%Y-%m-%d") - datetime.strptime(fs, "%Y-%m-%d")).days + 1
+                # 换算为交易日数（用全市场日线日期序列），更贴合"提示了几个交易日"
+                if _mkt:
+                    all_dates = sorted({d for seq in _mkt.values() for d, _ in seq[-15:]})
+                    td = [d for d in all_dates if fs <= d <= cur_day]
+                    if td:
+                        days_seen = len(td)
+            except Exception:
+                days_seen = 0
+        else:
+            days_seen = 0
         blocks.append({
             "code": code, "name": info["name"], "theme": show_theme,
             "etf_code": etf, "model": "/".join(info["sources"]), "score": info["score"],
@@ -774,6 +825,7 @@ def analyze_three_blocks(resonance_list=None, model_picks=None, radar=None,
             "etf_trend": etf_detail.get(theme2, {}) if block2 else {},
             "is_leader": is_leader,
             "rel": rel, "rel_level": rel.get("level", "数据不足"), "rel_desc": rel.get("desc", ""),
+            "first_seen": fs, "days_seen": days_seen, "signal_date": info_date,
             "hit_count": hit_count, "level": level,
         })
 
@@ -1154,12 +1206,26 @@ def build_daily_push(resonance_list=None, emphasized=None, stats=None,
             rel = b.get("rel") or {}
             bits = []
             if rel.get("pos_pct") is not None:
-                bits.append("题材内前%.0f%%" % (100 - rel["pos_pct"]))
+                rank = 100 - rel["pos_pct"]
+                if rank <= 2:
+                    bits.append("题材内居首")
+                else:
+                    bits.append("题材内前%.0f%%" % rank)
             if rel.get("corr") is not None:
                 bits.append("相关%.2f" % rel["corr"])
             if rel.get("excess5") is not None:
                 bits.append("超额%+.1f%%" % rel["excess5"])
             return tag + ("（%s）" % "、".join(bits) if bits else "")
+
+        def entry_tag(b):
+            """入选新鲜度：首次入选日 + 已提示天数，回答"最早何时能推送"。"""
+            fs = b.get("first_seen", "")
+            ds = b.get("days_seen", 0) or 0
+            if not fs:
+                return ""
+            if ds <= 1:
+                return "🆕首推%s" % fs[5:]
+            return "入选%s·第%d天" % (fs[5:], ds)
 
         if great:
             lines.append("")
@@ -1169,8 +1235,8 @@ def build_daily_push(resonance_list=None, emphasized=None, stats=None,
                 if b.get("season"):
                     extra = " 历史%s月均%+.1f%%/胜率%d%%" % (
                         meta.get("season_month", ""), b["season"].get("均值", 0), b["season"].get("胜率", 0))
-                lines.append("  • %s(%s) <- %s%s | ①历史✓ ②ETF✓ ③启动✓ | %s | 相关性:%s" % (
-                    b["name"] or b["code"], b["code"], b["theme"] or "-", extra,
+                lines.append("  • %s(%s)%s <- %s%s | ①历史✓ ②ETF✓ ③启动✓ | %s | 相关性:%s" % (
+                    b["name"] or b["code"], b["code"], entry_tag(b), b["theme"] or "-", extra,
                     b["model"], rel_tag(b)))
             if len(great) > 15:
                 lines.append("  …… 另有 %d 只" % (len(great) - 15))
@@ -1182,8 +1248,8 @@ def build_daily_push(resonance_list=None, emphasized=None, stats=None,
                 if b["block1"]: tags.append("①历史")
                 if b["block2"]: tags.append("②ETF")
                 if b["block3"]: tags.append("③启动")
-                lines.append("  • %s(%s) %s <- %s | %s | 相关性:%s" % (
-                    b["name"] or b["code"], b["code"], "+".join(tags), b["theme"] or "-",
+                lines.append("  • %s(%s)%s %s <- %s | %s | 相关性:%s" % (
+                    b["name"] or b["code"], b["code"], entry_tag(b), "+".join(tags), b["theme"] or "-",
                     b["model"], rel_tag(b)))
             if len(double_list) > 15:
                 lines.append("  …… 另有 %d 只" % (len(double_list) - 15))
@@ -1198,8 +1264,8 @@ def build_daily_push(resonance_list=None, emphasized=None, stats=None,
                 if b["block1"]: tags.append("①历史")
                 if b["block2"]: tags.append("②ETF")
                 if b["block3"]: tags.append("③启动")
-                lines.append("  • %s(%s) %s <- %s | %s | 相关性:%s" % (
-                    b["name"] or b["code"], b["code"], "+".join(tags), b["theme"] or "-",
+                lines.append("  • %s(%s)%s %s <- %s | %s | 相关性:%s" % (
+                    b["name"] or b["code"], b["code"], entry_tag(b), "+".join(tags), b["theme"] or "-",
                     b["model"], rel_tag(b)))
             if len(single_list) > 12:
                 lines.append("  …… 另有 %d 只" % (len(single_list) - 12))
