@@ -1217,24 +1217,16 @@ def _push_report(top_picks, today, positions=None, skipped=0, gapdown_picks=None
     positions = [p for p in positions if (p.get("final_ret") is None or p["final_ret"] > -7.0)]
     active = [p for p in positions if p.get("status") == "持有中"]
     closed = [p for p in positions if p.get("status") != "持有中"]
-    if active or closed:
-        lines += ["", "【持仓跟进】"]
+    # 2026-12-08 用户要求：历史跟踪精简——只推持有中；已止损(破位)/已到期结算不再推送
+    if active:
+        lines += ["", "【持仓跟进·持有中 %d只】" % len(active)]
         for p in active:
             last = p.get("path", [])[-1] if p.get("path") else {}
             ret = p.get("final_ret") or 0
             sign = "+" if ret > 0 else ""
-            # 首推第几天：path里已记录的交易日数（首推当天=第1天）
             day_n = len(p.get("path", [])) or 1
             lines.append("- %s %s%s ｜ 首推第%d天 ｜ 基准%.2f→现%.2f ｜ %s%.2f%% ｜ 止损%.2f" % (
                 p["code"], p["name"], _theme_mark(p["code"]), day_n, p["entry"], last.get("close", p["entry"]), sign, ret, p["stop"]))
-        for p in closed:
-            ret = p.get("final_ret") or 0
-            sign = "+" if ret > 0 else ""
-            day_n = len(p.get("path", [])) or 1
-            sd = (p.get("start_date") or "")[5:]
-            lines.append("- %s %s%s ｜ 首推%s(第%d天) ｜ 基准%.2f→%.2f ｜ %s%.2f%% ｜ 已%s(%s)" % (
-                p["code"], p["name"], _theme_mark(p["code"]), sd, day_n, p["entry"], p.get("exit_price", p["entry"]), sign, ret,
-                p.get("status", "平仓").replace("已",""), (p.get("exit_date") or "")[5:]))
     # 第三段：破位重点——常山北明式「跳空低开洗盘」当日提示
     gapdown_picks = gapdown_picks or []
     if gapdown_picks:
