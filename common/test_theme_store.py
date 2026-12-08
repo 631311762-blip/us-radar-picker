@@ -352,5 +352,56 @@ class ThemeAttrPoolsTest(unittest.TestCase):
         self.assertEqual(pools, {"T1": ["000001", "000002"]})
 
 
+class ThemeStyleTest(unittest.TestCase):
+    """theme_attr._theme_style：完整输出龙头比较结论，无法比较时回退题材强弱。"""
+
+    def _fake_ts(self, label, is_leader=False, strong=True, pct1=2.0, pct5=5.0):
+        fake = mock.Mock()
+        fake.load_membership.return_value = {"stock_themes": {"000858": ["白酒"]}}
+        fake.theme_members.return_value = {}
+        fake.theme_info.return_value = {"strong": strong, "pct1": pct1, "pct5": pct5}
+        fake.is_theme_leader.return_value = is_leader
+        fake.leader_compare.return_value = {"label": label, "bad_follower": False,
+                                            "leader_code": "600519"}
+        return fake
+
+    def _style(self, **kw):
+        import theme_attr
+        fake = self._fake_ts(**kw)
+        with mock.patch.object(theme_attr, "_TS", fake):
+            return theme_attr._theme_style("000858", "白酒", "2026-12-07",
+                                           stock_pct1=1.0)
+
+    def test_leader_comparison_labels_pass_through(self):
+        for label in ("同步", "同步(抗跌)", "跟风(涨少)", "跟风(跌多)",
+                      "劣跟风(涨少跌多)", "不同步"):
+            self.assertEqual(self._style(label=label), label)
+
+    def test_leader_itself_maps_to_leader(self):
+        self.assertEqual(self._style(label="龙头本身"), "龙头")
+
+    def test_is_theme_leader_shortcut_wins(self):
+        self.assertEqual(self._style(label="同步", is_leader=True), "龙头")
+
+    def test_uncomparable_falls_back_to_follow(self):
+        # 无法比较 → 回退：strong 且 stock_pct1(1.0) < theme.pct1(2.0) → 跟风
+        self.assertEqual(self._style(label="无法比较", strong=True, pct1=2.0), "跟风")
+
+    def test_uncomparable_falls_back_to_strong(self):
+        self.assertEqual(self._style(label="无法比较", strong=True, pct1=0.5), "强相关")
+
+    def test_uncomparable_weak_theme(self):
+        self.assertEqual(self._style(label="无法比较", strong=False, pct5=-1.0),
+                         "弱势题材")
+
+    def test_display_style_membership(self):
+        import theme_attr
+        for s in ("龙头", "同步", "同步(抗跌)", "不同步", "跟风(涨少)",
+                  "劣跟风(涨少跌多)", "强相关", "弱势题材"):
+            self.assertTrue(theme_attr._is_display_style(s), s)
+        self.assertFalse(theme_attr._is_display_style(""))
+        self.assertFalse(theme_attr._is_display_style("中性"))
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -44,7 +44,7 @@ except Exception as _e:
 CACHE_DIR = os.path.join(_REPO, "common", "state", "theme_attr")
 MIN_DAYS = 8
 LOOKBACK = 30            # 回溯交易日数
-CACHE_VERSION = 5        # v5：接入 leader_compare，劣跟风(涨少跌多/涨少/跌多)优先标注，旧缓存自动失效
+CACHE_VERSION = 6        # v6：定位完整采用 leader_compare 结论(同步/不同步/劣跟风等)，旧缓存自动失效
 
 try:
     import theme_store as _TS
@@ -259,17 +259,25 @@ def _tag_text(theme, level, meta):
     return "%s·%s%s" % (theme, meta, level)
 
 
+_DISPLAY_STYLES = ("龙头", "同步", "同步(抗跌)", "不同步",
+                   "跟风", "强相关", "弱势题材")
+
+
 def _is_display_style(style):
-    """是否作为推送定位展示的风格标签（含劣跟风子类）。"""
-    return bool(style) and (style in ("龙头", "跟风", "强相关", "弱势题材")
-                            or style.startswith("跟风") or style.startswith("劣跟风"))
+    """是否作为推送定位展示的风格标签（含劣跟风等龙头比较子类）。"""
+    if not style:
+        return False
+    return (style in _DISPLAY_STYLES
+            or style.startswith("跟风") or style.startswith("劣跟风"))
 
 
 def _theme_style(code, theme, end, stock_pct1=None):
-    """按相关性最高的题材判定：龙头 / 跟风 / 强相关 / 弱势题材。
+    """判定个股在该题材中的定位，供四模型推送标注。
 
-    接入 leader_compare：与题材龙头横向比较后，若属「涨少跌多 / 涨少 / 跌多」
-    的劣跟风，优先标注（覆盖普通跟风/强相关），但不覆盖龙头。
+    优先采用 leader_compare 与题材龙头的横向比较结论：
+      同步 / 同步(抗跌) / 跟风(涨少) / 跟风(跌多) / 劣跟风(涨少跌多) / 不同步；
+    无法比较（数据不足/无龙头/无每日行情）时，回退到题材强弱判定：
+      龙头 / 跟风 / 强相关 / 弱势题材。
     """
     if not _library_ready():
         return ""
@@ -280,8 +288,10 @@ def _theme_style(code, theme, end, stock_pct1=None):
         if _TS.is_theme_leader(code, theme):
             return "龙头"
         cmp = _TS.leader_compare(code, theme=theme, date=end)
-        if cmp and cmp.get("bad_follower"):
-            return cmp.get("label") or "劣跟风(涨少跌多)"
+        if cmp:
+            label = cmp.get("label") or ""
+            if label and label != "无法比较":
+                return "龙头" if label == "龙头本身" else label
         strong = bool(rec.get("strong"))
         if strong and stock_pct1 is not None and stock_pct1 < rec.get("pct1", 0):
             return "跟风"

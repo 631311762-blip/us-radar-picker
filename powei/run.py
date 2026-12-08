@@ -1185,6 +1185,10 @@ def _push_report(top_picks, today, positions=None, skipped=0, gapdown_picks=None
                 pc = "".join(ch for ch in str(p.get("code", "")) if ch.isdigit())[-6:]
                 if pc:
                     _tag_codes.append(pc)
+            for g in (gapdown_picks or []):
+                pc = "".join(ch for ch in str(g.get("code", "")) if ch.isdigit())[-6:]
+                if pc:
+                    _tag_codes.append(pc)
             _THEME_TAGS = theme_attr.tag_codes(sorted(set(_tag_codes)), date=today)
         except Exception as _e:
             print("[powei] 题材标签生成失败(不影响推送): %s" % _e)
@@ -1239,8 +1243,8 @@ def _push_report(top_picks, today, positions=None, skipped=0, gapdown_picks=None
     if gapdown_picks:
         lines += ["", "【破位重点1：常山北明式样本提示】"]
         for g in gapdown_picks:
-            lines.append("- %s %s ｜ 提示日%s ｜ 今日跳空低开%+.1f%%(盘低%+.1f%%) ｜ 最低%.2f贴成本线%+.1f%% ｜ 平台%.1fx→今日%.1fx缩量" % (
-                g["code"], g["name"], g["sig_day"][5:], g["gap_open"], g["gap_low"],
+            lines.append("- %s %s%s ｜ 提示日%s ｜ 今日跳空低开%+.1f%%(盘低%+.1f%%) ｜ 最低%.2f贴成本线%+.1f%% ｜ 平台%.1fx→今日%.1fx缩量" % (
+                g["code"], g["name"], _theme_mark(g["code"]), g["sig_day"][5:], g["gap_open"], g["gap_low"],
                 g["low"], g["floor_pct"], g["plat_avg"], g["gd_vr"]))
         lines.append("  形态：涨停放量→天量平台→大跳空低开缩量→回踩成本线双优区(-8%~+2%)；只取本波首次标准大跳空，关注次日反包，反包涨停为发动信号。")
     else:
