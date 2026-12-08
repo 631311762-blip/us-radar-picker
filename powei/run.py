@@ -1156,8 +1156,7 @@ def _recent_recommended_codes(today, positions, window=None):
 
 def _push_report(top_picks, today, positions=None, skipped=0, gapdown_picks=None,
                  idx_chg=None, limitup_by_day=None):
-    """三段式推送：①当日新提示 ②历史持仓跟进 ③破位重点(常山北明式跳空低开)。无表格。
-    2026-12-08: 当日新提示每只附三维上下文(大盘/行业联动/消息面)。"""
+    """三段式推送：①当日新提示 ②历史持仓跟进 ③破位重点(常山北明式跳空低开)。无表格。"""
     # 题材归属标签（失败不影响推送）
     global _THEME_TAGS
     if theme_attr is not None:
@@ -1187,10 +1186,6 @@ def _push_report(top_picks, today, positions=None, skipped=0, gapdown_picks=None
         sd = (e.get("sig_day") or "")[5:]
         lines.append("- %s %s%s ｜ 提示日%s ｜ 评分%d ｜ 支撑%.2f%s" % (
             e["code"], (e.get("name", "") + _resonance_mark(e["code"]) + _theme_mark(e["code"])), tag, sd, score_v2(e), e["support"], ex_tag))
-        # 2026-12-08: 三维上下文(大盘/行业联动/消息面)，仅当日提示票
-        ctx = build_context_note(e, idx_chg or {}, limitup_by_day or {}, fetch_news=True)
-        if ctx:
-            lines.append("    ↳ %s" % ctx)
     # 历史持仓跟进
     positions = positions if positions is not None else []
     # 2026-12-02 用户要求：历史持仓累计跌幅≥7%(相对推荐基准价entry)→不再推送
