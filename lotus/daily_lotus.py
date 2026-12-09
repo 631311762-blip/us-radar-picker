@@ -50,8 +50,11 @@ P_BASE = dict(cv=0.09, amp=0.30, brk=9.0, vr=1.5, gap=(3, 6), vcv=0.50)
 P_LEAN = dict(body_min=0.3, depth_lo=20, depth_hi=150, tip_lo=-2, tip_hi=3)
 P_WANE = dict(amp15=28.0, cv15=5.0, shrink=1.8)
 # 莲花重点1：江南化工式二次买点（宽松两条件 + 缩量不跌日起算）
+# V1.7：加"趋势未破坏"双约束——距区间高点回撤≤8%、提示日以来无单日收盘跌≥8%。
+# 江南化工样本：距高点仅-0.8%、全程无大跌→保留；骏亚科技类深跌破位票→剔除。
 P_RETRACE = dict(trend_days=5, trend_up=10.0, vr_s=0.70,
-                 drop_floor=-3.0, lookback=12)
+                 drop_floor=-3.0, lookback=12,
+                 max_drawdown=8.0, break_stop=-8.0)
 MIN_BARS = 45
 
 
@@ -205,12 +208,27 @@ def scan_retrace(ctx, code, name):
         # ③ 收盘 >= 提示日收盘（趋势未破坏）
         if c[s] < c[t]:
             continue
+        # V1.7 趋势未破坏双约束（江南化工式=高位缩量整理，非深跌后缩量）：
+        #   a) 提示日以来任一单日收盘跌幅 >= 8% → 已破位，剔除（复用用户⛔终止线）
+        worst_day = 0.0
+        for k in range(t + 1, s + 1):
+            dk = (c[k] / c[k - 1] - 1) * 100
+            if dk < worst_day:
+                worst_day = dk
+        if worst_day <= P_RETRACE["break_stop"]:
+            continue
+        #   b) 今日收盘距提示日以来区间最高收盘的回撤 <= 8% → 仍在相对高位
+        hi = float(np.max(c[t:s + 1]))
+        drawdown = (c[s] / hi - 1) * 100 if hi else 0.0
+        if drawdown < -P_RETRACE["max_drawdown"]:
+            continue
         return dict(
             code=code, name=name,
             tip_date=dates[t], s_date=dates[s],
             tip_close=round(float(c[t]), 2), buy=round(float(c[s]), 2),
             up_max=round(float(up_max), 2), hold=s - t,
             vr_s=round(float(vr[s]), 2), drop_s=round(float(drop), 2),
+            drawdown=round(float(drawdown), 2), worst_day=round(float(worst_day), 2),
         )
     return None
 
