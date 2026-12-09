@@ -784,7 +784,8 @@ def _gapdown_note(b, i, upto):
 
 def render_follow_md(r, whitelist=None):
     """历史推荐跟踪（微信正文展示口径）：
-       · 只跟【当前仍上涨】（累计收益>0）的票，涨不动的不再展示；
+       · 首推后5日内、累计跌幅≤7%的票继续展示（2026-12-09修正：原"ret>0才跟"架空了用户2026-12-02定的-7%静默剔除线，
+         导致贝因美-0.87%这类小幅回落票被误剔除）；跌破-7%或触发终止信号才退出；
        · 终止信号五类：破位 / 单日大跌≥7% / 高点回撤≥10% / 放量下跌 / 阴包阳，命中即标注说明、写停止台账，之后不再推送；
        · 已停止的票永久退出跟踪。
        · 2026-11-30：whitelist 非空时只跟曾进入评分Top6的票（推送历史白名单）。
@@ -799,7 +800,7 @@ def render_follow_md(r, whitelist=None):
     if not cache:
         return []
     stopped = _load_stopped()
-    md = [f"### 🔁 历史Top6跟踪（首推后{FOLLOW_DAYS}日内、仍上涨的｜破位/单日大跌≥7%/高点回撤≥10%/放量下跌/阴包阳即停｜跳空低开收阴会提示）"]
+    md = [f"### 🔁 历史Top6跟踪（首推后{FOLLOW_DAYS}日内、跌幅≤7%仍展示｜破位/单日大跌≥7%/高点回撤≥10%/放量下跌/阴包阳即停｜跳空低开收阴会提示）"]
     active, just_stopped = [], []
     for x in picks:
         code = x["code"]
@@ -832,8 +833,9 @@ def render_follow_md(r, whitelist=None):
         gap_note = _gapdown_note(b, i, i + 1 + len(after))
         if sd:
             just_stopped.append((x, ret, hi_ret, stop, days, sd, sreason, sdetail, gap_note))
-        elif ret > 0:
-            # 只跟还涨的
+        else:
+            # 2026-12-09：跌幅≤7%的票也继续展示（前面 ret<=-7 已 continue），
+            # 不再用 ret>0 把小幅回落票静默剔除；状态词由 ret 正负决定
             active.append((x, ret, hi_ret, stop, days, gap_note))
         # 窗口外（首推已超5日）且窗口内未触发终止信号：静默退出，不展示也不写台账
 
@@ -852,11 +854,16 @@ def render_follow_md(r, whitelist=None):
 
     # 未触发终止信号且仍上涨：一直跟
     for x, ret, hi_ret, stop, days, gap_note in active:
-        flag = "🔥" if ret >= 20 else "↗"
+        if ret >= 20:
+            flag, state = "🔥", "仍强势"
+        elif ret > 0:
+            flag, state = "↗", "仍上涨"
+        else:
+            flag, state = "➖", "小幅回落未破位"
         tail = f"｜{gap_note}" if gap_note else ""
         md.append(f"- {flag} **{x['name']}** `{x['code']}`{_ftag(x['code'])} 首推{x['date']} 第{days+1}日｜"
                   f"现价{_c0_px(x, ret):.2f}　累计 **{ret:+.1f}%**（最高{hi_ret:+.1f}%）｜"
-                  f"止损{stop} 仍强势{tail}")
+                  f"止损{stop} {state}{tail}")
     # 刚触发终止信号：说明一次并写入台账
     for x, ret, hi_ret, stop, days, sd, sreason, sdetail, gap_note in just_stopped:
         tail = f"｜{gap_note}" if gap_note else ""
