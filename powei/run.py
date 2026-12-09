@@ -55,6 +55,15 @@ for _p in (REPO, os.path.join(REPO, "common")):
     if _p not in sys.path:
         sys.path.insert(0, _p)
 
+# 四模型统一口径（提示日因果判定 + 历史跟踪窗口），唯一真源 common/pick_rules.py
+try:
+    import pick_rules
+except Exception:                      # 独立运行兜底：与 common/pick_rules.py 保持一致
+    class pick_rules:                  # type: ignore
+        @staticmethod
+        def history_days(model, default=None):
+            return {"yida": 3, "lotus": 3, "powei": 5, "zhushanglang": 5}.get(model, default)
+
 def _resonance_mark(code):
     """行业共振标签：读 industry_trend/state/strong_codes.json，失败静默返回空。"""
     try:
@@ -1048,8 +1057,9 @@ def run_review(ctx, max_age=None, top_n=None):
 # ============================ 精选Top6持仓跟进（退出规则） ============================
 # 台账结构：{"positions":[{"code","name","entry","stop","start_date","status",
 #                          "exit_date","exit_price","final_ret","path":[{date,close,ret_pct}]}]}
-# 退出规则：收盘价跌破止损价(stop)即结束观察，按触发日收盘结算；持有满5个交易日自然到期。
-HOLD_DAYS = 5
+# 退出规则：收盘价跌破止损价(stop)即结束观察，按触发日收盘结算；持有满 N 个交易日自然到期。
+# N 统一取 common/pick_rules.py（破位=5 交易日），不再在本文件写死。
+HOLD_DAYS = pick_rules.history_days("powei", 5)
 
 def _load_holdings():
     try:
@@ -1098,13 +1108,17 @@ def _update_holdings(ctx, today):
             pos["exit_date"] = day
             pos["exit_price"] = close
             pos["final_ret"] = ret
-        elif len(path) >= HOLD_DAYS:
-            pos["status"] = "到期"
-            pos["exit_date"] = day
-            pos["exit_price"] = close
-            pos["final_ret"] = ret
         else:
-            pos["final_ret"] = ret  # 浮动收益
+            # 到期口径（2026-12-09 统一）：按 start_date→最新交易日的交易日数，
+            # 不再用 len(path)（流水线漏跑/停牌会少算天数，导致跟踪超过5日）。
+            day_n = _trade_day_count(pos.get("start_date"), day) or len(path)
+            if day_n >= HOLD_DAYS:
+                pos["status"] = "到期"
+                pos["exit_date"] = day
+                pos["exit_price"] = close
+                pos["final_ret"] = ret
+            else:
+                pos["final_ret"] = ret  # 浮动收益
     _save_holdings(d)
     return d["positions"]
 
@@ -1158,14 +1172,16 @@ _TRADE_DATES_CACHE = None
 
 
 def _trade_day_count(start_date, end_date):
-    """首推日到当天的交易日数（含首推当天=第1天）。失败降级为 len(path) 的旧口径。"""
+    """首推日到当天的交易日数（含首推当天=第1天）。失败降级为 None。
+    2026-12-09：缓存改为「全部交易日」一次加载，避免旧实现按首个 (start,end)
+    缓存导致多只不同 start_date 的持仓共用同一段日期、天数算少。"""
     global _TRADE_DATES_CACHE
     if not start_date:
         return None
     try:
         if _TRADE_DATES_CACHE is None:
             import market_store as _ms
-            _TRADE_DATES_CACHE = _ms.MarketStore()._dates(start=start_date, end=end_date)
+            _TRADE_DATES_CACHE = _ms.MarketStore()._dates()
         dates = [d for d in _TRADE_DATES_CACHE if start_date <= d <= end_date]
         return len(dates) if dates else None
     except Exception:
@@ -1213,6 +1229,14 @@ def _push_report(top_picks, today, positions=None, skipped=0, gapdown_picks=None
             lines.append("    ↳ %s" % ctx)
     # 历史持仓跟进
     positions = positions if positions is not None else []
+    # 2026-12-09 四模型统一（common/pick_rules.py）：历史跟踪只展示「前几交易日真实推荐」
+    # 的票——排除当日新推（已进当日段），并按破位统一窗口（5 个交易日）截断旧样本，
+    # 不再把 11-27 那类早已到期的已止损/到期持仓每天重复列出。
+    def _pos_day_n(p):
+        return _trade_day_count(p.get("start_date"), today) or (len(p.get("path", [])) or 1)
+    positions = [p for p in positions
+                 if p.get("start_date") and p["start_date"] < today
+                 and _pos_day_n(p) <= HOLD_DAYS]
     # 2026-12-02 用户要求：历史持仓累计跌幅≥7%(相对推荐基准价entry)→不再推送
     positions = [p for p in positions if (p.get("final_ret") is None or p["final_ret"] > -7.0)]
     active = [p for p in positions if p.get("status") == "持有中"]
@@ -1247,14 +1271,13 @@ def _push_report(top_picks, today, positions=None, skipped=0, gapdown_picks=None
             ret = p.get("final_ret") or 0
             sign = "+" if ret > 0 else ""
             # 首推第几天：按 start_date 到当天的交易日数（首推当天=第1天）
-            # 2026-12-09 修复：原 len(path) 因历史持仓缺首日记录而少算（金沃11-30首推却显示第2天）
-            day_n = _trade_day_count(p.get("start_date"), today) or (len(p.get("path", [])) or 1)
+            day_n = _pos_day_n(p)
             lines.append("- %s %s%s ｜ 首推第%d天 ｜ 基准%.2f→现%.2f ｜ %s%.2f%% ｜ 止损%.2f" % (
                 p["code"], p["name"], _ftag(p["code"]), day_n, p["entry"], last.get("close", p["entry"]), sign, ret, p["stop"]))
         for p in closed:
             ret = p.get("final_ret") or 0
             sign = "+" if ret > 0 else ""
-            day_n = _trade_day_count(p.get("start_date"), today) or (len(p.get("path", [])) or 1)
+            day_n = _pos_day_n(p)
             sd = (p.get("start_date") or "")[5:]
             lines.append("- %s %s%s ｜ 首推%s(第%d天) ｜ 基准%.2f→%.2f ｜ %s%.2f%% ｜ 已%s(%s)" % (
                 p["code"], p["name"], _ftag(p["code"]), sd, day_n, p["entry"], p.get("exit_price", p["entry"]), sign, ret,
@@ -1272,7 +1295,7 @@ def _push_report(top_picks, today, positions=None, skipped=0, gapdown_picks=None
         lines += ["", "【破位重点1：常山北明式样本提示】今日无"]
 
     lines += ["", ORIGINAL_SAMPLES,
-              "退出规则：收盘跌破止损价即结束观察；持有满5日自然到期。二次确认为优先级提示非买点。非投资建议。"]
+              "退出规则：收盘跌破止损价即结束观察；持有满%d个交易日自然到期。二次确认为优先级提示非买点。非投资建议。" % HOLD_DAYS]
     push("%s %s（精选%d只）" % (MODEL_LABEL, today, len(top_picks)), "\n".join(lines))
 
 

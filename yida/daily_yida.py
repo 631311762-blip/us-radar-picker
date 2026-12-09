@@ -81,6 +81,16 @@ for _p in (REPO, os.path.join(REPO, "common")):
 
 import kit
 import notify as common_notify
+# 四模型统一口径（提示日因果判定 + 历史跟踪窗口），唯一真源 common/pick_rules.py
+try:
+    import pick_rules
+except Exception:                      # 独立运行兜底：与 common/pick_rules.py 保持一致
+    class pick_rules:                  # type: ignore
+        @staticmethod
+        def history_days(model, default=None):
+            return {"yida": 3, "lotus": 3, "powei": 5, "zhushanglang": 5}.get(model, default)
+
+YIDA_HIST_DAYS = int(pick_rules.history_days("yida", 3))   # 怡达历史跟踪窗口（交易日，含提示日）
 try:
     import theme_attr   # 通用题材归属判定（共享K线+按天缓存，四模型共用）
 except Exception as _e:
@@ -506,7 +516,7 @@ def _track_signal(sig, bars, cfg, latest_date, latest_trading_day=None):
     if j < 1:
         return None
     pattern = sig.get("pattern", "platform")
-    pat_hold = int(cfg.get("track_days", 3))   # v6.4 统一跟3日
+    pat_hold = YIDA_HIST_DAYS   # 四模型统一：怡达历史跟踪 3 个交易日（common/pick_rules.py）
     d1 = j - 1
     bl = (o[d1] + c[d1]) / 2                   # D1实体中点=止损线
     # 最新交易日索引（真实数据末日）

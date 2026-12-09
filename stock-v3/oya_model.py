@@ -24,6 +24,19 @@ from concurrent.futures import ThreadPoolExecutor
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
+# 四模型统一口径（提示日因果判定 + 历史跟踪窗口），唯一真源 common/pick_rules.py
+_REPO_ROOT = os.path.dirname(HERE)
+for _p in (_REPO_ROOT, os.path.join(_REPO_ROOT, "common")):
+    if _p not in sys.path:
+        sys.path.append(_p)          # append：不抢 stock-v3 自身模块优先级
+try:
+    import pick_rules
+except Exception:                    # 独立运行兜底：与 common/pick_rules.py 保持一致
+    class pick_rules:                # type: ignore
+        @staticmethod
+        def history_days(model, default=None):
+            return {"yida": 3, "lotus": 3, "powei": 5, "zhushanglang": 5}.get(model, default)
+
 import features as F
 import model2 as M
 import 每日推荐 as R          # 复用取数/因子/审计/立信/首推跟踪基建
@@ -750,7 +763,7 @@ def _bad_signals(b, i, stop, upto=None):
     return None, None, None
 
 
-FOLLOW_DAYS = 5   # 微信「历史跟踪」窗口：首推后最多5个交易日（用户2026-12-02要求；后台g10结算不受影响）
+FOLLOW_DAYS = int(pick_rules.history_days("zhushanglang", 5))   # 微信「历史跟踪」窗口：首推后最多5个交易日（四模型统一真源；后台g10结算不受影响）
 GAPDOWN_TH = -2.0  # 跳空低开提示阈值（用户2026-12-07要求）：开盘较前收≤-2%即在历史跟踪中标注提示
                    # 依据：2026全市场880个低开样本，低开后继续上涨概率仅约39%、当日翻红率24.2%。
 

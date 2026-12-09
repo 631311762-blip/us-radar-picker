@@ -38,6 +38,16 @@ sys.path.insert(0, os.path.join(REPO_ROOT, "common"))
 
 import kit
 import notify as common_notify
+# 四模型统一口径（提示日因果判定 + 历史跟踪窗口），唯一真源 common/pick_rules.py
+try:
+    import pick_rules
+except Exception:                      # 独立运行兜底：与 common/pick_rules.py 保持一致
+    class pick_rules:                  # type: ignore
+        @staticmethod
+        def history_days(model, default=None):
+            return {"yida": 3, "lotus": 3, "powei": 5, "zhushanglang": 5}.get(model, default)
+
+OBS_DAYS = pick_rules.history_days("lotus", 3)   # 莲花历史观察窗口（交易日，含提示日）
 try:
     import theme_attr   # 通用题材归属判定（共享K线+按天缓存，四模型共用）
 except Exception as _e:
@@ -167,10 +177,13 @@ def _is_lotus_tip(c, o, h, l, v, pct, vr, b, t, n):
 
 
 def scan_retrace(ctx, code, name):
-    """【莲花重点1】江南化工式二次买点：今日=缩量不跌日S，回看历史莲花提示日T。
+    """【莲花重点1】江南化工式二次买点：今日=缩量不跌日S，回看历史莲花形态起点 T。
+
+    2026-12-09 提示日口径统一：本段真正的【提示日 = 今日 S】（只用到今日已收盘数据）；
+    历史 T 仅作「形态起点」参考，不再反过来当提示日（否则会因后续上涨反推时点、样本过期）。
 
     条件（严格复刻 retrace_trend.py 用户确认口径，且不偷看未来）：
-      1) 存在历史莲花提示日 T（主策略V1.2），T 在 [s-12, s-1] 内；
+      1) 存在历史莲花形态起点 T（主策略V1.2），T 在 [s-12, s-1] 内；
       2) T 后 trend_days 日内收盘累计涨幅 >= trend_up%（趋势确立，仅用截至今日的数据）；
       3) 今日 S 为缩量不跌日：量比 < vr_s、当日跌幅 > drop_floor、收盘 >= T日收盘。
     命中返回 dict（含买点=今日收盘价）或 None。
@@ -236,15 +249,18 @@ def scan_retrace(ctx, code, name):
 def build_history_observe(ctx, lookback=6):
     """【第二段】精选池逐日跟踪（2026-12-09 用户确立新口径，替代旧"3日收盘达标率"）。
 
-    规则：每期【精选池】票，从提示日(台账日)起逐日列 T+1/T+2/T+3 相对提示日
-    收盘的累计涨幅；期间任一日收盘较前一日跌幅 >= 8% → 标⛔提前终止；
-    满 3 日无论如何结束；已满3日/已终止的旧样本不再列，只列观察窗内的票。
+    规则（2026-12-09 四模型统一，common/pick_rules.py）：
+      · 只列【前几个交易日真实推荐过】的精选池票，来自各自台账；当日新推不进本段
+        （当日段已列，避免同票两段重复、冒充历史样本）；
+      · 从提示日(台账日)起逐日列 T+1..T+N 相对提示日收盘的累计涨幅（N=莲花3日）；
+      · 期间任一日收盘较前一日跌幅 >= 8% → 标⛔提前终止；满 N 日无论如何结束；
+      · 已满 N 日/已终止的旧样本不再列，只列观察窗内的票。
     返回 (track_groups, stat)：track_groups=[(提示日, [行...]), ...]，按提示日倒序。
     """
     recos = []
     try:
         files = sorted(glob.glob(os.path.join(ctx.reco_dir, "*.json")))
-        # 只看最近 lookback 个批次 + 当日(若已落台账)，且日期 <= 今日
+        # 只看最近 lookback 个批次，且严格早于今日（历史段不展示当日新推）
         for f in files[-(lookback + 1):]:
             d = None
             try:
@@ -252,7 +268,7 @@ def build_history_observe(ctx, lookback=6):
             except Exception:
                 continue
             day = str(d.get("date") or os.path.basename(f)[:10])[:10]
-            if day > ctx.today:
+            if day >= ctx.today:          # 2026-12-09：只保留前几日推荐，排除当日
                 continue
             lean = [p for p in d.get("picks", [])
                     if str((p.get("raw") or {}).get("level", "")) == "精选池"]
@@ -283,7 +299,7 @@ def build_history_observe(ctx, lookback=6):
         base = close[i0]
         days = []
         stopped = False
-        for k in range(1, 4):  # T+1..T+3
+        for k in range(1, OBS_DAYS + 1):  # T+1..T+N（莲花 N=3）
             j = i0 + k
             if j >= len(dates):
                 break
@@ -298,8 +314,8 @@ def build_history_observe(ctx, lookback=6):
             if hit:
                 stopped = True
                 break
-        done = stopped or len(days) >= 3
-        # 只列仍在观察窗内的：今日提示(T+1待)、或跟踪中、或今日刚结束(满3日/⛔)
+        done = stopped or len(days) >= OBS_DAYS
+        # 只列仍在观察窗内的：跟踪中、或今日刚结束(满N日/⛔)
         last_date = days[-1]["date"] if days else day
         if done and last_date < ctx.today:
             continue
@@ -366,14 +382,14 @@ def build_push(ctx, picks, universe_n, tip_date, retrace_hits, track_groups, tra
     lines.append("")
 
     # ===== 第二段：精选池逐日跟踪 =====
-    lines.append("【二、历史观察】精选池逐日跟踪（累计% vs 提示日收盘；单日跌≥8%⛔终止；满3日结束）")
+    lines.append("【二、历史观察】精选池逐日跟踪（累计%% vs 提示日收盘；单日跌≥8%%⛔终止；满%d日结束）" % OBS_DAYS)
     if track_groups:
         for day, rows in track_groups:
             lines.append("· 提示%s：" % day[5:])
             for r in rows:
                 if not r["days"]:
-                    lines.append("  %s %s  今日提示，T+1明日开始%s" % (
-                        r["code"], r["name"], _theme(r["code"])))
+                    lines.append("  %s %s  提示日%s暂无后续交易日%s" % (
+                        r["code"], r["name"], day[5:], _theme(r["code"])))
                     continue
                 segs = []
                 for d in r["days"]:
@@ -382,7 +398,7 @@ def build_push(ctx, picks, universe_n, tip_date, retrace_hits, track_groups, tra
                         seg += "⛔"
                     segs.append(seg)
                 if not r["done"]:
-                    for k in range(len(r["days"]) + 1, 4):
+                    for k in range(len(r["days"]) + 1, OBS_DAYS + 1):
                         segs.append("T+%d 待" % k)
                 status = ""
                 if r["stopped"]:
@@ -391,17 +407,20 @@ def build_push(ctx, picks, universe_n, tip_date, retrace_hits, track_groups, tra
                     status = " ✓已结束"
                 lines.append("  %s %s  %s%s%s" % (
                     r["code"], r["name"], "  ".join(segs), status, _theme(r["code"])))
-        lines.append("注：满3日或单日跌≥8%即结束列式，不再跟踪。")
+        lines.append("注：满%d日或单日跌≥8%%即结束列式，不再跟踪。" % OBS_DAYS)
     else:
         lines.append("暂无处于观察期内的精选池样本。")
     lines.append("")
 
     # ===== 第三段：莲花重点1（最多6只）=====
-    lines.append("【三、莲花重点1】江南化工式二次买点")
+    # 2026-12-09 统一提示日口径：本段真正的提示日=今日 S（只用今日及之前数据判定）；
+    # 历史莲花日 T 仅作「形态起点」参考，不再反过来充当提示日（避免反推时点、样本过期）。
+    lines.append("【三、莲花重点1】江南化工式二次买点（提示日=今日）")
     if retrace_hits:
         for r in retrace_hits[:6]:
-            lines.append("%s %s｜提示日%s 累涨%.0f%% 今量比%.2f 今收买%s" % (
-                r["code"], r["name"], r["tip_date"], r["up_max"], r["vr_s"], _theme(r["code"])))
+            lines.append("%s %s｜今提示日%s｜形态起点%s 累涨%.0f%% 今量比%.2f 今收买%s" % (
+                r["code"], r["name"], r.get("s_date") or r["tip_date"], r["tip_date"],
+                r["up_max"], r["vr_s"], _theme(r["code"])))
         if len(retrace_hits) > 6:
             lines.append("…等%d只" % len(retrace_hits))
         lines.append("回溯975样本：理想卖52.31%／现实收盘37.23%。")

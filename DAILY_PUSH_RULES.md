@@ -115,3 +115,27 @@
 
 - **改动文件**：`common/theme_radar.py`（+雷达跟踪函数）、`common/theme_attr.py`（+follow_tags 封装）、`yida/daily_yida.py`、`stock-v3/oya_model.py`、`lotus/daily_lotus.py`、`powei/run.py`（各历史段接一行）。
 - **回滚点**：`四模型历史段标签每天刷新_回滚点_2026-12-09.json`（基线 commit `c31d3b4`）。一键关闭：`theme_attr.follow_tags` 首行 `return {}`。
+
+## 八、提示日与历史跟踪窗口统一规范（2026-12-09 起）
+
+> 用户定案：四大模型的「提示日」必须因果判定，不许马后炮；历史跟踪只认「前几日真实推荐过」的票，且窗口统一。
+
+### 8.1 提示日判定（禁止马后炮/反推）
+
+- 只用**提示日当天及之前已收盘**的行情判断当日是否为提示日；
+- **禁止**使用 T+1 及以后的行情去确认/回溯当日信号；
+- **禁止**因为后续股价上涨，反过来改推一个更早的提示日——那会让历史样本过期、把旧票冒充新提示。
+- 落地：各模型「当日新提示」段只收 `signal == 今日`——怡达 seg1 严格 `signal==today_full`；破位 `age==0 且 sig_day==今日`；奥雅只判 `_idx=最新交易日` 的突破；莲花 `t==今日`。莲花重点1 的提示日改为**今日 S**，历史 T 仅作「形态起点」标注，不再充当提示日。
+
+### 8.2 历史跟踪窗口（仅前几日真实推荐）
+
+| 模型（registry） | 历史段 | 台账真源 | 窗口（交易日，含首推当天） | 当日新推 |
+|---|---|---|---|---|
+| 怡达 `yida` | `_push_two_section` seg2 | `common/state/recommendations/yida/` | **3** | 只进 seg1，不进 seg2 |
+| 莲花 `lotus` | 第二段「历史观察」 | `common/state/recommendations/lotus/` 精选池 | **3** | 第二段只取 `day < 今日` 的批次 |
+| 破位 `powei` | 「持仓跟进」 | `powei/state/holdings.json` | **5** | 只取 `start_date < 今日` 的持仓 |
+| 奥雅 `zhushanglang` | `render_follow_md` | `stock-v3/predictions.json` | **5** | 首推当日无后续K线即不展示 |
+
+- 窗口含首推当天=第 1 天；超出窗口即静默退出，不再推送。
+- **唯一真源**：`common/pick_rules.py` 的 `HISTORY_DAYS` / `history_days(model)`；四模型一律读它，**禁止再各自写死 3/5**。
+- 破位到期判定同步改为按 `start_date→今日` 的交易日数（原 `len(path)` 在漏跑/停牌时会少算，导致跟踪超 5 日）。
