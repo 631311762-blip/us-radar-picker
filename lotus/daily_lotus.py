@@ -298,19 +298,39 @@ def build_push(ctx, picks, universe_n, tip_date, retrace_hits, track_groups, tra
     """生成三段式微信推送（纯文本版·PushPlus txt 模板，严禁任何HTML标签）。
     第一段当日精选池(最多6只)；第二段精选池逐日跟踪；第三段莲花重点1(最多6只)。"""
     lean = [p for p in picks if p["level"] == "精选池"]
-    # 题材归属标签（共享K线+按天缓存，失败不影响推送）
+    # 题材归属标识：最匹配题材·R数值·直白标签（共享K线+按天缓存，失败不影响推送）
+    # 覆盖第一段精选池、第二段历史留存股、第三段莲花重点的全部股票
     tt = {}
+    td = {}
     if theme_attr is not None:
         try:
             track_codes = [r["code"] for _, _rows in (track_groups or []) for r in _rows]
-            tt = theme_attr.tag_codes([p["code"] for p in picks] +
-                                      [r["code"] for r in retrace_hits] +
-                                      track_codes, date=tip_date)
+            codes = list(dict.fromkeys([p["code"] for p in picks] +
+                                       [r["code"] for r in retrace_hits] + track_codes))
+            tt = theme_attr.tag_codes(codes, date=tip_date)
+            td = theme_attr.detail_codes(codes, date=tip_date)
         except Exception as _e:
             print("[lotus] 题材标签生成失败(不影响推送): %s" % _e, flush=True)
 
+    def _plain_label(up, dn):
+        """爆发超额→跟涨强/弱；退潮超额→退潮抗跌/更惨（阈值±2%滤噪）。"""
+        parts = []
+        if up is not None:
+            parts.append("跟涨强" if up > 2 else ("跟涨弱" if up < -2 else "跟涨持平"))
+        if dn is not None:
+            parts.append("退潮抗跌" if dn > 2 else ("退潮更惨" if dn < -2 else "退潮同步"))
+        return "·".join(parts) if parts else ""
+
     def _theme(code):
-        return ("｜" + tt[code]) if tt.get(code) else ""
+        """最匹配题材·R数值·直白标签；缺题材则不显示。"""
+        d = td.get(code) or {}
+        theme = d.get("题材") or (tt.get(code) or "").split("·")[0]
+        if not theme:
+            return ""
+        r = d.get("相关")
+        seg = ("%s·R%.2f" % (theme, r)) if r is not None else theme
+        lab = _plain_label(d.get("爆发超额"), d.get("退潮超额"))
+        return "｜" + (seg + "·" + lab if lab else seg)
 
     title = "莲花模型 · %s 精选池%d｜莲花重点%d" % (tip_date, len(lean), len(retrace_hits))
     lines = ["莲花模型 · %s ｜样本池 %d｜T+1开盘买" % (tip_date, universe_n), ""]
@@ -334,7 +354,8 @@ def build_push(ctx, picks, universe_n, tip_date, retrace_hits, track_groups, tra
             lines.append("· 提示%s：" % day[5:])
             for r in rows:
                 if not r["days"]:
-                    lines.append("  %s %s%s  今日提示，T+1明日开始" % (r["code"], r["name"], _theme(r["code"])))
+                    lines.append("  %s %s  今日提示，T+1明日开始%s" % (
+                        r["code"], r["name"], _theme(r["code"])))
                     continue
                 segs = []
                 for d in r["days"]:
@@ -350,7 +371,8 @@ def build_push(ctx, picks, universe_n, tip_date, retrace_hits, track_groups, tra
                     status = " ⛔已终止"
                 elif r["done"]:
                     status = " ✓已结束"
-                lines.append("  %s %s%s  %s%s" % (r["code"], r["name"], _theme(r["code"]), "  ".join(segs), status))
+                lines.append("  %s %s  %s%s%s" % (
+                    r["code"], r["name"], "  ".join(segs), status, _theme(r["code"])))
         lines.append("注：满3日或单日跌≥8%即结束列式，不再跟踪。")
     else:
         lines.append("暂无处于观察期内的精选池样本。")
