@@ -862,8 +862,8 @@ def render_follow_md(r, whitelist=None):
         parts = []
         if _ftags.get(_c):
             parts.append(_ftags[_c])                       # 题材·r·劣跟风(涨少跌多)
-        if _radar.get(code):
-            parts.append(_radar[code])                     # 退潮/炸板等状态附加
+        if _radar.get(_c):                                 # 雷达返回的是6位码key
+            parts.append(_radar[_c])                       # 退潮/炸板等状态附加
         return ("｜" + "｜".join(parts)) if parts else ""
 
     # 未触发终止信号且仍上涨：一直跟
