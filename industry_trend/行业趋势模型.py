@@ -1418,8 +1418,8 @@ def build_daily_push(resonance_list=None, emphasized=None, stats=None,
                 _unified_tags = _ta.tag_codes([b["code"] for b in blocks], date=_asof or None)
         except Exception:
             _unified_tags = {}
-        # 展示层过滤（2026-12-09 用户定稿，仅行业趋势）：只展示涨段=领涨的样本，
-        # 剔除「涨少」「跟涨持平」。判定逻辑不变，仅推送文本不展示。
+        # 展示层过滤（2026-12-09 用户定稿，仅行业趋势）：只展示涨段=龙头/领涨的样本，
+        # 剔除「跟涨持平」「涨少」。判定逻辑不变，仅推送文本不展示。
         # 标签缺失/解析失败时保留该票（失败安全，避免 theme_attr 异常导致空推送）。
         _kept, _drop_weak = [], []
         for _b in blocks:
@@ -1530,7 +1530,7 @@ def build_daily_push(resonance_list=None, emphasized=None, stats=None,
         lines.append("📌 研判汇总（仅✅强相关）：🔥绝佳 %d | ⭐双确认 %d | 📍单信号 %d（个股来自%s）" % (
             cnt.get("绝佳", 0), cnt.get("双确认", 0), cnt.get("单信号", 0), MODEL_PICK_NAMES))
         rc = meta.get("rel_counts", {})
-        lines.append("🔗 已过滤：⚪中性 %d | ⚠️跟风票 %d | 涨段非领涨 %d（涨少/跟涨持平不展示；本推送仅展示✅强相关领涨票）" % (
+        lines.append("🔗 已过滤：⚪中性 %d | ⚠️跟风票 %d | 涨段偏弱 %d（跟涨持平/涨少不展示；本推送仅展示✅强相关龙头/领涨票）" % (
             rc.get("中性", 0), rc.get("跟风票", 0), len(_drop_weak)))
     else:
         # ===== 旧版两块展示（兼容） =====
@@ -1551,7 +1551,7 @@ def build_daily_push(resonance_list=None, emphasized=None, stats=None,
             lines.append("📌 命中统计：" + "；".join(
                 "%s %d/%d" % (m, s["in_resonant"], s["total"]) for m, s in stats.items()))
     lines.append("")
-    lines.append("（①历史行业经验=题材月度季节性2020-2026；②%s=%s MA5金叉MA10；③题材启动=雷达两级确认非一日游；三块或关系；强弱口径=领涨+抗跌，涨少/跌多直接剔除；标签=最匹配题材·R数值·涨段(领涨/跟涨持平/涨少)·跌段(退潮抗跌/持平/跌多)，四模型统一口径；本推送仅展示✅强相关/🐂龙头；非投资建议）" % (
+    lines.append("（①历史行业经验=题材月度季节性2020-2026；②%s=%s MA5金叉MA10；③题材启动=雷达两级确认非一日游；三块或关系；标签=最匹配题材·R数值·涨段·跌段，四模型统一口径；涨段=龙头(超题材≥10%%)/领涨(5~10%%)/跟涨持平(0~5%%)/涨少(≤0)，跌段=退潮抗跌/持平/跌多；本推送仅展示✅强相关且涨段为龙头/领涨的票；非投资建议）" % (
         BLOCK2_NAME, "概念指数" if CONCEPT_MODE else "题材ETF"))
     return "\n".join(lines)
 

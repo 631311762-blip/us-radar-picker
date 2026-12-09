@@ -477,12 +477,20 @@ def detail_codes(codes, date=None):
 # 判定口径与莲花模型(lotus/daily_lotus.py::_plain_label)逐字一致，阈值±2%滤噪。
 def plain_label(up, dn):
     """直白两段式（全模型统一口径，2026-12-09 用户定稿）：
-    涨段 up: ≥+3 领涨 / -3~+3 跟涨持平 / <-3 涨少
+    涨段 up（用户2026-12-09重定，以本口径为准）：
+        ≥+10 龙头 / +5~+10 领涨 / 0~+5 跟涨持平 / ≤0 涨少
     跌段 dn: ≥+2 退潮抗跌 / -2~+2 退潮持平 / <-2 退潮跌多
-    例：跟涨持平·退潮抗跌。"""
+    例：龙头·退潮抗跌、领涨·退潮持平。"""
     parts = []
     if up is not None:
-        parts.append("领涨" if up >= 3 else ("涨少" if up <= -3 else "跟涨持平"))
+        if up >= 10:
+            parts.append("龙头")
+        elif up >= 5:
+            parts.append("领涨")
+        elif up > 0:
+            parts.append("跟涨持平")
+        else:
+            parts.append("涨少")
     if dn is not None:
         parts.append("退潮抗跌" if dn >= 2 else ("退潮跌多" if dn <= -2 else "退潮持平"))
     return "·".join(parts) if parts else ""
