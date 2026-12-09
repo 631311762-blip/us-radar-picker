@@ -1154,6 +1154,24 @@ def _recent_recommended_codes(today, positions, window=None):
     return recent
 
 
+_TRADE_DATES_CACHE = None
+
+
+def _trade_day_count(start_date, end_date):
+    """首推日到当天的交易日数（含首推当天=第1天）。失败降级为 len(path) 的旧口径。"""
+    global _TRADE_DATES_CACHE
+    if not start_date:
+        return None
+    try:
+        if _TRADE_DATES_CACHE is None:
+            import market_store as _ms
+            _TRADE_DATES_CACHE = _ms.MarketStore()._dates(start=start_date, end=end_date)
+        dates = [d for d in _TRADE_DATES_CACHE if start_date <= d <= end_date]
+        return len(dates) if dates else None
+    except Exception:
+        return None
+
+
 def _push_report(top_picks, today, positions=None, skipped=0, gapdown_picks=None,
                  idx_chg=None, limitup_by_day=None):
     """三段式推送：①当日新提示 ②历史持仓跟进 ③破位重点(常山北明式跳空低开)。无表格。
@@ -1212,14 +1230,15 @@ def _push_report(top_picks, today, positions=None, skipped=0, gapdown_picks=None
             last = p.get("path", [])[-1] if p.get("path") else {}
             ret = p.get("final_ret") or 0
             sign = "+" if ret > 0 else ""
-            # 首推第几天：path里已记录的交易日数（首推当天=第1天）
-            day_n = len(p.get("path", [])) or 1
+            # 首推第几天：按 start_date 到当天的交易日数（首推当天=第1天）
+            # 2026-12-09 修复：原 len(path) 因历史持仓缺首日记录而少算（金沃11-30首推却显示第2天）
+            day_n = _trade_day_count(p.get("start_date"), today) or (len(p.get("path", [])) or 1)
             lines.append("- %s %s%s ｜ 首推第%d天 ｜ 基准%.2f→现%.2f ｜ %s%.2f%% ｜ 止损%.2f" % (
                 p["code"], p["name"], _ftag(p["code"]), day_n, p["entry"], last.get("close", p["entry"]), sign, ret, p["stop"]))
         for p in closed:
             ret = p.get("final_ret") or 0
             sign = "+" if ret > 0 else ""
-            day_n = len(p.get("path", [])) or 1
+            day_n = _trade_day_count(p.get("start_date"), today) or (len(p.get("path", [])) or 1)
             sd = (p.get("start_date") or "")[5:]
             lines.append("- %s %s%s ｜ 首推%s(第%d天) ｜ 基准%.2f→%.2f ｜ %s%.2f%% ｜ 已%s(%s)" % (
                 p["code"], p["name"], _ftag(p["code"]), sd, day_n, p["entry"], p.get("exit_price", p["entry"]), sign, ret,
