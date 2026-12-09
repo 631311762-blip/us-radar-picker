@@ -81,16 +81,6 @@ for _p in (REPO, os.path.join(REPO, "common")):
 
 import kit
 import notify as common_notify
-# 四模型统一口径（提示日因果判定 + 历史跟踪窗口），唯一真源 common/pick_rules.py
-try:
-    import pick_rules
-except Exception:                      # 独立运行兜底：与 common/pick_rules.py 保持一致
-    class pick_rules:                  # type: ignore
-        @staticmethod
-        def history_days(model, default=None):
-            return {"yida": 3, "lotus": 3, "powei": 5, "zhushanglang": 5}.get(model, default)
-
-YIDA_HIST_DAYS = int(pick_rules.history_days("yida", 3))   # 怡达历史跟踪窗口（交易日，含提示日）
 try:
     import theme_attr   # 通用题材归属判定（共享K线+按天缓存，四模型共用）
 except Exception as _e:
@@ -516,7 +506,7 @@ def _track_signal(sig, bars, cfg, latest_date, latest_trading_day=None):
     if j < 1:
         return None
     pattern = sig.get("pattern", "platform")
-    pat_hold = YIDA_HIST_DAYS   # 四模型统一：怡达历史跟踪 3 个交易日（common/pick_rules.py）
+    pat_hold = int(cfg.get("track_days", 3))   # v6.4 统一跟3日
     d1 = j - 1
     bl = (o[d1] + c[d1]) / 2                   # D1实体中点=止损线
     # 最新交易日索引（真实数据末日）
@@ -691,7 +681,10 @@ def _push_two_section(ctx, picks, universe, cfg):
         signal = p.get("signal", "")
         if not code or not signal:
             continue
-        allsig[(code, signal)] = dict(
+        # ★v7.6/v7.7 关键修复：必须用 dict(p) 保留 main() 已标好的 in_top6/score_p/rank_in_day。
+        #   旧版逐字段重建 dict 会丢这些字段→当日票全被 Top6 过滤吃成0只（12-09回归根因）。
+        _item = dict(p)
+        _item.update(dict(
             code=code, name=p.get("name", ""), signal=signal,
             buy=p.get("buy"), vol_mult=p.get("vol_mult"),
             decline=p.get("decline"), cv=p.get("cv"),
@@ -700,7 +693,12 @@ def _push_two_section(ctx, picks, universe, cfg):
             tier=p.get("tier", 2), fake_break=p.get("fake_break", False),
             plat_cv=p.get("plat_cv"), d1_baoyin=p.get("d1_baoyin"),
             d0_limit_up=p.get("d0_limit_up"),
-        )
+        ))
+        # 历史票(signal≠当日)：in_top6 继承台账里该票在其提示日写入的原标记，不用本次全域重选覆盖。
+        # 本次 picks 的 in_top6 是 main() 刚按"当日Top6"标的，历史票会被标False；历史段要沿用旧标记。
+        if signal != today_full and (code, signal) in allsig:
+            _item["in_top6"] = allsig[(code, signal)].get("in_top6")
+        allsig[(code, signal)] = _item
 
     # 2) v6.4铁律：第一段=当天新提示，signal必须严格等于系统当日(today_full)。
     #    绝不用max(台账signal)冒充当天——否则流水线失败当天会把昨日信号重推。
@@ -856,12 +854,19 @@ def main():
                 sig["score_p"] = None
         picks.append(sig)
 
-    # v7.0 评分Top6标记(形态配额 平台4+加速2)
+    # v7.7 评分Top6标记(形态配额 平台4+加速2)
+    # ★关键修复(2026-12-09)：score_today_only 真正落地——Top6只从【当日新信号】中选。
+    #   旧版从全市场所有信号(含11-20/11-27历史科创老票,评分0.9~1.0)里选,当日新票(0.6~0.75)
+    #   一只都挤不进,导致微信当日段连续多日为0只。今日候选限于 signal==系统当日。
     use_top6 = bool(cfg.get("score_top6", True)) and yscore is not None
     top6codes = set()
     if use_top6:
-        scored = [p for p in picks if p.get("score_p") is not None]
-        scored.sort(key=lambda z: -z["score_p"])
+        today_full_main = datetime.datetime.now(kit.cm.BJT).strftime("%Y-%m-%d")
+        today_only = bool(cfg.get("score_today_only", True))
+        cand = [p for p in picks
+                if p.get("score_p") is not None
+                and (not today_only or p.get("signal") == today_full_main)]
+        scored = sorted(cand, key=lambda z: -z["score_p"])
         for i, p in enumerate(scored):
             p["rank_in_day"] = i + 1
         pairs = [(p, p["score_p"]) for p in scored]
@@ -871,7 +876,8 @@ def main():
         top6codes = {p["code"] for p, _ in chosen}
         for p in picks:
             p["in_top6"] = p["code"] in top6codes
-        print(f"[yida-v7] 全市场{len(picks)}只信号 → 评分Top6 {len(top6codes)}只", flush=True)
+        scope = "当日新信号" if today_only else "全市场信号"
+        print(f"[yida-v7.7] {scope}{len(cand)}只 → 评分Top6 {len(top6codes)}只", flush=True)
         for p in scored[:10]:
             print(f"   {p['rank_in_day']:>2} {p['code']} {p['name']} p={p['score_p']:.3f} "
                   f"{'★入选' if p['code'] in top6codes else ''}", flush=True)
