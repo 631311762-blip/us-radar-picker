@@ -839,18 +839,32 @@ def render_follow_md(r, whitelist=None):
             active.append((x, ret, hi_ret, stop, days, gap_note))
         # 窗口外（首推已超5日）且窗口内未触发终止信号：静默退出，不展示也不写台账
 
-    # 历史段每天刷新雷达标签（2026-12-09）：用当天行情重算，含炸板/题材退潮、跟风缩量转强升级
-    _follow = {}
+    # 历史段题材标签（2026-12-09 修正）：
+    #   主标签用 tag_codes（与主推同款「题材·r0.76劣跟风(涨少跌多)」格式），
+    #   这是用户明确要的格式；radar_follow_tags 的炸板/题材退潮作附加补充，不替代主标签。
+    _ftags, _radar = {}, {}
     try:
         import theme_attr as _ta
         _fdate = r.get("base_date") if isinstance(r, dict) else None
         _fcodes = [x["code"] for x, *_ in active] + [x[0]["code"] for x in just_stopped]
         if _fcodes:
-            _follow = _ta.follow_tags(_fcodes, date=_fdate)
+            _c6 = lambda c: "".join(ch for ch in str(c) if ch.isdigit())[-6:]
+            _six = [_c6(c) for c in _fcodes]
+            _ftags = _ta.tag_codes(_six, date=_fdate) or {}   # 题材·r·定位（主推同款）
+            try:
+                _radar = _ta.follow_tags(_fcodes, date=_fdate) or {}
+            except Exception:
+                _radar = {}
     except Exception as _e:
-        print("  [警告] 奥雅历史段雷达标签失败(不影响推送):", _e)
+        print("  [警告] 奥雅历史段题材标签失败(不影响推送):", _e)
     def _ftag(code):
-        return ("｜" + _follow[code]) if _follow.get(code) else ""
+        _c = "".join(ch for ch in str(code) if ch.isdigit())[-6:]
+        parts = []
+        if _ftags.get(_c):
+            parts.append(_ftags[_c])                       # 题材·r·劣跟风(涨少跌多)
+        if _radar.get(code):
+            parts.append(_radar[code])                     # 退潮/炸板等状态附加
+        return ("｜" + "｜".join(parts)) if parts else ""
 
     # 未触发终止信号且仍上涨：一直跟
     for x, ret, hi_ret, stop, days, gap_note in active:
