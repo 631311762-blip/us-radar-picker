@@ -1,7 +1,7 @@
 {
   "model": "lingpei",
   "spec": "v2.0 (D+1开盘买; 1/3/5日high+close, 10日close; 胜率R>3%)",
-  "generated_at": "2026-12-09T17:17:56+08:00",
+  "generated_at": "2026-12-09T17:59:56+08:00",
   "batches": 15,
   "samples": 59,
   "win_rate": 0.1283,
