@@ -840,8 +840,8 @@ def render_follow_md(r, whitelist=None):
         # 窗口外（首推已超5日）且窗口内未触发终止信号：静默退出，不展示也不写台账
 
     # 历史段题材标签（2026-12-09 修正）：
-    #   主标签用 tag_codes（与主推同款「题材·r0.76劣跟风(涨少跌多)」格式），
-    #   这是用户明确要的格式；radar_follow_tags 的炸板/题材退潮作附加补充，不替代主标签。
+    #   主标签用 display_tag_codes（「题材·R0.xx·跟涨X·退潮Y」，四模型统一），
+    #   radar_follow_tags 的炸板/题材退潮状态作附加补充，不替代主标签。
     _ftags, _radar = {}, {}
     try:
         import theme_attr as _ta
@@ -850,7 +850,8 @@ def render_follow_md(r, whitelist=None):
         if _fcodes:
             _c6 = lambda c: "".join(ch for ch in str(c) if ch.isdigit())[-6:]
             _six = [_c6(c) for c in _fcodes]
-            _ftags = _ta.tag_codes(_six, date=_fdate) or {}   # 题材·r·定位（主推同款）
+            # 2026-12-09 用户定稿：题材·R0.xx·跟涨X·退潮Y（与主推/四模型统一）
+            _ftags = _ta.display_tag_codes(_six, date=_fdate) or {}
             try:
                 _radar = _ta.follow_tags(_fcodes, date=_fdate) or {}
             except Exception:
