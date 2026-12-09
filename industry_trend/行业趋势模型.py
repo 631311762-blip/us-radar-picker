@@ -719,6 +719,13 @@ def stock_theme_relevance(code, theme, is_leader=False, repo_root=None,
         weak_flags = []   # 涨少/跌多类负面证据（命中任一即剔除）
         strong_flags = []
 
+        # 预判"领涨票"：分位≥65 且 上行捕获≥0.8。
+        # 领涨票暴涨后必然伴随较大回吐，回撤比会被放大（如金徽酒5日涨19%后回吐4.4%，
+        # 回撤比1.9），这种"涨出来的回撤"不是"跌得比题材狠"。故领涨票的"跌多"
+        # 改用下行捕获(题材跌时它是否跟跌)判断，回撤比不再一票否决。
+        is_leading = ((pos_pct is not None and pos_pct >= REL_POS_STRONG) and
+                      (up_capture is not None and up_capture >= REL_UP_OK))
+
         # ① 领涨：近5日涨幅在题材内的分位
         if pos_pct is not None:
             rank_pct = 100 - pos_pct
@@ -732,13 +739,17 @@ def stock_theme_relevance(code, theme, is_leader=False, repo_root=None,
                 weak_flags.append("涨幅居中(题材分位%.0f%%，非前列)" % pos_pct)
 
         # ② 抗跌：近10日最大回撤比（>1.2 跌得比题材狠 → 剔除）
+        #    领涨票豁免：暴涨后的回吐属正常，回撤比不判"跌多"，改由④下行捕获判定。
         if dd_ratio is not None:
             if dd_ratio <= REL_DD_OK:
                 score += 2
                 strong_flags.append("抗跌(回撤仅题材%.0f%%)" % (dd_ratio * 100))
             elif dd_ratio > REL_DD_BAD:
-                score -= 2
-                weak_flags.append("跌多(回撤为题材%.0f%%)" % (dd_ratio * 100))
+                if is_leading:
+                    reasons.append("领涨票回吐(回撤%.0f%%，按下行捕获判跌多)" % (dd_ratio * 100))
+                else:
+                    score -= 2
+                    weak_flags.append("跌多(回撤为题材%.0f%%)" % (dd_ratio * 100))
             else:
                 weak_flags.append("回撤与题材相当(%.0f%%)" % (dd_ratio * 100))
 
@@ -1452,7 +1463,7 @@ def build_daily_push(resonance_list=None, emphasized=None, stats=None,
             # 优先级：③启动 > ②ETF > ①历史；同类按分数
             def single_key(b):
                 return (-int(b["block3"]), -int(b["block2"]), -(b["score"] or 0))
-            for b in sorted(single_list, key=single_key)[:12]:
+            for b in sorted(single_list, key=single_key)[:20]:
                 tags = []
                 if b["block1"]: tags.append("①历史")
                 if b["block2"]: tags.append(BLOCK2_SHORT)
@@ -1460,8 +1471,8 @@ def build_daily_push(resonance_list=None, emphasized=None, stats=None,
                 lines.append("  • %s(%s) ｜ %s ｜ %s ｜ %s ｜ %s" % (
                     b["name"] or b["code"], b["code"], "+".join(tags),
                     rel_tag(b), entry_tag(b), b["model"]))
-            if len(single_list) > 12:
-                lines.append("  …… 另有 %d 只" % (len(single_list) - 12))
+            if len(single_list) > 20:
+                lines.append("  …… 另有 %d 只" % (len(single_list) - 20))
         if not blocks:
             lines.append("")
             lines.append("今日%s候选票中无 ✅强相关标的（已过滤⚪中性/⚠️跟风票），暂不推荐。" % MODEL_PICK_NAMES)
