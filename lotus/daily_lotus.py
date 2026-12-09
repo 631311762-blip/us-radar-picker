@@ -27,6 +27,7 @@
 import os
 import sys
 import json
+import glob
 import argparse
 import numpy as np
 
@@ -214,39 +215,88 @@ def scan_retrace(ctx, code, name):
     return None
 
 
-def build_history_observe(ctx, max_rows=3):
-    """【第二段】历史样本观察：从统一台账复盘已推精选池样本近期表现。
+def build_history_observe(ctx, lookback=6):
+    """【第二段】精选池逐日跟踪（2026-12-09 用户确立新口径，替代旧"3日收盘达标率"）。
 
-    胜率统一用【3日收盘 R>3%】口径，与表格展示口径完全一致（不再混用
-    kit.review 的 5日/1日/10日混合 win_rate）。表格只列达标样本，最多3行；
-    总体样本数/达标数/均值用 stat 一行交代，避免大表格刷屏、也不误导。"""
+    规则：每期【精选池】票，从提示日(台账日)起逐日列 T+1/T+2/T+3 相对提示日
+    收盘的累计涨幅；期间任一日收盘较前一日跌幅 >= 8% → 标⛔提前终止；
+    满 3 日无论如何结束；已满3日/已终止的旧样本不再列，只列观察窗内的票。
+    返回 (track_groups, stat)：track_groups=[(提示日, [行...]), ...]，按提示日倒序。
+    """
+    recos = []
     try:
-        rv = ctx.review(save=False)
-    except Exception:
+        files = sorted(glob.glob(os.path.join(ctx.reco_dir, "*.json")))
+        # 只看最近 lookback 个批次 + 当日(若已落台账)，且日期 <= 今日
+        for f in files[-(lookback + 1):]:
+            d = None
+            try:
+                d = json.load(open(f, encoding="utf-8"))
+            except Exception:
+                continue
+            day = str(d.get("date") or os.path.basename(f)[:10])[:10]
+            if day > ctx.today:
+                continue
+            lean = [p for p in d.get("picks", [])
+                    if str((p.get("raw") or {}).get("level", "")) == "精选池"]
+            for p in lean:
+                recos.append(dict(day=day, code=str(p.get("code", "")).zfill(6),
+                                  name=p.get("name", "")))
+    except Exception as _e:
+        print("[lotus] 历史观察读台账失败: %s" % _e, flush=True)
         return [], None
-    details = rv.get("details", []) if isinstance(rv, dict) else []
-    all_rows = []
-    for d in details:
-        r3 = d.get("t3_close")
-        if r3 is None:
+    if not recos:
+        return [], None
+
+    STOP = -8.0  # 单日收盘较前一日跌幅 >= 8% → 终止
+    by_day = {}
+    for r in recos:
+        code, day = r["code"], r["day"]
+        try:
+            bars = _load_bars(ctx, code, 120)
+        except Exception:
+            bars = None
+        if not bars:
             continue
-        all_rows.append(dict(date=d.get("date", ""), code=d.get("code", ""),
-                             name=d.get("name", ""), ret3=round(float(r3) * 100, 2)))
-    if not all_rows:
-        return [], None
-    n = len(all_rows)
-    win_rows = [r for r in all_rows if r["ret3"] > 3]
-    stat = dict(n=n, win=len(win_rows),
-                wr=round(len(win_rows) / n * 100, 1),
-                avg=round(sum(r["ret3"] for r in all_rows) / n, 2))
-    # 表格只列达标(✅)样本，最多 max_rows 行；全貌由 stat 汇总交代
-    return win_rows[-max_rows:], stat
+        dates = [str(b.get("date", ""))[:10] for b in bars]
+        close = [float(b["close"]) for b in bars]
+        if day not in dates:
+            continue
+        i0 = dates.index(day)
+        base = close[i0]
+        days = []
+        stopped = False
+        for k in range(1, 4):  # T+1..T+3
+            j = i0 + k
+            if j >= len(dates):
+                break
+            d = dates[j]
+            if d > ctx.today:
+                break
+            cum = (close[j] / base - 1) * 100 if base else 0.0
+            daypct = (close[j] / close[j - 1] - 1) * 100 if close[j - 1] else 0.0
+            hit = daypct <= STOP
+            days.append(dict(n=k, date=d, cum=round(cum, 2), day=round(daypct, 2),
+                             stop=hit))
+            if hit:
+                stopped = True
+                break
+        done = stopped or len(days) >= 3
+        # 只列仍在观察窗内的：今日提示(T+1待)、或跟踪中、或今日刚结束(满3日/⛔)
+        last_date = days[-1]["date"] if days else day
+        if done and last_date < ctx.today:
+            continue
+        by_day.setdefault(day, []).append(dict(
+            code=code, name=r["name"], days=days, stopped=stopped, done=done))
+
+    groups = [(d, by_day[d]) for d in sorted(by_day.keys(), reverse=True)]
+    stat = dict(groups=len(groups),
+                total=sum(len(v) for _, v in groups))
+    return groups, stat
 
 
-def build_push(ctx, picks, universe_n, tip_date, retrace_hits, hist_rows, hist_stat):
-    """生成三段式微信推送（瘦身版·PushPlus html 友好）。
-    第一段当日精选池；第二段历史样本观察；第三段莲花重点1。
-    每段最多3行、紧凑文本呈现，避免大表格刷屏与内容截断。"""
+def build_push(ctx, picks, universe_n, tip_date, retrace_hits, track_groups, track_stat):
+    """生成三段式微信推送（纯文本版·PushPlus txt 模板，严禁任何HTML标签）。
+    第一段当日精选池(最多6只)；第二段精选池逐日跟踪；第三段莲花重点1(最多6只)。"""
     lean = [p for p in picks if p["level"] == "精选池"]
     # 题材归属标签（共享K线+按天缓存，失败不影响推送）
     tt = {}
@@ -260,52 +310,57 @@ def build_push(ctx, picks, universe_n, tip_date, retrace_hits, hist_rows, hist_s
     def _theme(code):
         return ("｜" + tt[code]) if tt.get(code) else ""
 
-    # 历史样本观察段：每天用当天行情重算雷达标签（2026-12-09）
-    tf = {}
-    if theme_attr is not None and hist_rows:
-        try:
-            tf = theme_attr.follow_tags([r["code"] for r in hist_rows], date=tip_date)
-        except Exception as _e:
-            print("[lotus] 历史段雷达标签失败(不影响推送): %s" % _e, flush=True)
-    def _follow(code):
-        return ("｜" + tf[code]) if tf.get(code) else ""
-
     title = "莲花模型 · %s 精选池%d｜莲花重点%d" % (tip_date, len(lean), len(retrace_hits))
-    lines = ["<b>莲花模型 · %s</b>｜样本池 %d｜T+1开盘买" % (tip_date, universe_n), ""]
+    lines = ["莲花模型 · %s ｜样本池 %d｜T+1开盘买" % (tip_date, universe_n), ""]
 
-    # ===== 第一段：当日推送（最多3行）=====
-    lines.append("<b>【一、当日推送】精选池 V1.5 · %s</b>" % tip_date)
+    # ===== 第一段：当日推送（最多6只，全部显示）=====
+    lines.append("【一、当日推送】精选池 V1.5 · %s" % tip_date)
     if lean:
-        for p in lean[:3]:
+        for p in lean[:6]:
             lines.append("%s %s｜涨幅%+.2f%% 深度%.0f%% 萎缩比%.2f%s" % (
                 p["code"], p["name"], p["tip_pct"], p["depth"], p["shrink"], _theme(p["code"])))
-        if len(lean) > 3:
+        if len(lean) > 6:
             lines.append("…等%d只（详见台账）" % len(lean))
     else:
         lines.append("今日无标的。四闸门全过者稀少，空仓也是一种操作。")
     lines.append("")
 
-    # ===== 第二段：历史样本观察（最多3行，胜率统一3日收盘口径）=====
-    lines.append("<b>【二、历史样本观察】近期精选池（3日收盘口径 R&gt;3%）</b>")
-    if hist_stat and hist_stat.get("n"):
-        s = hist_stat
-        head = "近%d只 · 达标%d只 · 胜率<b>%.1f%%</b> · 均值%+.2f%%" % (
-            s["n"], s["win"], s["wr"], s["avg"])
-        lines.append(head)
-        for r in (hist_rows or [])[:3]:
-            lines.append("✅ %s %s %s %+.2f%%%s" % (
-                r["date"], r["code"], r["name"], r["ret3"], _follow(r["code"])))
+    # ===== 第二段：精选池逐日跟踪 =====
+    lines.append("【二、历史观察】精选池逐日跟踪（累计% vs 提示日收盘；单日跌≥8%⛔终止；满3日结束）")
+    if track_groups:
+        for day, rows in track_groups:
+            lines.append("· 提示%s：" % day[5:])
+            for r in rows:
+                if not r["days"]:
+                    lines.append("  %s %s  今日提示，T+1明日开始" % (r["code"], r["name"]))
+                    continue
+                segs = []
+                for d in r["days"]:
+                    seg = "T+%d %+.2f%%" % (d["n"], d["cum"])
+                    if d["stop"]:
+                        seg += "⛔"
+                    segs.append(seg)
+                if not r["done"]:
+                    for k in range(len(r["days"]) + 1, 4):
+                        segs.append("T+%d 待" % k)
+                status = ""
+                if r["stopped"]:
+                    status = " ⛔已终止"
+                elif r["done"]:
+                    status = " ✓已结束"
+                lines.append("  %s %s  %s%s" % (r["code"], r["name"], "  ".join(segs), status))
+        lines.append("注：满3日或单日跌≥8%即结束列式，不再跟踪。")
     else:
-        lines.append("暂无历史推荐记录，自本期起开始跟踪。")
+        lines.append("暂无处于观察期内的精选池样本。")
     lines.append("")
 
-    # ===== 第三段：莲花重点1（最多3行）=====
-    lines.append("<b>【三、莲花重点1】江南化工式二次买点</b>")
+    # ===== 第三段：莲花重点1（最多6只）=====
+    lines.append("【三、莲花重点1】江南化工式二次买点")
     if retrace_hits:
-        for r in retrace_hits[:3]:
+        for r in retrace_hits[:6]:
             lines.append("%s %s｜提示日%s 累涨%.0f%% 今量比%.2f 今收买%s" % (
                 r["code"], r["name"], r["tip_date"], r["up_max"], r["vr_s"], _theme(r["code"])))
-        if len(retrace_hits) > 3:
+        if len(retrace_hits) > 6:
             lines.append("…等%d只" % len(retrace_hits))
         lines.append("回溯975样本：理想卖52.31%／现实收盘37.23%。")
     else:
@@ -314,7 +369,7 @@ def build_push(ctx, picks, universe_n, tip_date, retrace_hits, hist_rows, hist_s
 
     lines.append("📈操作：T+1开盘买，+5~6%止盈、不超3日、破买入价-5%止损；最高价为理想卖点、实盘打折，快出优于死拿。")
     lines.append("历史形态统计，不构成投资建议。")
-    return title, "<br>".join(lines)
+    return title, "\n".join(lines)
 
 
 def main():
@@ -366,18 +421,18 @@ def main():
                                   "tip_date": r["tip_date"], "s_date": r["s_date"]}
                                  for r in retrace_hits]})
 
-    # 第二段：历史样本观察
-    hist_rows, hist_stat = build_history_observe(ctx)
+    # 第二段：精选池逐日跟踪
+    track_groups, track_stat = build_history_observe(ctx)
 
     # 推送
     if not args.no_push:
         title, content = build_push(ctx, picks, len(universe), tip_date,
-                                    retrace_hits, hist_rows, hist_stat)
+                                    retrace_hits, track_groups, track_stat)
         ok, detail = common_notify.send_alert(title, content)
         print("[lotus] 推送结果: %s (%s)" % (ok, detail), flush=True)
     else:
         title, content = build_push(ctx, picks, len(universe), tip_date,
-                                    retrace_hits, hist_rows, hist_stat)
+                                    retrace_hits, track_groups, track_stat)
         print("[lotus] --no-push，跳过推送。标题=%s" % title, flush=True)
 
     print("[lotus] 完成", flush=True)
