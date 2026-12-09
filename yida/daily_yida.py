@@ -736,37 +736,31 @@ def _push_two_section(ctx, picks, universe, cfg):
         (seg1 if sig_date == latest_signal else seg2).append(item)
 
     # 4) 组装推送（只有两段，票名带形态标签 + v6★分级）
-    # 题材归属标签（共享K线+按天缓存，失败不影响推送）
+    # 用户定版 2026-12-09：当日段与历史跟踪段统一为
+    #   ｜最匹配题材·R0.xx·直白标签（与莲花模型口径一致：跟涨强/持平/弱·退潮抗跌/同步/更惨）。
     tt = {}
+    tf = {}
     if theme_attr is not None:
+        _fmt = getattr(theme_attr, "display_tag_codes", None) or theme_attr.tag_codes
         try:
-            # 当日段：题材归属+当日启动/龙头（用完整日期）
-            tt = theme_attr.tag_codes([x["code"] for x in seg1], date=today_full)
+            # 当日段 + 历史段一次性算统一格式（用当天行情重算）
+            tt = _fmt([x["code"] for x in seg1] + [x["code"] for x in seg2], date=today_full)
         except Exception as _e:
             print(f"[yida] 题材标签生成失败(不影响推送): {_e}", flush=True)
-    # 历史跟踪段（2026-12-09 四模型统一）：主标签用 tag_codes（题材·r0.xx·定位，
-    # 含与题材龙头横向比较的跟风/劣跟风(涨少跌多)判断——用户要求四模型所有推荐票列式展示），
-    # follow_tags 的炸板/题材退潮作附加补充；每天用当天行情重算。
-    tf = {}
-    tg2 = {}
-    if theme_attr is not None and seg2:
-        _c2 = [x["code"] for x in seg2]
-        try:
-            tg2 = theme_attr.tag_codes(_c2, date=today_full)
-        except Exception as _e:
-            print(f"[yida] 跟踪段题材标签失败(不影响推送): {_e}", flush=True)
-        try:
-            tf = theme_attr.follow_tags(_c2, date=today_full)
-        except Exception as _e:
-            print(f"[yida] 跟踪段雷达标签失败(不影响推送): {_e}", flush=True)
+        # 历史段退潮/炸板等状态附加（保留，作为直白标签之外的补充）
+        if seg2:
+            try:
+                tf = theme_attr.follow_tags([x["code"] for x in seg2], date=today_full)
+            except Exception as _e:
+                print(f"[yida] 跟踪段雷达标签失败(不影响推送): {_e}", flush=True)
 
     def theme_mark(code):
         return ("｜" + tt[code]) if tt.get(code) else ""
 
     def follow_mark(code):
         parts = []
-        if tg2.get(code):
-            parts.append(tg2[code])            # 题材·r0.xx·定位（主推同款）
+        if tt.get(code):
+            parts.append(tt[code])             # 题材·R0.xx·直白标签（当日同款统一格式）
         if tf.get(code):
             parts.append(tf[code])             # 退潮/炸板等状态附加
         return ("｜" + "｜".join(parts)) if parts else ""
