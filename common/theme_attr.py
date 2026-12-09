@@ -44,7 +44,7 @@ except Exception as _e:
 CACHE_DIR = os.path.join(_REPO, "common", "state", "theme_attr")
 MIN_DAYS = 8
 LOOKBACK = 30            # 回溯交易日数
-CACHE_VERSION = 8        # v8：龙头只认当日动态第一(leaders[0])，移除同花顺静态标签的龙头资格(静态行业地位≠当前领涨)，旧缓存自动失效
+CACHE_VERSION = 9        # v9：统一标签格式「题材·R数值·涨段·跌段」(跟涨持平/退潮抗跌等)，取消不同步清退，所有票都显示；v8=龙头只认当日动态第一
 
 try:
     import theme_store as _TS
@@ -254,9 +254,42 @@ def _level(corr, seg):
     return "同步", "r%.2f" % corr
 
 
-def _tag_text(theme, level, meta):
-    """精简标签：题材·r0.69弱势跟随"""
-    return "%s·%s%s" % (theme, meta, level)
+def _plain_two_stage(seg):
+    """直白两段式标签：跟涨/退潮抗跌（2026-12-09 用户定稿）。
+    基于分段归因的爆发期超额(up)、退潮期超额(dn)：
+      涨段 up: ≥+3 领涨 / -3~+3 跟涨持平 / <-3 涨少
+      跌段 dn: ≥+2 退潮抗跌 / -2~+2 退潮持平 / <-2 退潮跌多
+    返回 "涨段·跌段"；无 seg 返回 "走势不明"。"""
+    if not seg:
+        return "走势不明"
+    up, dn = seg.get("up"), seg.get("dn")
+    if up is None or dn is None:
+        return "走势不明"
+    if up >= 3:
+        u = "领涨"
+    elif up <= -3:
+        u = "涨少"
+    else:
+        u = "跟涨持平"
+    if dn >= 2:
+        d = "退潮抗跌"
+    elif dn <= -2:
+        d = "退潮跌多"
+    else:
+        d = "退潮持平"
+    return "%s·%s" % (u, d)
+
+
+def _tag_text(theme, level, meta, corr=None, seg=None, style=None):
+    """统一标签（2026-12-09 用户定稿）：题材·R数值·直白两段式。
+    例：有机硅概念·R0.78·跟涨持平·退潮抗跌
+    - 题材：最匹配题材（相关性最高的实际所属题材）
+    - R数值：题材池相关系数，R大写+两位小数
+    - 直白标签：涨段·跌段（领涨/跟涨持平/涨少 · 退潮抗跌/持平/跌多）
+    兼容：无 corr 时退回旧格式。"""
+    rtxt = ("R%.2f" % corr) if corr is not None else meta
+    plain = _plain_two_stage(seg)
+    return "%s·%s·%s" % (theme, rtxt, plain)
 
 
 _DISPLAY_STYLES = ("龙头", "同步", "同步(抗跌)", "不同步",
@@ -350,7 +383,8 @@ def analyze_one(code, end, pool_series, pools=None):
         # 2026-12-08 用户要求：相关度低也保留最佳题材名+相关度+定位，不再置空
         t0 = scored[0][1]
         return {"题材": t0, "相关": round(corr, 3), "定位": "弱相关",
-                "标签": "%s·r%.2f弱相关" % (t0, corr), "爆发超额": None, "退潮超额": None,
+                "标签": "%s·R%.2f·题材联动弱" % (t0, corr),
+                "爆发超额": None, "退潮超额": None,
                 "原因": "r低于%.2f(保留弱相关)" % R_MIN,
                 "全排名": [{"题材": t, "r": round(c, 3)} for c, t, _ in scored]}
     seg = _seg(ds, eq)
@@ -360,17 +394,13 @@ def analyze_one(code, end, pool_series, pools=None):
     if len(dates_all) >= 2 and ds[dates_all[-2]] > 0:
         stock_pct1 = (ds[dates_all[-1]] / ds[dates_all[-2]] - 1) * 100
     style = _theme_style(code, theme, end, stock_pct1)
-    # 2026-12-09 用户定稿：与题材龙头「不同步」→ 不按该题材驱动，题材标签直接留空，
-    # 不再顶着题材名、也不顺延次优（顺延=换题材硬套）。r 高只证明走势像，不代表受该题材驱动。
-    # 「劣跟风(涨少跌多)」属于跟但跟得弱，仍保留题材名+劣跟风标注，不算清退。
-    if style == "不同步":
-        return {"题材": "", "相关": round(corr, 3), "定位": "无强相关题材",
-                "标签": "", "风格": "", "爆发超额": None, "退潮超额": None,
-                "原因": "与%s龙头不同步,清退题材归属" % theme,
-                "全排名": [{"题材": t, "r": round(c, 3)} for c, t, _ in scored]}
+    # 2026-12-09 用户定稿：取消"不同步清退"。所有票都显示「最匹配题材·R·直白两段式」，
+    #   不同步/弱势靠两段式自然体现（如"涨少·退潮跌多"），不清空、不隐瞒。
+    #   题材与 R 一律取相关性最高的最匹配题材（与莲花模型共用 theme_attr 口径）。
     pos = style if _is_display_style(style) else level
     return {"题材": theme, "相关": round(corr, 3), "定位": pos,
-            "标签": _tag_text(theme, pos, meta), "风格": style or level,
+            "标签": _tag_text(theme, pos, meta, corr=corr, seg=seg, style=style),
+            "风格": style or level,
             "爆发超额": round(seg["up"], 1) if seg else None,
             "退潮超额": round(seg["dn"], 1) if seg else None,
             "全排名": [{"题材": t, "r": round(c, 3)} for c, t, _ in scored]}

@@ -618,6 +618,31 @@ def _get_theme_store(repo_root=None):
     return _THEME_STORE
 
 
+_THEME_ATTR = None
+_THEME_ATTR_TRIED = False
+
+
+def _get_theme_attr(repo_root=None):
+    """惰性加载 common/theme_attr（统一题材标签口径），失败返回 None。"""
+    global _THEME_ATTR, _THEME_ATTR_TRIED
+    if _THEME_ATTR_TRIED:
+        return _THEME_ATTR
+    _THEME_ATTR_TRIED = True
+    try:
+        root = repo_root or os.path.abspath(os.path.join(HERE, ".."))
+        if root not in sys.path:
+            sys.path.insert(0, root)
+        common = os.path.join(root, "common")
+        if common not in sys.path:
+            sys.path.insert(0, common)
+        import theme_attr
+        _THEME_ATTR = theme_attr
+    except Exception as e:
+        print("[theme_attr] 加载失败(不影响推送): %s" % str(e)[:80], file=sys.stderr)
+        _THEME_ATTR = None
+    return _THEME_ATTR
+
+
 def stock_theme_relevance(code, theme, is_leader=False, repo_root=None,
                           market=None, etf_cache=None, members=None):
     """判定个股自身强弱（用户定义：涨时冲前列 + 跌时抗跌）。
@@ -1383,6 +1408,16 @@ def build_daily_push(resonance_list=None, emphasized=None, stats=None,
         # 只推送强相关（含龙头），过滤中性/跟风票/数据不足
         blocks = [b for b in blocks if str(b.get("rel_level", "")).startswith("强相关")]
         meta = meta or {}
+        # 统一题材标签（2026-12-09 用户定稿）：全模型同款「题材·R数值·涨段·跌段」，
+        # 题材/R值用 theme_attr 最匹配题材口径（与莲花模型一致），失败时回退旧格式。
+        _unified_tags = {}
+        try:
+            _ta = _get_theme_attr()
+            if _ta is not None:
+                _asof = meta.get("radar_asof") or ""
+                _unified_tags = _ta.tag_codes([b["code"] for b in blocks], date=_asof or None)
+        except Exception:
+            _unified_tags = {}
         # 分级统计仅基于实际推送的强相关票
         cnt = {}
         _hit_name = {3: "绝佳", 2: "双确认", 1: "单信号"}
@@ -1412,16 +1447,18 @@ def build_daily_push(resonance_list=None, emphasized=None, stats=None,
         single_list = [b for b in blocks if b["hit_count"] == 1]
 
         def rel_tag(b):
-            """破位同款题材标签：题材：{theme}·r{corr:.2f}{定位}。
-            定位仍用行业趋势自己的口径（强相关/龙头），不套用 theme_attr 的
-            题材归属与跟风判定——两套体系题材归属不同，混用会出现"强相关票标劣跟风"的矛盾。"""
+            """统一题材标识（2026-12-09 用户定稿）：题材·R数值·直白两段式。
+            例：有机硅概念·R0.78·跟涨持平·退潮抗跌。
+            题材/R值/涨段跌段全部用 theme_attr 口径（与莲花模型一致）。
+            theme_attr 失败时回退旧格式（题材：X·r值定位）。"""
+            ut = _unified_tags.get(b["code"], "")
+            if ut:
+                return ut
             theme = b.get("theme") or "-"
             rel = b.get("rel") or {}
             corr = rel.get("corr")
-            lv = b.get("rel_level", "")
-            pos = "龙头" if lv == "强相关·龙头" else "强相关"
-            rtxt = ("r%.2f" % corr) if corr is not None else "r-"
-            return "题材：%s·%s%s" % (theme, rtxt, pos)
+            rtxt = ("R%.2f" % corr) if corr is not None else "R-"
+            return "%s·%s·数据不足" % (theme, rtxt)
 
         def entry_tag(b):
             """破位同款入选新鲜度：首推第N天（首推当天=第1天）。"""
@@ -1501,7 +1538,7 @@ def build_daily_push(resonance_list=None, emphasized=None, stats=None,
             lines.append("📌 命中统计：" + "；".join(
                 "%s %d/%d" % (m, s["in_resonant"], s["total"]) for m, s in stats.items()))
     lines.append("")
-    lines.append("（①历史行业经验=题材月度季节性2020-2026；②%s=%s MA5金叉MA10；③题材启动=雷达两级确认非一日游；三块或关系；强弱口径=领涨(涨幅题材前列)+抗跌(回撤不超题材)，涨少/跌多直接剔除；标签题材·r仅供同步参考；本推送仅展示✅强相关/🐂龙头，⚪中性/⚠️跟风票已过滤；非投资建议）" % (
+    lines.append("（①历史行业经验=题材月度季节性2020-2026；②%s=%s MA5金叉MA10；③题材启动=雷达两级确认非一日游；三块或关系；强弱口径=领涨+抗跌，涨少/跌多直接剔除；标签=最匹配题材·R数值·涨段(领涨/跟涨持平/涨少)·跌段(退潮抗跌/持平/跌多)，四模型统一口径；本推送仅展示✅强相关/🐂龙头；非投资建议）" % (
         BLOCK2_NAME, "概念指数" if CONCEPT_MODE else "题材ETF"))
     return "\n".join(lines)
 
