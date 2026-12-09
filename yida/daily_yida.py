@@ -744,11 +744,19 @@ def _push_two_section(ctx, picks, universe, cfg):
             tt = theme_attr.tag_codes([x["code"] for x in seg1], date=today_full)
         except Exception as _e:
             print(f"[yida] 题材标签生成失败(不影响推送): {_e}", flush=True)
-    # 历史跟踪段：每天用当天行情重算，含炸板/退潮（2026-12-09）
+    # 历史跟踪段（2026-12-09 四模型统一）：主标签用 tag_codes（题材·r0.xx·定位，
+    # 含与题材龙头横向比较的跟风/劣跟风(涨少跌多)判断——用户要求四模型所有推荐票列式展示），
+    # follow_tags 的炸板/题材退潮作附加补充；每天用当天行情重算。
     tf = {}
+    tg2 = {}
     if theme_attr is not None and seg2:
+        _c2 = [x["code"] for x in seg2]
         try:
-            tf = theme_attr.follow_tags([x["code"] for x in seg2], date=today_full)
+            tg2 = theme_attr.tag_codes(_c2, date=today_full)
+        except Exception as _e:
+            print(f"[yida] 跟踪段题材标签失败(不影响推送): {_e}", flush=True)
+        try:
+            tf = theme_attr.follow_tags(_c2, date=today_full)
         except Exception as _e:
             print(f"[yida] 跟踪段雷达标签失败(不影响推送): {_e}", flush=True)
 
@@ -756,7 +764,12 @@ def _push_two_section(ctx, picks, universe, cfg):
         return ("｜" + tt[code]) if tt.get(code) else ""
 
     def follow_mark(code):
-        return ("｜" + tf[code]) if tf.get(code) else ""
+        parts = []
+        if tg2.get(code):
+            parts.append(tg2[code])            # 题材·r0.xx·定位（主推同款）
+        if tf.get(code):
+            parts.append(tf[code])             # 退潮/炸板等状态附加
+        return ("｜" + "｜".join(parts)) if parts else ""
 
     def tag(x):
         base = "⚡加速" if x.get("pattern") == "accel" else "🔵平台"

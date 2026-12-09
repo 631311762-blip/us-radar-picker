@@ -1180,7 +1180,9 @@ def _push_report(top_picks, today, positions=None, skipped=0, gapdown_picks=None
     global _THEME_TAGS
     if theme_attr is not None:
         try:
-            _THEME_TAGS = theme_attr.tag_codes([e["code"] for e in top_picks], date=today)
+            _THEME_TAGS = theme_attr.tag_codes(
+                [e["code"] for e in top_picks] + [g["code"] for g in (gapdown_picks or [])],
+                date=today)
         except Exception as _e:
             print("[powei] 题材标签生成失败(不影响推送): %s" % _e)
     _dup = ("（已剔除近%d日推荐过的%d只）" % (CONST["DEDUP_DAYS"], skipped)) if skipped else ""
@@ -1215,15 +1217,29 @@ def _push_report(top_picks, today, positions=None, skipped=0, gapdown_picks=None
     positions = [p for p in positions if (p.get("final_ret") is None or p["final_ret"] > -7.0)]
     active = [p for p in positions if p.get("status") == "持有中"]
     closed = [p for p in positions if p.get("status") != "持有中"]
-    # 持仓段每天刷新雷达标签（2026-12-09）：用当天行情重算，含炸板/题材退潮
+    # 持仓段标签（2026-12-09 四模型统一）：主标签用 tag_codes（题材·r0.xx·定位，
+    # 含与龙头横向比较的跟风/劣跟风(涨少跌多)判断——用户要求四模型所有推荐票列式展示），
+    # follow_tags 的炸板/题材退潮作附加补充；每天用当天行情重算。
     _follow = {}
+    _ftags = {}
     if theme_attr is not None and positions:
+        _pcodes = [p["code"] for p in positions]
         try:
-            _follow = theme_attr.follow_tags([p["code"] for p in positions], date=today)
+            _ftags = theme_attr.tag_codes(_pcodes, date=today)
+        except Exception as _e:
+            print("[powei] 持仓段题材标签失败(不影响推送): %s" % _e)
+        try:
+            _follow = theme_attr.follow_tags(_pcodes, date=today)
         except Exception as _e:
             print("[powei] 持仓段雷达标签失败(不影响推送): %s" % _e)
     def _ftag(code):
-        return ("｜" + _follow[code]) if _follow.get(code) else ""
+        _c = "".join(ch for ch in str(code) if ch.isdigit())[-6:]
+        parts = []
+        if _ftags.get(_c):
+            parts.append(_ftags[_c])             # 题材·r0.xx·定位（主推同款）
+        if _follow.get(_c):
+            parts.append(_follow[_c])            # 退潮/炸板等状态附加
+        return ("｜" + "｜".join(parts)) if parts else ""
     if active or closed:
         lines += ["", "【持仓跟进】"]
         for p in active:
@@ -1248,8 +1264,8 @@ def _push_report(top_picks, today, positions=None, skipped=0, gapdown_picks=None
     if gapdown_picks:
         lines += ["", "【破位重点1：常山北明式样本提示】"]
         for g in gapdown_picks:
-            lines.append("- %s %s ｜ 提示日%s ｜ 今日跳空低开%+.1f%%(盘低%+.1f%%) ｜ 最低%.2f贴成本线%+.1f%% ｜ 平台%.1fx→今日%.1fx缩量" % (
-                g["code"], g["name"], g["sig_day"][5:], g["gap_open"], g["gap_low"],
+            lines.append("- %s %s%s ｜ 提示日%s ｜ 今日跳空低开%+.1f%%(盘低%+.1f%%) ｜ 最低%.2f贴成本线%+.1f%% ｜ 平台%.1fx→今日%.1fx缩量" % (
+                g["code"], g["name"], _theme_mark(g["code"]), g["sig_day"][5:], g["gap_open"], g["gap_low"],
                 g["low"], g["floor_pct"], g["plat_avg"], g["gd_vr"]))
         lines.append("  形态：涨停放量→天量平台→大跳空低开缩量→回踩成本线双优区(-8%~+2%)；只取本波首次标准大跳空，关注次日反包，反包涨停为发动信号。")
     else:

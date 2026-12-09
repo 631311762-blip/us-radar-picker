@@ -302,8 +302,10 @@ def build_push(ctx, picks, universe_n, tip_date, retrace_hits, track_groups, tra
     tt = {}
     if theme_attr is not None:
         try:
+            track_codes = [r["code"] for _, _rows in (track_groups or []) for r in _rows]
             tt = theme_attr.tag_codes([p["code"] for p in picks] +
-                                      [r["code"] for r in retrace_hits], date=tip_date)
+                                      [r["code"] for r in retrace_hits] +
+                                      track_codes, date=tip_date)
         except Exception as _e:
             print("[lotus] 题材标签生成失败(不影响推送): %s" % _e, flush=True)
 
@@ -332,7 +334,7 @@ def build_push(ctx, picks, universe_n, tip_date, retrace_hits, track_groups, tra
             lines.append("· 提示%s：" % day[5:])
             for r in rows:
                 if not r["days"]:
-                    lines.append("  %s %s  今日提示，T+1明日开始" % (r["code"], r["name"]))
+                    lines.append("  %s %s%s  今日提示，T+1明日开始" % (r["code"], r["name"], _theme(r["code"])))
                     continue
                 segs = []
                 for d in r["days"]:
@@ -348,7 +350,7 @@ def build_push(ctx, picks, universe_n, tip_date, retrace_hits, track_groups, tra
                     status = " ⛔已终止"
                 elif r["done"]:
                     status = " ✓已结束"
-                lines.append("  %s %s  %s%s" % (r["code"], r["name"], "  ".join(segs), status))
+                lines.append("  %s %s%s  %s%s" % (r["code"], r["name"], _theme(r["code"]), "  ".join(segs), status))
         lines.append("注：满3日或单日跌≥8%即结束列式，不再跟踪。")
     else:
         lines.append("暂无处于观察期内的精选池样本。")
