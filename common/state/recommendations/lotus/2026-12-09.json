@@ -1,0 +1,1399 @@
+{
+  "date": "2026-12-09",
+  "model": "lotus",
+  "count": 17,
+  "picks": [
+    {
+      "code": "002054",
+      "name": "德美化工",
+      "close": null,
+      "score": null,
+      "board": "",
+      "raw": {
+        "code": "002054",
+        "name": "德美化工",
+        "big_day": "2026-12-03",
+        "big_pct": 9.1,
+        "vr": 2.57,
+        "gap": 4,
+        "depth": 75.9,
+        "body": 0.54,
+        "tip_pct": 1.13,
+        "tip_close": 6.24,
+        "amp15": 16.2,
+        "cv15": 4.2,
+        "shrink": 1.111,
+        "tip_date": "2026-12-09",
+        "level": "精选池",
+        "gates": "过过过过"
+      },
+      "theme": {
+        "code": "002054",
+        "themes": [
+          "参股券商",
+          "有机硅概念",
+          "参股银行"
+        ],
+        "best_theme": "参股券商",
+        "is_leader": false,
+        "style": "弱势题材",
+        "strong": false,
+        "theme_pct1": -0.95,
+        "theme_pct5": -0.54,
+        "theme_rank": 43,
+        "theme_leaders": [
+          {
+            "code": "600120",
+            "name": "浙江东方",
+            "pct1": 10.02,
+            "pct5": 21.05,
+            "streak": 1
+          },
+          {
+            "code": "600895",
+            "name": "张江高科",
+            "pct1": 7.21,
+            "pct5": 13.37,
+            "streak": 0
+          },
+          {
+            "code": "600571",
+            "name": "信雅达",
+            "pct1": 3.64,
+            "pct5": 13.12,
+            "streak": 0
+          }
+        ],
+        "stock_pct1": 1.13,
+        "stock_pct5": 1.79,
+        "leader": {
+          "leader_code": "600120",
+          "leader_name": "浙江东方",
+          "leader_pct": 27.44,
+          "stock_pct": 12.23,
+          "gain_ratio": 0.45,
+          "dd_ratio": 1.55,
+          "corr": -0.3,
+          "label": "不同步",
+          "bad_follower": false
+        },
+        "bad_follower": false
+      }
+    },
+    {
+      "code": "688549",
+      "name": "中巨芯-U",
+      "close": null,
+      "score": null,
+      "board": "",
+      "raw": {
+        "code": "688549",
+        "name": "中巨芯-U",
+        "big_day": "2026-12-03",
+        "big_pct": 9.4,
+        "vr": 1.57,
+        "gap": 4,
+        "depth": 264.3,
+        "body": 0.91,
+        "tip_pct": -0.48,
+        "tip_close": 16.68,
+        "amp15": 39.4,
+        "cv15": 7.72,
+        "shrink": 109.657,
+        "tip_date": "2026-12-09",
+        "level": "主策略",
+        "gates": "过过拦拦"
+      },
+      "theme": {
+        "code": "688549",
+        "themes": [
+          "国家大基金持股",
+          "中芯国际概念",
+          "氟化工概念"
+        ],
+        "best_theme": "国家大基金持股",
+        "is_leader": false,
+        "style": "弱势题材",
+        "strong": false,
+        "theme_pct1": 0.02,
+        "theme_pct5": -2.3,
+        "theme_rank": 52,
+        "theme_leaders": [
+          {
+            "code": "688262",
+            "name": "国芯科技",
+            "pct1": 2.94,
+            "pct5": 36.5,
+            "streak": 0
+          },
+          {
+            "code": "688361",
+            "name": "中科飞测",
+            "pct1": 6.54,
+            "pct5": 10.21,
+            "streak": 0
+          },
+          {
+            "code": "688545",
+            "name": "兴福电子",
+            "pct1": -1.04,
+            "pct5": 7.75,
+            "streak": 0
+          }
+        ],
+        "stock_pct1": -0.48,
+        "stock_pct5": -4.14,
+        "leader": {
+          "leader_code": "688262",
+          "leader_name": "国芯科技",
+          "leader_pct": 85.88,
+          "stock_pct": 22.92,
+          "gain_ratio": 0.27,
+          "dd_ratio": 11.23,
+          "corr": 0.54,
+          "label": "劣跟风(涨少跌多)",
+          "bad_follower": true
+        },
+        "bad_follower": true
+      }
+    },
+    {
+      "code": "002549",
+      "name": "凯美特气",
+      "close": null,
+      "score": null,
+      "board": "",
+      "raw": {
+        "code": "002549",
+        "name": "凯美特气",
+        "big_day": "2026-12-03",
+        "big_pct": 9.1,
+        "vr": 1.86,
+        "gap": 4,
+        "depth": 186.1,
+        "body": 0.72,
+        "tip_pct": 2.82,
+        "tip_close": 11.32,
+        "amp15": 32.3,
+        "cv15": 5.43,
+        "shrink": 0.828,
+        "tip_date": "2026-12-09",
+        "level": "主策略",
+        "gates": "过过拦拦"
+      },
+      "theme": {
+        "code": "002549",
+        "themes": [
+          "啤酒概念",
+          "光刻机",
+          "冷链物流"
+        ],
+        "best_theme": "啤酒概念",
+        "is_leader": true,
+        "style": "龙头",
+        "strong": false,
+        "theme_pct1": -1.53,
+        "theme_pct5": 1.6,
+        "theme_rank": 23,
+        "theme_leaders": [
+          {
+            "code": "000888",
+            "name": "峨眉山Ａ",
+            "pct1": 9.96,
+            "pct5": 9.76,
+            "streak": 1
+          },
+          {
+            "code": "603919",
+            "name": "金徽酒",
+            "pct1": -4.44,
+            "pct5": 19.39,
+            "streak": 0
+          },
+          {
+            "code": "000729",
+            "name": "燕京啤酒",
+            "pct1": -0.87,
+            "pct5": 10.25,
+            "streak": 0
+          }
+        ],
+        "stock_pct1": 2.82,
+        "stock_pct5": -1.14,
+        "leader": {
+          "leader_code": "000888",
+          "leader_name": "峨眉山Ａ",
+          "leader_pct": 11.92,
+          "stock_pct": 12.3,
+          "gain_ratio": 1.03,
+          "dd_ratio": 2.23,
+          "corr": -0.17,
+          "label": "不同步",
+          "bad_follower": false
+        },
+        "bad_follower": false
+      }
+    },
+    {
+      "code": "600571",
+      "name": "信雅达",
+      "close": null,
+      "score": null,
+      "board": "",
+      "raw": {
+        "code": "600571",
+        "name": "信雅达",
+        "big_day": "2026-12-04",
+        "big_pct": 9.1,
+        "vr": 2.28,
+        "gap": 3,
+        "depth": 155.9,
+        "body": 0.51,
+        "tip_pct": 3.64,
+        "tip_close": 10.26,
+        "amp15": 28.3,
+        "cv15": 6.43,
+        "shrink": 3.475,
+        "tip_date": "2026-12-09",
+        "level": "主策略",
+        "gates": "拦过拦拦"
+      },
+      "theme": {
+        "code": "600571",
+        "themes": [
+          "量子科技",
+          "跨境支付(CIPS)",
+          "移动支付"
+        ],
+        "best_theme": "量子科技",
+        "is_leader": false,
+        "style": "强相关",
+        "strong": true,
+        "theme_pct1": 1.66,
+        "theme_pct5": 5.33,
+        "theme_rank": 2,
+        "theme_leaders": [
+          {
+            "code": "002268",
+            "name": "电科网安",
+            "pct1": 10.02,
+            "pct5": 61.13,
+            "streak": 5
+          },
+          {
+            "code": "000521",
+            "name": "长虹美菱",
+            "pct1": 10.05,
+            "pct5": 38.02,
+            "streak": 4
+          },
+          {
+            "code": "000555",
+            "name": "神州信息",
+            "pct1": 9.99,
+            "pct5": 51.38,
+            "streak": 1
+          }
+        ],
+        "stock_pct1": 3.64,
+        "stock_pct5": 13.12,
+        "leader": {
+          "leader_code": "002268",
+          "leader_name": "电科网安",
+          "leader_pct": 96.42,
+          "stock_pct": 29.06,
+          "gain_ratio": 0.3,
+          "dd_ratio": 3.85,
+          "corr": 0.31,
+          "label": "不同步",
+          "bad_follower": false
+        },
+        "bad_follower": false
+      }
+    },
+    {
+      "code": "002316",
+      "name": "亚联发展",
+      "close": null,
+      "score": null,
+      "board": "",
+      "raw": {
+        "code": "002316",
+        "name": "亚联发展",
+        "big_day": "2026-12-03",
+        "big_pct": 9.0,
+        "vr": 1.92,
+        "gap": 4,
+        "depth": 86.8,
+        "body": 0.38,
+        "tip_pct": 0.0,
+        "tip_close": 3.81,
+        "amp15": 32.7,
+        "cv15": 8.33,
+        "shrink": 1.541,
+        "tip_date": "2026-12-09",
+        "level": "主策略",
+        "gates": "过过过拦"
+      },
+      "theme": {
+        "code": "002316",
+        "themes": [
+          "网络安全",
+          "ETC",
+          "区块链"
+        ],
+        "best_theme": "网络安全",
+        "is_leader": false,
+        "style": "跟风",
+        "strong": true,
+        "theme_pct1": 0.51,
+        "theme_pct5": 1.38,
+        "theme_rank": 8,
+        "theme_leaders": [
+          {
+            "code": "002268",
+            "name": "电科网安",
+            "pct1": 10.02,
+            "pct5": 61.13,
+            "streak": 5
+          },
+          {
+            "code": "002467",
+            "name": "二六三",
+            "pct1": 9.98,
+            "pct5": 17.63,
+            "streak": 2
+          },
+          {
+            "code": "000555",
+            "name": "神州信息",
+            "pct1": 9.99,
+            "pct5": 51.38,
+            "streak": 1
+          }
+        ],
+        "stock_pct1": 0.0,
+        "stock_pct5": -0.78,
+        "leader": {
+          "leader_code": "002268",
+          "leader_name": "电科网安",
+          "leader_pct": 96.42,
+          "stock_pct": 14.76,
+          "gain_ratio": 0.15,
+          "dd_ratio": 7.16,
+          "corr": 0.11,
+          "label": "不同步",
+          "bad_follower": false
+        },
+        "bad_follower": false
+      }
+    },
+    {
+      "code": "000066",
+      "name": "中国长城",
+      "close": null,
+      "score": null,
+      "board": "",
+      "raw": {
+        "code": "000066",
+        "name": "中国长城",
+        "big_day": "2026-12-04",
+        "big_pct": 9.1,
+        "vr": 1.52,
+        "gap": 3,
+        "depth": 76.5,
+        "body": 0.98,
+        "tip_pct": 10.02,
+        "tip_close": 14.61,
+        "amp15": 26.6,
+        "cv15": 6.18,
+        "shrink": 1.421,
+        "tip_date": "2026-12-09",
+        "level": "主策略",
+        "gates": "拦过过拦"
+      },
+      "theme": {
+        "code": "000066",
+        "themes": [
+          "量子科技",
+          "国产操作系统",
+          "网络安全"
+        ],
+        "best_theme": "量子科技",
+        "is_leader": false,
+        "style": "强相关",
+        "strong": true,
+        "theme_pct1": 1.66,
+        "theme_pct5": 5.33,
+        "theme_rank": 2,
+        "theme_leaders": [
+          {
+            "code": "002268",
+            "name": "电科网安",
+            "pct1": 10.02,
+            "pct5": 61.13,
+            "streak": 5
+          },
+          {
+            "code": "000521",
+            "name": "长虹美菱",
+            "pct1": 10.05,
+            "pct5": 38.02,
+            "streak": 4
+          },
+          {
+            "code": "000555",
+            "name": "神州信息",
+            "pct1": 9.99,
+            "pct5": 51.38,
+            "streak": 1
+          }
+        ],
+        "stock_pct1": 10.02,
+        "stock_pct5": 14.68,
+        "leader": {
+          "leader_code": "002268",
+          "leader_name": "电科网安",
+          "leader_pct": 96.42,
+          "stock_pct": 39.14,
+          "gain_ratio": 0.41,
+          "dd_ratio": 4.55,
+          "corr": 0.31,
+          "label": "不同步",
+          "bad_follower": false
+        },
+        "bad_follower": false
+      }
+    },
+    {
+      "code": "688709",
+      "name": "成都华微",
+      "close": null,
+      "score": null,
+      "board": "",
+      "raw": {
+        "code": "688709",
+        "name": "成都华微",
+        "big_day": "2026-12-04",
+        "big_pct": 16.7,
+        "vr": 2.26,
+        "gap": 3,
+        "depth": 59.6,
+        "body": 3.24,
+        "tip_pct": 5.21,
+        "tip_close": 24.05,
+        "amp15": 30.7,
+        "cv15": 7.04,
+        "shrink": 179.005,
+        "tip_date": "2026-12-09",
+        "level": "主策略",
+        "gates": "拦过过拦"
+      },
+      "theme": {
+        "code": "688709",
+        "themes": [
+          "量子科技",
+          "央企国企改革",
+          "MCU芯片"
+        ],
+        "best_theme": "量子科技",
+        "is_leader": false,
+        "style": "强相关",
+        "strong": true,
+        "theme_pct1": 1.66,
+        "theme_pct5": 5.33,
+        "theme_rank": 2,
+        "theme_leaders": [
+          {
+            "code": "002268",
+            "name": "电科网安",
+            "pct1": 10.02,
+            "pct5": 61.13,
+            "streak": 5
+          },
+          {
+            "code": "000521",
+            "name": "长虹美菱",
+            "pct1": 10.05,
+            "pct5": 38.02,
+            "streak": 4
+          },
+          {
+            "code": "000555",
+            "name": "神州信息",
+            "pct1": 9.99,
+            "pct5": 51.38,
+            "streak": 1
+          }
+        ],
+        "stock_pct1": 5.21,
+        "stock_pct5": 16.07,
+        "leader": {
+          "leader_code": "002268",
+          "leader_name": "电科网安",
+          "leader_pct": 96.42,
+          "stock_pct": 43.67,
+          "gain_ratio": 0.45,
+          "dd_ratio": 6.27,
+          "corr": 0.24,
+          "label": "不同步",
+          "bad_follower": false
+        },
+        "bad_follower": false
+      }
+    },
+    {
+      "code": "301208",
+      "name": "中亦科技",
+      "close": null,
+      "score": null,
+      "board": "",
+      "raw": {
+        "code": "301208",
+        "name": "中亦科技",
+        "big_day": "2026-12-03",
+        "big_pct": 16.7,
+        "vr": 1.72,
+        "gap": 4,
+        "depth": 58.4,
+        "body": 5.72,
+        "tip_pct": -0.88,
+        "tip_close": 26.94,
+        "amp15": 34.4,
+        "cv15": 7.12,
+        "shrink": 3.4,
+        "tip_date": "2026-12-09",
+        "level": "主策略",
+        "gates": "过过过拦"
+      },
+      "theme": {
+        "code": "301208",
+        "themes": [
+          "数字货币",
+          "跨境支付(CIPS)",
+          "网络安全"
+        ],
+        "best_theme": "数字货币",
+        "is_leader": false,
+        "style": "跟风",
+        "strong": true,
+        "theme_pct1": 0.89,
+        "theme_pct5": 4.46,
+        "theme_rank": 3,
+        "theme_leaders": [
+          {
+            "code": "002268",
+            "name": "电科网安",
+            "pct1": 10.02,
+            "pct5": 61.13,
+            "streak": 5
+          },
+          {
+            "code": "000555",
+            "name": "神州信息",
+            "pct1": 9.99,
+            "pct5": 51.38,
+            "streak": 1
+          },
+          {
+            "code": "003029",
+            "name": "吉大正元",
+            "pct1": 9.99,
+            "pct5": 37.09,
+            "streak": 1
+          }
+        ],
+        "stock_pct1": -0.88,
+        "stock_pct5": 0.67,
+        "leader": {
+          "leader_code": "002268",
+          "leader_name": "电科网安",
+          "leader_pct": 96.42,
+          "stock_pct": 26.6,
+          "gain_ratio": 0.28,
+          "dd_ratio": 8.7,
+          "corr": 0.15,
+          "label": "不同步",
+          "bad_follower": false
+        },
+        "bad_follower": false
+      }
+    },
+    {
+      "code": "002152",
+      "name": "广电运通",
+      "close": null,
+      "score": null,
+      "board": "",
+      "raw": {
+        "code": "002152",
+        "name": "广电运通",
+        "big_day": "2026-12-03",
+        "big_pct": 9.1,
+        "vr": 2.05,
+        "gap": 4,
+        "depth": 54.0,
+        "body": 1.0,
+        "tip_pct": -0.22,
+        "tip_close": 9.15,
+        "amp15": 19.8,
+        "cv15": 4.02,
+        "shrink": 3.366,
+        "tip_date": "2026-12-09",
+        "level": "主策略",
+        "gates": "过过过拦"
+      },
+      "theme": {
+        "code": "002152",
+        "themes": [
+          "数字货币",
+          "跨境支付(CIPS)",
+          "网络安全"
+        ],
+        "best_theme": "数字货币",
+        "is_leader": false,
+        "style": "跟风",
+        "strong": true,
+        "theme_pct1": 0.89,
+        "theme_pct5": 4.46,
+        "theme_rank": 3,
+        "theme_leaders": [
+          {
+            "code": "002268",
+            "name": "电科网安",
+            "pct1": 10.02,
+            "pct5": 61.13,
+            "streak": 5
+          },
+          {
+            "code": "000555",
+            "name": "神州信息",
+            "pct1": 9.99,
+            "pct5": 51.38,
+            "streak": 1
+          },
+          {
+            "code": "003029",
+            "name": "吉大正元",
+            "pct1": 9.99,
+            "pct5": 37.09,
+            "streak": 1
+          }
+        ],
+        "stock_pct1": -0.22,
+        "stock_pct5": 1.22,
+        "leader": {
+          "leader_code": "002268",
+          "leader_name": "电科网安",
+          "leader_pct": 96.42,
+          "stock_pct": 17.31,
+          "gain_ratio": 0.18,
+          "dd_ratio": 4.3,
+          "corr": 0.23,
+          "label": "不同步",
+          "bad_follower": false
+        },
+        "bad_follower": false
+      }
+    },
+    {
+      "code": "603029",
+      "name": "天鹅股份",
+      "close": null,
+      "score": null,
+      "board": "",
+      "raw": {
+        "code": "603029",
+        "name": "天鹅股份",
+        "big_day": "2026-12-03",
+        "big_pct": 9.1,
+        "vr": 2.2,
+        "gap": 4,
+        "depth": 52.5,
+        "body": 1.59,
+        "tip_pct": 3.11,
+        "tip_close": 15.58,
+        "amp15": 31.4,
+        "cv15": 8.12,
+        "shrink": 0.791,
+        "tip_date": "2026-12-09",
+        "level": "主策略",
+        "gates": "拦过过拦"
+      },
+      "theme": {
+        "code": "603029",
+        "themes": [
+          "供销社",
+          "新疆振兴",
+          "新型工业化"
+        ],
+        "best_theme": "供销社",
+        "is_leader": true,
+        "style": "龙头",
+        "strong": false,
+        "theme_pct1": -1.0,
+        "theme_pct5": -0.1,
+        "theme_rank": 38,
+        "theme_leaders": [
+          {
+            "code": "000893",
+            "name": "亚钾国际",
+            "pct1": 2.88,
+            "pct5": 6.71,
+            "streak": 0
+          },
+          {
+            "code": "002014",
+            "name": "永新股份",
+            "pct1": 0.9,
+            "pct5": 4.58,
+            "streak": 0
+          },
+          {
+            "code": "603029",
+            "name": "天鹅股份",
+            "pct1": 3.11,
+            "pct5": 3.52,
+            "streak": 0
+          }
+        ],
+        "stock_pct1": 3.11,
+        "stock_pct5": 3.52,
+        "leader": {
+          "leader_code": "000893",
+          "leader_name": "亚钾国际",
+          "leader_pct": 7.27,
+          "stock_pct": 18.03,
+          "gain_ratio": 2.48,
+          "dd_ratio": 2.6,
+          "corr": 0.39,
+          "label": "不同步",
+          "bad_follower": false
+        },
+        "bad_follower": false
+      }
+    },
+    {
+      "code": "600895",
+      "name": "张江高科",
+      "close": null,
+      "score": null,
+      "board": "",
+      "raw": {
+        "code": "600895",
+        "name": "张江高科",
+        "big_day": "2026-12-04",
+        "big_pct": 9.1,
+        "vr": 2.12,
+        "gap": 3,
+        "depth": 46.5,
+        "body": 3.42,
+        "tip_pct": 7.21,
+        "tip_close": 30.02,
+        "amp15": 30.6,
+        "cv15": 5.93,
+        "shrink": 1.114,
+        "tip_date": "2026-12-09",
+        "level": "主策略",
+        "gates": "拦过过拦"
+      },
+      "theme": {
+        "code": "600895",
+        "themes": [
+          "参股券商",
+          "蚂蚁集团概念",
+          "光刻机"
+        ],
+        "best_theme": "参股券商",
+        "is_leader": false,
+        "style": "弱势题材",
+        "strong": false,
+        "theme_pct1": -0.95,
+        "theme_pct5": -0.54,
+        "theme_rank": 43,
+        "theme_leaders": [
+          {
+            "code": "600120",
+            "name": "浙江东方",
+            "pct1": 10.02,
+            "pct5": 21.05,
+            "streak": 1
+          },
+          {
+            "code": "600895",
+            "name": "张江高科",
+            "pct1": 7.21,
+            "pct5": 13.37,
+            "streak": 0
+          },
+          {
+            "code": "600571",
+            "name": "信雅达",
+            "pct1": 3.64,
+            "pct5": 13.12,
+            "streak": 0
+          }
+        ],
+        "stock_pct1": 7.21,
+        "stock_pct5": 13.37,
+        "leader": {
+          "leader_code": "600120",
+          "leader_name": "浙江东方",
+          "leader_pct": 27.44,
+          "stock_pct": 30.52,
+          "gain_ratio": 1.11,
+          "dd_ratio": 1.4,
+          "corr": 0.54,
+          "label": "跟风(跌多)",
+          "bad_follower": true
+        },
+        "bad_follower": true
+      }
+    },
+    {
+      "code": "300546",
+      "name": "雄帝科技",
+      "close": null,
+      "score": null,
+      "board": "",
+      "raw": {
+        "code": "300546",
+        "name": "雄帝科技",
+        "big_day": "2026-12-03",
+        "big_pct": 10.4,
+        "vr": 1.99,
+        "gap": 4,
+        "depth": 45.7,
+        "body": 1.87,
+        "tip_pct": 7.33,
+        "tip_close": 16.39,
+        "amp15": 26.8,
+        "cv15": 6.28,
+        "shrink": 2.487,
+        "tip_date": "2026-12-09",
+        "level": "主策略",
+        "gates": "拦过过拦"
+      },
+      "theme": {
+        "code": "300546",
+        "themes": [
+          "电子身份证",
+          "量子科技",
+          "数字货币"
+        ],
+        "best_theme": "电子身份证",
+        "is_leader": false,
+        "style": "强相关",
+        "strong": true,
+        "theme_pct1": 1.43,
+        "theme_pct5": 5.81,
+        "theme_rank": 1,
+        "theme_leaders": [
+          {
+            "code": "003029",
+            "name": "吉大正元",
+            "pct1": 9.99,
+            "pct5": 37.09,
+            "streak": 1
+          },
+          {
+            "code": "002017",
+            "name": "东信和平",
+            "pct1": 10.04,
+            "pct5": 21.39,
+            "streak": 1
+          },
+          {
+            "code": "603232",
+            "name": "格尔软件",
+            "pct1": 5.67,
+            "pct5": 44.28,
+            "streak": 0
+          }
+        ],
+        "stock_pct1": 7.33,
+        "stock_pct5": 10.15,
+        "leader": {
+          "leader_code": "003029",
+          "leader_name": "吉大正元",
+          "leader_pct": 84.01,
+          "stock_pct": 26.86,
+          "gain_ratio": 0.32,
+          "dd_ratio": null,
+          "corr": 0.69,
+          "label": "跟风(涨少)",
+          "bad_follower": true
+        },
+        "bad_follower": true
+      }
+    },
+    {
+      "code": "000682",
+      "name": "东方电子",
+      "close": null,
+      "score": null,
+      "board": "",
+      "raw": {
+        "code": "000682",
+        "name": "东方电子",
+        "big_day": "2026-12-02",
+        "big_pct": 9.1,
+        "vr": 2.21,
+        "gap": 5,
+        "depth": 39.5,
+        "body": 0.76,
+        "tip_pct": 3.98,
+        "tip_close": 9.93,
+        "amp15": 23.0,
+        "cv15": 5.05,
+        "shrink": 0.919,
+        "tip_date": "2026-12-09",
+        "level": "主策略",
+        "gates": "拦过过拦"
+      },
+      "theme": {
+        "code": "000682",
+        "themes": [
+          "网络安全",
+          "区块链",
+          "智能电网"
+        ],
+        "best_theme": "网络安全",
+        "is_leader": false,
+        "style": "强相关",
+        "strong": true,
+        "theme_pct1": 0.51,
+        "theme_pct5": 1.38,
+        "theme_rank": 8,
+        "theme_leaders": [
+          {
+            "code": "002268",
+            "name": "电科网安",
+            "pct1": 10.02,
+            "pct5": 61.13,
+            "streak": 5
+          },
+          {
+            "code": "002467",
+            "name": "二六三",
+            "pct1": 9.98,
+            "pct5": 17.63,
+            "streak": 2
+          },
+          {
+            "code": "000555",
+            "name": "神州信息",
+            "pct1": 9.99,
+            "pct5": 51.38,
+            "streak": 1
+          }
+        ],
+        "stock_pct1": 3.98,
+        "stock_pct5": 0.0,
+        "leader": {
+          "leader_code": "002268",
+          "leader_name": "电科网安",
+          "leader_pct": 96.42,
+          "stock_pct": 16.82,
+          "gain_ratio": 0.17,
+          "dd_ratio": 4.93,
+          "corr": 0.04,
+          "label": "不同步",
+          "bad_follower": false
+        },
+        "bad_follower": false
+      }
+    },
+    {
+      "code": "688171",
+      "name": "纬德信息",
+      "close": null,
+      "score": null,
+      "board": "",
+      "raw": {
+        "code": "688171",
+        "name": "纬德信息",
+        "big_day": "2026-12-03",
+        "big_pct": 16.7,
+        "vr": 1.74,
+        "gap": 4,
+        "depth": 38.2,
+        "body": 4.16,
+        "tip_pct": 2.84,
+        "tip_close": 22.78,
+        "amp15": 38.6,
+        "cv15": 7.52,
+        "shrink": 161.178,
+        "tip_date": "2026-12-09",
+        "level": "主策略",
+        "gates": "过过过拦"
+      },
+      "theme": {
+        "code": "688171",
+        "themes": [
+          "量子科技",
+          "网络安全",
+          "数据安全"
+        ],
+        "best_theme": "量子科技",
+        "is_leader": false,
+        "style": "强相关",
+        "strong": true,
+        "theme_pct1": 1.66,
+        "theme_pct5": 5.33,
+        "theme_rank": 2,
+        "theme_leaders": [
+          {
+            "code": "002268",
+            "name": "电科网安",
+            "pct1": 10.02,
+            "pct5": 61.13,
+            "streak": 5
+          },
+          {
+            "code": "000521",
+            "name": "长虹美菱",
+            "pct1": 10.05,
+            "pct5": 38.02,
+            "streak": 4
+          },
+          {
+            "code": "000555",
+            "name": "神州信息",
+            "pct1": 9.99,
+            "pct5": 51.38,
+            "streak": 1
+          }
+        ],
+        "stock_pct1": 2.84,
+        "stock_pct5": 9.1,
+        "leader": {
+          "leader_code": "002268",
+          "leader_name": "电科网安",
+          "leader_pct": 96.42,
+          "stock_pct": 36.57,
+          "gain_ratio": 0.38,
+          "dd_ratio": 7.38,
+          "corr": -0.04,
+          "label": "不同步",
+          "bad_follower": false
+        },
+        "bad_follower": false
+      }
+    },
+    {
+      "code": "688337",
+      "name": "普源精电",
+      "close": null,
+      "score": null,
+      "board": "",
+      "raw": {
+        "code": "688337",
+        "name": "普源精电",
+        "big_day": "2026-12-03",
+        "big_pct": 11.3,
+        "vr": 1.77,
+        "gap": 4,
+        "depth": 22.1,
+        "body": 4.37,
+        "tip_pct": 1.42,
+        "tip_close": 37.21,
+        "amp15": 30.1,
+        "cv15": 6.99,
+        "shrink": 106.035,
+        "tip_date": "2026-12-09",
+        "level": "主策略",
+        "gates": "过过过拦"
+      },
+      "theme": {
+        "code": "688337",
+        "themes": [
+          "量子科技",
+          "DeepSeek概念",
+          "跨境电商"
+        ],
+        "best_theme": "量子科技",
+        "is_leader": false,
+        "style": "跟风",
+        "strong": true,
+        "theme_pct1": 1.66,
+        "theme_pct5": 5.33,
+        "theme_rank": 2,
+        "theme_leaders": [
+          {
+            "code": "002268",
+            "name": "电科网安",
+            "pct1": 10.02,
+            "pct5": 61.13,
+            "streak": 5
+          },
+          {
+            "code": "000521",
+            "name": "长虹美菱",
+            "pct1": 10.05,
+            "pct5": 38.02,
+            "streak": 4
+          },
+          {
+            "code": "000555",
+            "name": "神州信息",
+            "pct1": 9.99,
+            "pct5": 51.38,
+            "streak": 1
+          }
+        ],
+        "stock_pct1": 1.42,
+        "stock_pct5": 8.39,
+        "leader": {
+          "leader_code": "002268",
+          "leader_name": "电科网安",
+          "leader_pct": 96.42,
+          "stock_pct": 31.86,
+          "gain_ratio": 0.33,
+          "dd_ratio": 7.04,
+          "corr": 0.15,
+          "label": "不同步",
+          "bad_follower": false
+        },
+        "bad_follower": false
+      }
+    },
+    {
+      "code": "605033",
+      "name": "美邦股份",
+      "close": null,
+      "score": null,
+      "board": "",
+      "raw": {
+        "code": "605033",
+        "name": "美邦股份",
+        "big_day": "2026-12-01",
+        "big_pct": 9.1,
+        "vr": 1.92,
+        "gap": 6,
+        "depth": 15.1,
+        "body": 1.52,
+        "tip_pct": 1.17,
+        "tip_close": 16.39,
+        "amp15": 22.7,
+        "cv15": 6.53,
+        "shrink": 1.374,
+        "tip_date": "2026-12-09",
+        "level": "主策略",
+        "gates": "过过拦拦"
+      },
+      "theme": {
+        "code": "605033",
+        "themes": [
+          "西部大开发",
+          "乡村振兴"
+        ],
+        "best_theme": "西部大开发",
+        "is_leader": false,
+        "style": "弱势题材",
+        "strong": false,
+        "theme_pct1": -1.5,
+        "theme_pct5": -2.19,
+        "theme_rank": 202,
+        "theme_leaders": [
+          {
+            "code": "002268",
+            "name": "电科网安",
+            "pct1": 10.02,
+            "pct5": 61.13,
+            "streak": 5
+          },
+          {
+            "code": "000721",
+            "name": "西安饮食",
+            "pct1": 10.06,
+            "pct5": 24.38,
+            "streak": 3
+          },
+          {
+            "code": "600749",
+            "name": "西藏旅游",
+            "pct1": 10.03,
+            "pct5": 11.07,
+            "streak": 1
+          }
+        ],
+        "stock_pct1": 1.17,
+        "stock_pct5": -0.24,
+        "leader": {
+          "leader_code": "002268",
+          "leader_name": "电科网安",
+          "leader_pct": 96.42,
+          "stock_pct": 13.03,
+          "gain_ratio": 0.14,
+          "dd_ratio": 4.66,
+          "corr": -0.33,
+          "label": "不同步",
+          "bad_follower": false
+        },
+        "bad_follower": false
+      }
+    },
+    {
+      "code": "600505",
+      "name": "西昌电力",
+      "close": null,
+      "score": null,
+      "board": "",
+      "raw": {
+        "code": "600505",
+        "name": "西昌电力",
+        "big_day": "2026-12-02",
+        "big_pct": 9.1,
+        "vr": 2.57,
+        "gap": 5,
+        "depth": 8.8,
+        "body": 0.17,
+        "tip_pct": -3.07,
+        "tip_close": 10.72,
+        "amp15": 16.8,
+        "cv15": 4.76,
+        "shrink": 1.59,
+        "tip_date": "2026-12-09",
+        "level": "主策略",
+        "gates": "拦拦拦过"
+      },
+      "theme": {
+        "code": "600505",
+        "themes": [
+          "央企国企改革",
+          "国企改革",
+          "风电"
+        ],
+        "best_theme": "央企国企改革",
+        "is_leader": true,
+        "style": "龙头",
+        "strong": false,
+        "theme_pct1": -0.84,
+        "theme_pct5": -0.88,
+        "theme_rank": 46,
+        "theme_leaders": [
+          {
+            "code": "600198",
+            "name": "大唐电信",
+            "pct1": 9.99,
+            "pct5": 24.77,
+            "streak": 1
+          },
+          {
+            "code": "000066",
+            "name": "中国长城",
+            "pct1": 10.02,
+            "pct5": 14.68,
+            "streak": 1
+          },
+          {
+            "code": "301311",
+            "name": "昆船智能",
+            "pct1": -9.86,
+            "pct5": 20.45,
+            "streak": 0
+          }
+        ],
+        "stock_pct1": -3.07,
+        "stock_pct5": 2.29,
+        "leader": {
+          "leader_code": "600198",
+          "leader_name": "大唐电信",
+          "leader_pct": 48.03,
+          "stock_pct": 29.63,
+          "gain_ratio": 0.62,
+          "dd_ratio": 0.79,
+          "corr": -0.51,
+          "label": "不同步",
+          "bad_follower": false
+        },
+        "bad_follower": false
+      }
+    }
+  ],
+  "dropped": [],
+  "extra": {
+    "model_version": "V1.6",
+    "莲花重点1": [
+      {
+        "code": "603386",
+        "name": "骏亚科技",
+        "tip_date": "2026-11-26",
+        "s_date": "2026-12-09"
+      },
+      {
+        "code": "605178",
+        "name": "时空科技",
+        "tip_date": "2026-11-27",
+        "s_date": "2026-12-09"
+      },
+      {
+        "code": "920178",
+        "name": "锐翔智能",
+        "tip_date": "2026-11-26",
+        "s_date": "2026-12-09"
+      },
+      {
+        "code": "603078",
+        "name": "江化微",
+        "tip_date": "2026-11-26",
+        "s_date": "2026-12-09"
+      },
+      {
+        "code": "601091",
+        "name": "沈鼓集团",
+        "tip_date": "2026-11-20",
+        "s_date": "2026-12-09"
+      },
+      {
+        "code": "002527",
+        "name": "新时达",
+        "tip_date": "2026-11-27",
+        "s_date": "2026-12-09"
+      },
+      {
+        "code": "301581",
+        "name": "黄山谷捷",
+        "tip_date": "2026-11-27",
+        "s_date": "2026-12-09"
+      },
+      {
+        "code": "605318",
+        "name": "法狮龙",
+        "tip_date": "2026-11-20",
+        "s_date": "2026-12-09"
+      },
+      {
+        "code": "300354",
+        "name": "东华测试",
+        "tip_date": "2026-11-27",
+        "s_date": "2026-12-09"
+      },
+      {
+        "code": "301488",
+        "name": "豪恩汽电",
+        "tip_date": "2026-11-27",
+        "s_date": "2026-12-09"
+      },
+      {
+        "code": "300531",
+        "name": "优博讯",
+        "tip_date": "2026-11-27",
+        "s_date": "2026-12-09"
+      },
+      {
+        "code": "688517",
+        "name": "金冠电气",
+        "tip_date": "2026-12-03",
+        "s_date": "2026-12-09"
+      }
+    ]
+  },
+  "gate": {
+    "lixin": 787,
+    "universe": 4471,
+    "dropped": 0
+  },
+  "written_at": "2026-12-09T17:13:05+08:00"
+}

@@ -1,31 +1,31 @@
 {
   "model": "lingpei",
   "spec": "v2.0 (D+1开盘买; 1/3/5日high+close, 10日close; 胜率R>3%)",
-  "generated_at": "2026-12-08T20:02:52+08:00",
-  "batches": 14,
+  "generated_at": "2026-12-09T17:17:56+08:00",
+  "batches": 15,
   "samples": 59,
-  "win_rate": 0.1231,
+  "win_rate": 0.1283,
   "win_rate_basis": "t5_close",
   "by_horizon": {
     "t1_high": {
-      "samples": 58,
-      "win_rate": 0.3793,
-      "avg_return": 0.0182
+      "samples": 59,
+      "win_rate": 0.3898,
+      "avg_return": 0.0184
     },
     "t1_close": {
-      "samples": 58,
-      "win_rate": 0.2069,
-      "avg_return": -0.01
+      "samples": 59,
+      "win_rate": 0.2034,
+      "avg_return": -0.0095
     },
     "t3_high": {
-      "samples": 52,
-      "win_rate": 0.2115,
-      "avg_return": -0.0064
+      "samples": 56,
+      "win_rate": 0.2679,
+      "avg_return": -0.0013
     },
     "t3_close": {
-      "samples": 52,
-      "win_rate": 0.1731,
-      "avg_return": -0.0369
+      "samples": 56,
+      "win_rate": 0.2143,
+      "avg_return": -0.0314
     },
     "t5_high": {
       "samples": 48,
@@ -38,9 +38,9 @@
       "avg_return": -0.0591
     },
     "t10_close": {
-      "samples": 40,
-      "win_rate": 0.1,
-      "avg_return": -0.0943
+      "samples": 42,
+      "win_rate": 0.119,
+      "avg_return": -0.0889
     }
   },
   "details": [
@@ -533,7 +533,8 @@
       "t3_high": 0.0349,
       "t3_close": 0.0079,
       "t5_high": 0.0196,
-      "t5_close": 0.012
+      "t5_close": 0.012,
+      "t10_close": 0.0724
     },
     {
       "code": "603351",
@@ -544,7 +545,8 @@
       "t3_high": 0.0042,
       "t3_close": -0.0185,
       "t5_high": -0.0119,
-      "t5_close": -0.0193
+      "t5_close": -0.0193,
+      "t10_close": -0.0343
     },
     {
       "code": "920873",
@@ -653,28 +655,36 @@
       "name": "立华股份",
       "date": "2026-12-03",
       "t1_high": 0.0637,
-      "t1_close": 0.0566
+      "t1_close": 0.0566,
+      "t3_high": 0.0865,
+      "t3_close": 0.0647
     },
     {
       "code": "600029",
       "name": "南方航空",
       "date": "2026-12-03",
       "t1_high": 0.0184,
-      "t1_close": 0.0143
+      "t1_close": 0.0143,
+      "t3_high": 0.0327,
+      "t3_close": 0.0082
     },
     {
       "code": "002100",
       "name": "天康生物",
       "date": "2026-12-03",
       "t1_high": 0.0668,
-      "t1_close": 0.0524
+      "t1_close": 0.0524,
+      "t3_high": 0.076,
+      "t3_close": 0.0419
     },
     {
       "code": "300498",
       "name": "温氏股份",
       "date": "2026-12-03",
       "t1_high": 0.0414,
-      "t1_close": 0.0396
+      "t1_close": 0.0396,
+      "t3_high": 0.0622,
+      "t3_close": 0.0451
     },
     {
       "code": "000513",
@@ -693,7 +703,9 @@
     {
       "code": "603606",
       "name": "东方电缆",
-      "date": "2026-12-07"
+      "date": "2026-12-07",
+      "t1_high": 0.0303,
+      "t1_close": 0.0195
     }
   ]
 }

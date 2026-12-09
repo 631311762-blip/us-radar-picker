@@ -1,10 +1,10 @@
 {
   "model": "kaizhong",
   "spec": "v2.0 (D+1开盘买; 1/3/5日high+close, 10日close; 胜率R>3%)",
-  "generated_at": "2026-12-08T20:02:52+08:00",
-  "batches": 16,
-  "samples": 60,
-  "win_rate": 0.1748,
+  "generated_at": "2026-12-09T17:17:56+08:00",
+  "batches": 17,
+  "samples": 65,
+  "win_rate": 0.1779,
   "win_rate_basis": "t5_close",
   "by_horizon": {
     "t1_high": {
@@ -18,29 +18,29 @@
       "avg_return": -0.0317
     },
     "t3_high": {
-      "samples": 54,
-      "win_rate": 0.3704,
-      "avg_return": 0.0179
+      "samples": 60,
+      "win_rate": 0.3333,
+      "avg_return": 0.0111
     },
     "t3_close": {
-      "samples": 54,
-      "win_rate": 0.3148,
-      "avg_return": -0.0131
+      "samples": 60,
+      "win_rate": 0.2833,
+      "avg_return": -0.0186
     },
     "t5_high": {
-      "samples": 44,
-      "win_rate": 0.3636,
-      "avg_return": 0.0014
+      "samples": 48,
+      "win_rate": 0.3542,
+      "avg_return": 0.003
     },
     "t5_close": {
-      "samples": 44,
-      "win_rate": 0.2273,
-      "avg_return": -0.0355
+      "samples": 48,
+      "win_rate": 0.2292,
+      "avg_return": -0.0326
     },
     "t10_close": {
-      "samples": 23,
-      "win_rate": 0.1304,
-      "avg_return": -0.0929
+      "samples": 29,
+      "win_rate": 0.1379,
+      "avg_return": -0.0799
     }
   },
   "details": [
@@ -329,7 +329,8 @@
       "t3_high": 0.1188,
       "t3_close": 0.1111,
       "t5_high": 0.1044,
-      "t5_close": 0.0852
+      "t5_close": 0.0852,
+      "t10_close": 0.0565
     },
     {
       "code": "603037",
@@ -340,7 +341,8 @@
       "t3_high": 0.0402,
       "t3_close": 0.0252,
       "t5_high": 0.0346,
-      "t5_close": 0.0037
+      "t5_close": 0.0037,
+      "t10_close": -0.0523
     },
     {
       "code": "600558",
@@ -351,7 +353,8 @@
       "t3_high": -0.0043,
       "t3_close": -0.0065,
       "t5_high": -0.0152,
-      "t5_close": -0.0261
+      "t5_close": -0.0261,
+      "t10_close": -0.0391
     },
     {
       "code": "300793",
@@ -362,7 +365,8 @@
       "t3_high": 0.0789,
       "t3_close": 0.0763,
       "t5_high": 0.059,
-      "t5_close": 0.0486
+      "t5_close": 0.0486,
+      "t10_close": -0.0043
     },
     {
       "code": "002088",
@@ -373,7 +377,8 @@
       "t3_high": -0.0475,
       "t3_close": -0.0515,
       "t5_high": -0.0462,
-      "t5_close": -0.0462
+      "t5_close": -0.0462,
+      "t10_close": -0.1253
     },
     {
       "code": "002045",
@@ -384,7 +389,8 @@
       "t3_high": 0.0933,
       "t3_close": 0.0854,
       "t5_high": 0.0674,
-      "t5_close": 0.0225
+      "t5_close": 0.0225,
+      "t10_close": -0.0157
     },
     {
       "code": "603166",
@@ -558,7 +564,9 @@
       "t1_high": 0.0364,
       "t1_close": 0.0164,
       "t3_high": 0.0509,
-      "t3_close": 0.04
+      "t3_close": 0.04,
+      "t5_high": 0.0855,
+      "t5_close": 0.0618
     },
     {
       "code": "000002",
@@ -567,7 +575,9 @@
       "t1_high": -0.0128,
       "t1_close": -0.0449,
       "t3_high": 0.0128,
-      "t3_close": -0.0192
+      "t3_close": -0.0192,
+      "t5_high": 0.0064,
+      "t5_close": -0.0192
     },
     {
       "code": "301318",
@@ -576,7 +586,9 @@
       "t1_high": 0.0128,
       "t1_close": -0.0234,
       "t3_high": -0.0119,
-      "t3_close": -0.0464
+      "t3_close": -0.0464,
+      "t5_high": -0.0204,
+      "t5_close": -0.0515
     },
     {
       "code": "601808",
@@ -585,7 +597,9 @@
       "t1_high": 0.0024,
       "t1_close": -0.0081,
       "t3_high": -0.0056,
-      "t3_close": -0.0097
+      "t3_close": -0.0097,
+      "t5_high": 0.0089,
+      "t5_close": 0.0064
     },
     {
       "code": "301311",
@@ -646,42 +660,79 @@
       "name": "宜通世纪",
       "date": "2026-12-03",
       "t1_high": -0.1021,
-      "t1_close": -0.1811
+      "t1_close": -0.1811,
+      "t3_high": -0.1368,
+      "t3_close": -0.1696
     },
     {
       "code": "300637",
       "name": "扬帆新材",
       "date": "2026-12-03",
       "t1_high": -0.1,
-      "t1_close": -0.147
+      "t1_close": -0.147,
+      "t3_high": -0.099,
+      "t3_close": -0.123
     },
     {
       "code": "301215",
       "name": "中汽股份",
       "date": "2026-12-03",
       "t1_high": -0.0222,
-      "t1_close": -0.0425
+      "t1_close": -0.0425,
+      "t3_high": -0.0222,
+      "t3_close": -0.0388
     },
     {
       "code": "603332",
       "name": "苏州龙杰",
       "date": "2026-12-03",
       "t1_high": -0.0462,
-      "t1_close": -0.0881
+      "t1_close": -0.0881,
+      "t3_high": -0.059,
+      "t3_close": -0.0736
     },
     {
       "code": "002982",
       "name": "湘佳股份",
       "date": "2026-12-03",
       "t1_high": -0.0185,
-      "t1_close": -0.0262
+      "t1_close": -0.0262,
+      "t3_high": -0.0015,
+      "t3_close": -0.0169
     },
     {
       "code": "600271",
       "name": "航天信息",
       "date": "2026-12-03",
       "t1_high": 0.0,
-      "t1_close": -0.0372
+      "t1_close": -0.0372,
+      "t3_high": 0.0179,
+      "t3_close": 0.0149
+    },
+    {
+      "code": "002187",
+      "name": "广百股份",
+      "date": "2026-12-08"
+    },
+    {
+      "code": "600628",
+      "name": "新世界",
+      "date": "2026-12-08"
+    },
+    {
+      "code": "603381",
+      "name": "永臻股份",
+      "date": "2026-12-08"
+    },
+    {
+      "code": "000528",
+      "name": "柳    工",
+      "date": "2026-12-08"
+    },
+    {
+      "code": "603081",
+      "name": "大丰实业",
+      "date": "2026-12-08"
     }
   ]
 }

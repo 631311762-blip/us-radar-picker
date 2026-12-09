@@ -1,0 +1,215 @@
+{
+  "date": "2026-12-09",
+  "model": "kaizhong",
+  "count": 2,
+  "picks": [
+    {
+      "code": "000528",
+      "name": "柳    工",
+      "close": null,
+      "score": 0.29,
+      "board": "",
+      "raw": {
+        "date": "2026-12-09",
+        "last_close": 7.64,
+        "open": 7.58,
+        "high": 7.7,
+        "low": 7.58,
+        "chg": 0.26,
+        "body": 0.79,
+        "platform_top": 8.24,
+        "support": 7.5,
+        "bd_date": "2026-12-04",
+        "bd_close": 7.35,
+        "bd_open": 7.58,
+        "gap_bd": 3,
+        "gold_382": 7.62,
+        "gold_500": 7.61,
+        "gold_618": 7.6,
+        "trigger": 8.24,
+        "req_vol": 21031142,
+        "req_vol_wan": 21.03,
+        "stop": 7.26,
+        "sw_win": "2026-08-12~2026-10-22",
+        "sw_range": 1.119,
+        "sw_std": 0.0315,
+        "vol_x": 0.77,
+        "b1_date": "2026-10-23",
+        "break_high": 8.69,
+        "strength": 1.055,
+        "vol_ratio": 0.151,
+        "gap": 33,
+        "plat_len": 46,
+        "plat_conc": 0.913,
+        "break_vol_x": 5.12,
+        "break_depth": -2.07,
+        "score": 0.29,
+        "ph_basis": "close",
+        "code": "000528",
+        "name": "柳    工",
+        "industry": "机械设备-专用设备-工程机械",
+        "concepts": "核能核电,西部大开发,央国企改革,一带一路,人工智能,工程机械概念,中俄贸易概念,机器人概念,新型工业化,雅下水电概念,AI应用,农机,高端装备,转债标的,深成500,融资融券,中证500,深股通,富时罗素,标准普尔,小盘股,小盘价值"
+      },
+      "theme": {
+        "code": "000528",
+        "themes": [
+          "雅下水电概念",
+          "核电",
+          "国企改革"
+        ],
+        "best_theme": "雅下水电概念",
+        "is_leader": false,
+        "style": "弱势题材",
+        "strong": false,
+        "theme_pct1": -0.89,
+        "theme_pct5": -1.14,
+        "theme_rank": 60,
+        "theme_leaders": [
+          {
+            "code": "002268",
+            "name": "电科网安",
+            "pct1": 10.02,
+            "pct5": 61.13,
+            "streak": 5
+          },
+          {
+            "code": "000786",
+            "name": "北新建材",
+            "pct1": -0.78,
+            "pct5": 9.45,
+            "streak": 0
+          },
+          {
+            "code": "000680",
+            "name": "山推股份",
+            "pct1": 1.25,
+            "pct5": 5.87,
+            "streak": 0
+          }
+        ],
+        "stock_pct1": 0.26,
+        "stock_pct5": 0.53,
+        "leader": {
+          "leader_code": "002268",
+          "leader_name": "电科网安",
+          "leader_pct": 96.42,
+          "stock_pct": 1.6,
+          "gain_ratio": 0.02,
+          "dd_ratio": 3.57,
+          "corr": 0.21,
+          "label": "不同步",
+          "bad_follower": false
+        },
+        "bad_follower": false
+      }
+    },
+    {
+      "code": "603081",
+      "name": "大丰实业",
+      "close": null,
+      "score": 0.2358,
+      "board": "",
+      "raw": {
+        "date": "2026-12-09",
+        "last_close": 9.21,
+        "open": 9.13,
+        "high": 9.4,
+        "low": 9.1,
+        "chg": 0.11,
+        "body": 0.88,
+        "platform_top": 10.37,
+        "support": 9.19,
+        "bd_date": "2026-12-07",
+        "bd_close": 8.92,
+        "bd_open": 9.08,
+        "gap_bd": 2,
+        "gold_382": 9.18,
+        "gold_500": 9.17,
+        "gold_618": 9.16,
+        "trigger": 10.37,
+        "req_vol": 7366300,
+        "req_vol_wan": 7.37,
+        "stop": 8.75,
+        "sw_win": "2026-08-04~2026-10-28",
+        "sw_range": 1.167,
+        "sw_std": 0.0462,
+        "vol_x": 1.38,
+        "b1_date": "2026-10-29",
+        "break_high": 12.44,
+        "strength": 1.199,
+        "vol_ratio": 0.161,
+        "gap": 29,
+        "plat_len": 56,
+        "plat_conc": 0.893,
+        "break_vol_x": 8.6,
+        "break_depth": -2.94,
+        "score": 0.2358,
+        "ph_basis": "close",
+        "code": "603081",
+        "name": "大丰实业",
+        "industry": "机械设备-专用设备-其他专用机械",
+        "concepts": "体育产业,PPP模式,虚拟现实,雄安新区,裸眼3D,人形机器人,首发经济,文娱消费,沪股通,昨日高振幅,基金减仓,外资背景"
+      },
+      "theme": {
+        "code": "603081",
+        "themes": [
+          "冰雪产业",
+          "数字经济",
+          "DeepSeek概念"
+        ],
+        "best_theme": "冰雪产业",
+        "is_leader": false,
+        "style": "弱势题材",
+        "strong": false,
+        "theme_pct1": -1.13,
+        "theme_pct5": -0.91,
+        "theme_rank": 68,
+        "theme_leaders": [
+          {
+            "code": "600749",
+            "name": "西藏旅游",
+            "pct1": 10.03,
+            "pct5": 11.07,
+            "streak": 1
+          },
+          {
+            "code": "000888",
+            "name": "峨眉山Ａ",
+            "pct1": 9.96,
+            "pct5": 9.76,
+            "streak": 1
+          },
+          {
+            "code": "002889",
+            "name": "东方嘉盛",
+            "pct1": 9.98,
+            "pct5": 6.15,
+            "streak": 1
+          }
+        ],
+        "stock_pct1": 0.11,
+        "stock_pct5": -9.17,
+        "leader": {
+          "leader_code": "600749",
+          "leader_name": "西藏旅游",
+          "leader_pct": 16.58,
+          "stock_pct": -4.76,
+          "gain_ratio": -0.29,
+          "dd_ratio": 3.93,
+          "corr": 0.56,
+          "label": "劣跟风(涨少跌多)",
+          "bad_follower": true
+        },
+        "bad_follower": true
+      }
+    }
+  ],
+  "dropped": [],
+  "extra": {},
+  "gate": {
+    "lixin": 787,
+    "universe": 4471,
+    "dropped": 0
+  },
+  "written_at": "2026-12-09T17:13:32+08:00"
+}

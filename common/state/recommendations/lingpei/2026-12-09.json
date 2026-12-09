@@ -1,0 +1,98 @@
+{
+  "date": "2026-12-09",
+  "model": "lingpei",
+  "count": 1,
+  "picks": [
+    {
+      "code": "002241",
+      "name": "歌尔股份",
+      "close": null,
+      "score": 39.66,
+      "board": "",
+      "raw": {
+        "signal": true,
+        "score": 39.66,
+        "gap_days": 20,
+        "drop_from_peak": 0.1915,
+        "dev60": 0.0533,
+        "dev_signed": -0.0533,
+        "fall_pp": 6.15,
+        "sig_vr40": 0.53,
+        "shrink_prev3": 0.8,
+        "trial_vr": 2.296,
+        "k_amp": 0.0239,
+        "k_lower": 0.538,
+        "k_c_from_low": 0.0133,
+        "k_low_vs_prev": -0.0061,
+        "preprobe_date": "2026-12-08",
+        "preprobe_lower": 0.371,
+        "preprobe_pullback": 0.0847,
+        "near_ma": "MA60",
+        "trial_date": "2026-11-10",
+        "code": "002241",
+        "name": "歌尔股份",
+        "entry_close": 21.41
+      },
+      "theme": {
+        "code": "002241",
+        "themes": [
+          "同花顺漂亮100",
+          "星闪概念",
+          "工业互联网"
+        ],
+        "best_theme": "同花顺漂亮100",
+        "is_leader": false,
+        "style": "弱势题材",
+        "strong": false,
+        "theme_pct1": -0.63,
+        "theme_pct5": -0.36,
+        "theme_rank": 33,
+        "theme_leaders": [
+          {
+            "code": "600346",
+            "name": "恒力石化",
+            "pct1": 1.85,
+            "pct5": 8.08,
+            "streak": 0
+          },
+          {
+            "code": "600809",
+            "name": "山西汾酒",
+            "pct1": -1.01,
+            "pct5": 8.02,
+            "streak": 0
+          },
+          {
+            "code": "000568",
+            "name": "泸州老窖",
+            "pct1": 0.48,
+            "pct5": 7.95,
+            "streak": 0
+          }
+        ],
+        "stock_pct1": -1.47,
+        "stock_pct5": -2.24,
+        "leader": {
+          "leader_code": "600346",
+          "leader_name": "恒力石化",
+          "leader_pct": -1.6,
+          "stock_pct": -1.88,
+          "gain_ratio": 1.17,
+          "dd_ratio": 1.0,
+          "corr": 0.31,
+          "label": "不同步",
+          "bad_follower": false
+        },
+        "bad_follower": false
+      }
+    }
+  ],
+  "dropped": [],
+  "extra": {},
+  "gate": {
+    "lixin": 787,
+    "universe": 4471,
+    "dropped": 0
+  },
+  "written_at": "2026-12-09T17:16:32+08:00"
+}

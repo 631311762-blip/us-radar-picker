@@ -3116,10 +3116,10 @@
         "done": true
       },
       "t5": {
-        "date": null,
-        "close": null,
-        "ret": null,
-        "done": false
+        "date": "2026-12-09",
+        "close": 6.03,
+        "ret": 0.0325,
+        "done": true
       },
       "t10": {
         "date": null,
@@ -3157,10 +3157,10 @@
         "done": true
       },
       "t5": {
-        "date": null,
-        "close": null,
-        "ret": null,
-        "done": false
+        "date": "2026-12-09",
+        "close": 3.38,
+        "ret": 0.0211,
+        "done": true
       },
       "t10": {
         "date": null,
@@ -3198,10 +3198,10 @@
         "done": true
       },
       "t5": {
-        "date": null,
-        "close": null,
-        "ret": null,
-        "done": false
+        "date": "2026-12-09",
+        "close": 29.61,
+        "ret": 0.1148,
+        "done": true
       },
       "t10": {
         "date": null,
@@ -3239,10 +3239,10 @@
         "done": true
       },
       "t5": {
-        "date": null,
-        "close": null,
-        "ret": null,
-        "done": false
+        "date": "2026-12-09",
+        "close": 9.16,
+        "ret": -0.0368,
+        "done": true
       },
       "t10": {
         "date": null,
@@ -3438,10 +3438,10 @@
       "entry_close": 29.48,
       "position": "MA60上方",
       "t3": {
-        "date": null,
-        "close": null,
-        "ret": null,
-        "done": false
+        "date": "2026-12-09",
+        "close": 29.8,
+        "ret": 0.0109,
+        "done": true
       },
       "t5": {
         "date": null,
@@ -3479,10 +3479,10 @@
       "entry_close": 14.24,
       "position": "MA60上方",
       "t3": {
-        "date": null,
-        "close": null,
-        "ret": null,
-        "done": false
+        "date": "2026-12-09",
+        "close": 15.06,
+        "ret": 0.0576,
+        "done": true
       },
       "t5": {
         "date": null,
@@ -3518,6 +3518,47 @@
       "k_low_vs_prev": -0.0117,
       "near_ma": "MA60",
       "entry_close": 34.33,
+      "position": "深破MA60",
+      "t3": {
+        "date": null,
+        "close": null,
+        "ret": null,
+        "done": false
+      },
+      "t5": {
+        "date": null,
+        "close": null,
+        "ret": null,
+        "done": false
+      },
+      "t10": {
+        "date": null,
+        "close": null,
+        "ret": null,
+        "done": false
+      }
+    },
+    {
+      "code": "002241",
+      "name": "歌尔股份",
+      "date": "2026-12-09",
+      "batch": "2026-12-09",
+      "score": 39.66,
+      "dev_signed": -0.0533,
+      "dev60": 0.0533,
+      "drop_from_peak": 0.1915,
+      "gap_days": 20,
+      "trial_date": "2026-11-10",
+      "fall_pp": 6.15,
+      "sig_vr40": 0.53,
+      "shrink_prev3": 0.8,
+      "trial_vr": 2.296,
+      "k_amp": 0.0239,
+      "k_lower": 0.538,
+      "k_c_from_low": 0.0133,
+      "k_low_vs_prev": -0.0061,
+      "near_ma": "MA60",
+      "entry_close": 21.41,
       "position": "深破MA60",
       "t3": {
         "date": null,
