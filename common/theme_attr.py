@@ -457,6 +457,43 @@ def detail_codes(codes, date=None):
     return {c: cached.get(c) for c in codes}
 
 
+# ===== 统一标识格式（四模型共用）：题材·R0.xx·直白标签 =====
+# 用户定版 2026-12-09：所有推荐/历史跟踪票统一为
+#   「最匹配题材 · R数值 · 直白标签」，直白标签 = 涨阶段超额 + 退潮阶段超额 两段直白描述。
+#   例：有机硅概念·R0.78·跟涨持平·退潮抗跌
+# 判定口径与莲花模型(lotus/daily_lotus.py::_plain_label)逐字一致，阈值±2%滤噪。
+def plain_label(up, dn):
+    """爆发超额→跟涨强/持平/弱；退潮超额→退潮抗跌/同步/更惨（阈值±2%滤噪）。"""
+    parts = []
+    if up is not None:
+        parts.append("跟涨强" if up > 2 else ("跟涨弱" if up < -2 else "跟涨持平"))
+    if dn is not None:
+        parts.append("退潮抗跌" if dn > 2 else ("退潮更惨" if dn < -2 else "退潮同步"))
+    return "·".join(parts) if parts else ""
+
+
+def display_tag_codes(codes, date=None):
+    """统一标识：题材·R0.xx·直白标签（涨维度·退潮维度）。
+
+    自包含：先确保缓存生成，再读爆发/退潮超额组装。题材被清退(不同步)则不显示。
+    与莲花模型 _theme() 口径一致，确保四模型推荐/历史票列式统一。
+    """
+    codes = [_code(c) for c in codes if str(c).strip()]
+    tags = tag_codes(codes, date=date)          # 确保缓存就绪
+    dets = detail_codes(codes, date=date)
+    out = {}
+    for c in codes:
+        d = dets.get(c) or {}
+        theme = d.get("题材") or (tags.get(c) or "").split("·")[0]
+        if not theme:
+            continue
+        corr = d.get("相关")
+        seg = ("%s·R%.2f" % (theme, corr)) if corr is not None else theme
+        lab = plain_label(d.get("爆发超额"), d.get("退潮超额"))
+        out[c] = (seg + "·" + lab) if lab else seg
+    return out
+
+
 def main():
     ap = argparse.ArgumentParser(description="通用个股题材归属判定（共享K线）")
     ap.add_argument("codes", nargs="+", help="股票代码")
