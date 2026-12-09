@@ -255,29 +255,12 @@ def _level(corr, seg):
 
 
 def _plain_two_stage(seg):
-    """直白两段式标签：跟涨/退潮抗跌（2026-12-09 用户定稿）。
-    基于分段归因的爆发期超额(up)、退潮期超额(dn)：
-      涨段 up: ≥+3 领涨 / -3~+3 跟涨持平 / <-3 涨少
-      跌段 dn: ≥+2 退潮抗跌 / -2~+2 退潮持平 / <-2 退潮跌多
-    返回 "涨段·跌段"；无 seg 返回 "走势不明"。"""
+    """直白两段式标签（复用 plain_label 统一词库，避免漂移）。
+    基于分段归因的爆发期超额(up)、退潮期超额(dn)；无 seg 返回 "走势不明"。"""
     if not seg:
         return "走势不明"
-    up, dn = seg.get("up"), seg.get("dn")
-    if up is None or dn is None:
-        return "走势不明"
-    if up >= 3:
-        u = "领涨"
-    elif up <= -3:
-        u = "涨少"
-    else:
-        u = "跟涨持平"
-    if dn >= 2:
-        d = "退潮抗跌"
-    elif dn <= -2:
-        d = "退潮跌多"
-    else:
-        d = "退潮持平"
-    return "%s·%s" % (u, d)
+    lab = plain_label(seg.get("up"), seg.get("dn"))
+    return lab or "走势不明"
 
 
 def _tag_text(theme, level, meta, corr=None, seg=None, style=None):
@@ -493,12 +476,15 @@ def detail_codes(codes, date=None):
 #   例：有机硅概念·R0.78·跟涨持平·退潮抗跌
 # 判定口径与莲花模型(lotus/daily_lotus.py::_plain_label)逐字一致，阈值±2%滤噪。
 def plain_label(up, dn):
-    """爆发超额→跟涨强/持平/弱；退潮超额→退潮抗跌/同步/更惨（阈值±2%滤噪）。"""
+    """直白两段式（全模型统一口径，2026-12-09 用户定稿）：
+    涨段 up: ≥+3 领涨 / -3~+3 跟涨持平 / <-3 涨少
+    跌段 dn: ≥+2 退潮抗跌 / -2~+2 退潮持平 / <-2 退潮跌多
+    例：跟涨持平·退潮抗跌。"""
     parts = []
     if up is not None:
-        parts.append("跟涨强" if up > 2 else ("跟涨弱" if up < -2 else "跟涨持平"))
+        parts.append("领涨" if up >= 3 else ("涨少" if up <= -3 else "跟涨持平"))
     if dn is not None:
-        parts.append("退潮抗跌" if dn > 2 else ("退潮更惨" if dn < -2 else "退潮同步"))
+        parts.append("退潮抗跌" if dn >= 2 else ("退潮跌多" if dn <= -2 else "退潮持平"))
     return "·".join(parts) if parts else ""
 
 
