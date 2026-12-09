@@ -44,7 +44,7 @@ except Exception as _e:
 CACHE_DIR = os.path.join(_REPO, "common", "state", "theme_attr")
 MIN_DAYS = 8
 LOOKBACK = 30            # 回溯交易日数
-CACHE_VERSION = 9        # v9：统一标签格式「题材·R数值·涨段·跌段」(跟涨持平/退潮抗跌等)，取消不同步清退，所有票都显示；v8=龙头只认当日动态第一
+CACHE_VERSION = 10       # v10：真龙头豁免R门槛(爆发≥10%即使R<0.6也认龙头)；v9=统一标签格式题材·R·涨段·跌段+取消不同步清退；v8=龙头只认当日动态第一
 
 try:
     import theme_store as _TS
