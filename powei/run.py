@@ -241,6 +241,46 @@ def inject_excess(candidates, idx_chg, limitup_by_day=None):
             e["sector_follow"] = bool(hot and follow)
 
 
+# ============ 高弹性牛股观察池（2026-12-10 方案A，旁路不改主排序）============
+# 深坑 + 光头强阳收复：全市场牛股率约11%，是普通形态2~3倍；但评分同分票多，
+# 电科网安11-27这类票被埋在3409名。旁路单独提示，不进Top6、不改评分卡。
+HE_CFG = {"UPPER_MAX": 0.5, "BODY_MIN": 8.0, "PIT_MIN": 15.0, "CHG_MIN": 5.0}
+
+
+def pit_depth(bars, e):
+    """坑深% = 破位前平台高点 → 收复前最低点回撤。bars为已归一化日线。"""
+    day2i = {b["day"]: i for i, b in enumerate(bars)}
+    br = day2i.get(e.get("break_day")); sg = day2i.get(e.get("sig_day"))
+    if br is None or sg is None or br <= 0 or sg <= br:
+        return None
+    plat = bars[max(0, br - 12):br]
+    if not plat:
+        return None
+    high = max(x["high"] for x in plat)
+    pit = min(x["low"] for x in bars[br:sg + 1])
+    return round((1 - pit / high) * 100, 2) if high > 0 else None
+
+
+def high_elastic_filter(cands, bars_map):
+    """从候选事件里筛高弹性票（提示日当天可见，无前视）。返回带pit的清单。"""
+    out = []
+    for e in cands:
+        upper, body, chg = e.get("upper"), e.get("body"), e.get("sig_chg")
+        if upper is None or body is None or chg is None:
+            continue
+        if upper > HE_CFG["UPPER_MAX"] or body < HE_CFG["BODY_MIN"] or chg < HE_CFG["CHG_MIN"]:
+            continue
+        bars = bars_map.get(e.get("code"))
+        if not bars:
+            continue
+        pit = pit_depth(bars, e)
+        if pit is None or pit < HE_CFG["PIT_MIN"]:
+            continue
+        row = dict(e); row["pit"] = pit
+        out.append(row)
+    return out
+
+
 # ======================== 三维上下文（大盘/行业/消息面）========================
 # 2026-12-08 用户课题：推荐前需分析大盘、行业联动、消息面资金关注。
 # 方案A：仅作推送文字说明（不改评分/排序）。全部取提示日当天收盘可见数据，非马后炮。
@@ -1049,8 +1089,11 @@ def run_review(ctx, max_age=None, top_n=None):
     positions = _load_holdings()["positions"]
     log("当日去重：跳过今日之前近%d日已推荐 %d 只，新精选 %d 只" % (CONST["DEDUP_DAYS"], skipped, len(top_picks)))
     log("常山北明式当日跳空低开破位重点 %d 只" % len(gapdown_picks))
+    # 方案A: 高弹性观察池（旁路，仅当日新信号，零额外请求复用bars_map）
+    _he = [r for r in high_elastic_filter(day_only, bars_map) if r["code"] not in recommended]
+    log("高弹性观察池当日命中 %d 只" % len(_he))
     _push_report(top_picks, today, positions=positions, skipped=skipped, gapdown_picks=gapdown_picks,
-                 idx_chg=idx_chg, limitup_by_day=limitup_by_day)
+                 idx_chg=idx_chg, limitup_by_day=limitup_by_day, high_elastic=_he)
     return candidates
 
 
@@ -1189,9 +1232,10 @@ def _trade_day_count(start_date, end_date):
 
 
 def _push_report(top_picks, today, positions=None, skipped=0, gapdown_picks=None,
-                 idx_chg=None, limitup_by_day=None):
-    """三段式推送：①当日新提示 ②历史持仓跟进 ③破位重点(常山北明式跳空低开)。无表格。
-    2026-12-08: 当日新提示每只附三维上下文(大盘/行业联动/消息面)。"""
+                 idx_chg=None, limitup_by_day=None, high_elastic=None):
+    """四段式推送：①当日新提示 ②历史持仓跟进 ③破位重点(常山北明式跳空低开) ④高弹性观察池。无表格。
+    2026-12-08: 当日新提示每只附三维上下文(大盘/行业联动/消息面)。
+    2026-12-10: 新增④高弹性观察池——深坑+光头强阳票，旁路提醒不进Top6。"""
     # 题材归属标签（失败不影响推送）
     global _THEME_TAGS
     if theme_attr is not None:
@@ -1293,6 +1337,18 @@ def _push_report(top_picks, today, positions=None, skipped=0, gapdown_picks=None
         lines.append("  形态：涨停放量→天量平台→大跳空低开缩量→回踩成本线双优区(-8%~+2%)；只取本波首次标准大跳空，关注次日反包，反包涨停为发动信号。")
     else:
         lines += ["", "【破位重点1：常山北明式样本提示】今日无"]
+
+    # 第四段：高弹性观察池（2026-12-10 方案A，旁路提醒不进Top6）
+    he = high_elastic or []
+    if he:
+        he = sorted(he, key=lambda r: r.get("pit", 0), reverse=True)[:15]
+        lines += ["", "【高弹性观察：深坑光头强阳（牛股率约11%，观察非买入）】"]
+        for r in he:
+            lines.append("- %s %s ｜ 提示日%s ｜ 坑深%.1f%% ｜ 实体%.1f%% ｜ 上影%.1f%% ｜ 评分%d%s" % (
+                r["code"], r.get("name", ""), (r.get("sig_day") or "")[5:],
+                r.get("pit", 0), r.get("body") or 0, r.get("upper") or 0,
+                score_v2(r), _theme_mark(r["code"])))
+        lines.append("  深坑洗盘+光头强阳收复，为高弹性牛股温床；仅作观察，买点仍按T+1/T+2规则，非买入建议。")
 
     lines += ["", ORIGINAL_SAMPLES,
               "退出规则：收盘跌破止损价即结束观察；持有满%d个交易日自然到期。二次确认为优先级提示非买点。非投资建议。" % HOLD_DAYS]
