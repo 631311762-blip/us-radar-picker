@@ -82,14 +82,28 @@ BLOCK2_NAME      = "题材指数趋势" if CONCEPT_MODE else "题材ETF趋势"  
 BLOCK2_SHORT     = "②指数" if CONCEPT_MODE else "②ETF"               # 块②短标签
 # 概念模式：金叉概念太多(普涨时近200个)，按新鲜度取TOP-N才有筛选意义
 CONCEPT_GOLDEN_TOP_N = 8
-# 个股-题材相关性判定阈值（强相关 / 跟风票）
-REL_POS_STRONG  = 65         # 近5日涨幅在题材内分位≥该值 = 领涨
-REL_POS_WEAK    = 35         # 分位≤该值 = 滞涨（跟风嫌疑）
-REL_CORR_STRONG = 0.50       # 与ETF收益率相关系数≥该值 = 同步强相关
-REL_CORR_WEAK   = 0.30       # 相关系数<该值 = 联动弱/背离
-REL_EXCESS_WEAK = -3.0       # 近5日相对ETF超额≤该% = 明显跑输
-# 口径对齐：相关性判定叠加奥雅同款「题材龙头横向比较」，bad_follower 强制降级为跟风票
-# 解决同一只票在奥雅=劣跟风、行业趋势=强相关的矛盾（用户2026-12-09要求两边一致）
+# ===== 个股强弱判定口径（2026-12-09 重构）=====
+# 用户定义：强势 = 涨的时候冲在题材前列 + 跌的时候比题材抗跌（比的是个股自身强弱，
+#   不是"是不是行业龙头股"）。相关系数只衡量同步性，同步≠强，故不再作为强相关的加分项。
+# 判定基准一律用「个股 vs 所属题材等权基准」（同一 market_daily、日期对齐），
+#   不再用 theme_store 的行业龙头（题材归属错配，且用户不要"行业龙头"口径）。
+STRONG_MODE = "lead_and_defend"   # 领涨+抗跌 双门槛
+
+# ① 涨幅分位：近5日涨幅在题材成分股中的分位（领涨证据）
+REL_POS_STRONG  = 65         # 分位≥65 = 领涨（前35%）
+REL_POS_WEAK    = 35         # 分位≤35 = 滞涨（涨少，跟风）
+# ② 抗跌：近10日相对题材等权基准的最大回撤比；≤1.0 抗跌，>1.2 跌多
+REL_DD_OK       = 1.05       # 个股最大回撤/题材基准最大回撤 ≤1.05 = 抗跌
+REL_DD_BAD      = 1.20       # >1.20 = 跌多（跌得比题材狠），剔除
+# ③ 上行捕获：题材上涨日里个股平均涨幅/题材平均涨幅；<0.6 = 涨少（跟涨乏力）
+REL_UP_OK       = 0.80       # ≥0.8 = 涨时跟得上
+REL_UP_BAD      = 0.60       # <0.6 = 涨少（题材涨它不涨），剔除
+# 相关系数降级为"背离排除"：仅当明显背离时扣分，不再因"同步"加分
+REL_CORR_WEAK   = 0.25       # 相关<0.25 = 与题材走势背离
+REL_EXCESS_WEAK = -3.0       # 近5日相对题材超额≤该% = 明显跑输
+# 兼容旧字段（展示仍显示 corr，但不作为强相关门槛）
+REL_CORR_STRONG = 0.50
+# 奥雅 bad_follower 仍作辅助交叉验证，但题材错配时以本模型口径为准
 ALIGN_LEADER_STYLE = True
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -555,6 +569,32 @@ def _corr(a, b):
     return sum((a[i] - ma) * (b[i] - mb) for i in range(n)) / (va * vb) ** 0.5
 
 
+def _max_drawdown_from_rets(rets):
+    """由日收益率序列算最大回撤(正数，%)。"""
+    if not rets:
+        return None
+    nav, peak, mdd = 1.0, 1.0, 0.0
+    for r in rets:
+        nav *= (1 + r)
+        peak = max(peak, nav)
+        if peak > 0:
+            mdd = max(mdd, (peak - nav) / peak)
+    return mdd * 100
+
+
+def _capture_ratios(stock_rets, base_rets):
+    """上行/下行捕获率：题材涨的日子里个股涨幅/题材涨幅；跌的日子里跌幅比。
+    up≥1 涨时跑赢，down≤1 跌时抗跌。返回 (up_capture, down_capture)。"""
+    ups_s = [stock_rets[i] for i in range(len(base_rets)) if base_rets[i] > 0.002]
+    ups_b = [base_rets[i] for i in range(len(base_rets)) if base_rets[i] > 0.002]
+    dns_s = [stock_rets[i] for i in range(len(base_rets)) if base_rets[i] < -0.002]
+    dns_b = [base_rets[i] for i in range(len(base_rets)) if base_rets[i] < -0.002]
+    up = (sum(ups_s) / sum(ups_b)) if ups_b and sum(ups_b) > 0 else None
+    dn = (sum(dns_s) / sum(dns_b)) if dns_b and sum(dns_b) < 0 else None
+    return (round(up, 2) if up is not None else None,
+            round(dn, 2) if dn is not None else None)
+
+
 _THEME_STORE = None
 _THEME_STORE_TRIED = False
 
@@ -580,22 +620,25 @@ def _get_theme_store(repo_root=None):
 
 def stock_theme_relevance(code, theme, is_leader=False, repo_root=None,
                           market=None, etf_cache=None, members=None):
-    """综合判定个股与所属题材的相关性强弱。
+    """判定个股自身强弱（用户定义：涨时冲前列 + 跌时抗跌）。
 
-    基准用「题材成分股等权组合」（与个股同为 market_daily，日期完全对齐；
-    不用题材ETF缓存，因其更新滞后于个股日线）。四维度综合：
-      ① 个股近5日涨幅在题材成分股中的分位（领涨=强，滞涨=跟风）
-      ② 个股近20日收益率与题材等权基准的相关系数（同步=强，背离=跟风）
-      ③ 个股近5日相对题材等权基准的超额（跑赢=强）
-      ④ 雷达龙头标记（龙头直接判强相关·龙头）
+    基准用「题材成分股等权组合」（与个股同为 market_daily，日期完全对齐）。
+    注意：相关系数只衡量"同步"，同步≠强，**不再作为强相关加分项**。
+    强弱三要素（相对题材等权基准）：
+      ① 领涨：近5日涨幅在题材成分股中的分位（前35%=领涨；后35%=涨少）
+      ② 抗跌：近10日最大回撤/题材基准最大回撤（≤1.05抗跌；>1.20跌多）
+      ③ 上行捕获：题材上涨日个股涨幅/题材涨幅（<0.6=题材涨它不涨）
+    背离(相关<0.25)与明显跑输(超额≤-3%)作为额外负面证据。
+    雷达龙头给加分，但不再免检（涨少跌多照样剔除）。
 
     返回 dict：
       level(强相关·龙头/强相关/中性/跟风票), score, desc,
-      pos_pct(题材内分位), corr(与题材基准相关), excess5(相对题材超额%)
+      pos_pct, corr, excess5, dd_ratio, up_capture, down_capture
     """
     out = {"level": "数据不足", "score": 0, "desc": "行情数据不足，无法判定",
            "pos_pct": None, "corr": None, "excess5": None,
-           "ret5": None, "theme_ret5": None}
+           "ret5": None, "theme_ret5": None,
+           "dd_ratio": None, "up_capture": None, "down_capture": None}
     try:
         market = market if market is not None else load_market_bars(repo_root)
         members = members if members is not None else load_sector_members()
@@ -641,83 +684,119 @@ def stock_theme_relevance(code, theme, is_leader=False, repo_root=None,
             out["peer_n"] = len(peer_rets)
             out["theme_ret5"] = round(theme_ret5, 2)
 
-        # ②③ 个股与题材等权基准的相关系数 + 相对超额
+        # ②③ 个股与题材等权基准的相关系数 + 相对超额 + 抗跌/捕获
         corr = None
         excess5 = None
+        dd_ratio = None
+        up_capture = down_capture = None
         if peer_ret_series:
             # 基准每日收益 = 当日所有成分股收益的中位数
             base = [float(np.median([ps[i] for ps in peer_ret_series]))
                     for i in range(20)]
             sr = [(closes[i] / closes[i - 1] - 1) for i in range(len(closes) - 20, len(closes))]
             corr = _corr(sr, base)
+            # 抗跌：近10日个股最大回撤 / 题材基准最大回撤（>1 跌得比题材狠）
+            s_dd = _max_drawdown_from_rets(sr[-10:])
+            b_dd = _max_drawdown_from_rets(base[-10:])
+            if s_dd is not None and b_dd is not None and b_dd > 0.3:
+                dd_ratio = round(s_dd / b_dd, 2)
+            # 上行/下行捕获：题材涨/跌的日子里个股跟涨/抗跌程度
+            up_capture, down_capture = _capture_ratios(sr[-10:], base[-10:])
         if theme_ret5 is not None:
             excess5 = ret5 - theme_ret5
         out["corr"] = round(corr, 2) if corr is not None else None
         out["excess5"] = round(excess5, 2) if excess5 is not None else None
+        out["dd_ratio"] = dd_ratio
+        out["up_capture"] = up_capture
+        out["down_capture"] = down_capture
 
         # ===== 综合评分 =====
-        # 设计原则：滞涨/跑输是"跟风票"的核心特征，权重足够大；
-        # "走势同步"只在领涨时加分（同步但滞涨=典型跟风，不给补偿分）。
+        # ===== 新口径：领涨 + 抗跌 双维度（2026-12-09 用户定义）=====
+        # 强势 = 涨的时候冲在题材前列 + 跌的时候比题材抗跌。
+        # 相关系数只证明"同步"，不同步/同步都不改变强弱结论，仅背离时扣分。
         score = 0
         reasons = []
-        weak_flags = []   # 滞涨类负面证据
-        if is_leader:
-            score += 4
-            reasons.append("题材龙头")
+        weak_flags = []   # 涨少/跌多类负面证据（命中任一即剔除）
+        strong_flags = []
+
+        # ① 领涨：近5日涨幅在题材内的分位
         if pos_pct is not None:
             rank_pct = 100 - pos_pct
             if pos_pct >= REL_POS_STRONG:
                 score += 2
-                if rank_pct <= 2:
-                    reasons.append("近5日涨幅居题材首位(领涨)")
-                else:
-                    reasons.append("近5日涨幅居题材前%.0f%%(领涨)" % rank_pct)
+                strong_flags.append("领涨(近5日涨幅题材前%.0f%%)" % rank_pct)
             elif pos_pct <= REL_POS_WEAK:
-                score -= 3
-                weak_flags.append("近5日涨幅居题材后%.0f%%(滞涨)" % pos_pct)
-        if corr is not None:
-            if corr >= REL_CORR_STRONG:
-                if pos_pct is None or pos_pct >= REL_POS_WEAK:
-                    score += 2
-                    reasons.append("与题材走势同步(相关%.2f)" % corr)
-                else:
-                    reasons.append("随题材波动(相关%.2f)但自身滞涨" % corr)
-            elif corr < REL_CORR_WEAK:
-                score -= 1
-                weak_flags.append("与题材走势背离(相关%.2f)" % corr)
-        if excess5 is not None:
-            if excess5 > 0:
-                score += 1
-                reasons.append("跑赢题材%+.1f%%" % excess5)
-            elif excess5 <= REL_EXCESS_WEAK:
                 score -= 2
-                weak_flags.append("跑输题材%+.1f%%" % excess5)
+                weak_flags.append("涨少(近5日涨幅题材后%.0f%%)" % pos_pct)
+            else:
+                weak_flags.append("涨幅居中(题材分位%.0f%%，非前列)" % pos_pct)
+
+        # ② 抗跌：近10日最大回撤比（>1.2 跌得比题材狠 → 剔除）
+        if dd_ratio is not None:
+            if dd_ratio <= REL_DD_OK:
+                score += 2
+                strong_flags.append("抗跌(回撤仅题材%.0f%%)" % (dd_ratio * 100))
+            elif dd_ratio > REL_DD_BAD:
+                score -= 2
+                weak_flags.append("跌多(回撤为题材%.0f%%)" % (dd_ratio * 100))
+            else:
+                weak_flags.append("回撤与题材相当(%.0f%%)" % (dd_ratio * 100))
+
+        # ③ 上行捕获：题材涨的日子里个股跟不跟得上（<0.6 涨少 → 剔除）
+        if up_capture is not None:
+            if up_capture >= REL_UP_OK:
+                score += 2
+                strong_flags.append("涨时跟涨(捕获%.2f)" % up_capture)
+            elif up_capture < REL_UP_BAD:
+                score -= 2
+                weak_flags.append("涨少(题材涨时个股仅跟%.0f%%)" % (up_capture * 100))
+            else:
+                weak_flags.append("跟涨偏弱(捕获%.2f)" % up_capture)
+
+        # ④ 下行捕获辅助（跌时跌幅比，>1.2 同样是跌多）
+        if down_capture is not None and down_capture > REL_DD_BAD:
+            weak_flags.append("跌时放大(跌幅为题材%.0f%%)" % (down_capture * 100))
+
+        # ⑤ 明显跑输/背离作为额外负面证据
+        if excess5 is not None and excess5 <= REL_EXCESS_WEAK:
+            score -= 1
+            weak_flags.append("跑输题材%+.1f%%" % excess5)
+        if corr is not None and corr < REL_CORR_WEAK:
+            weak_flags.append("与题材背离(相关%.2f)" % corr)
+
+        # ⑥ 雷达龙头：加分但不再免检（涨少跌多照样被 weak 剔除）
+        if is_leader:
+            score += 2
+            strong_flags.append("雷达龙头")
+
+        reasons.extend(strong_flags)
         reasons.extend(weak_flags)
 
-        if is_leader:
+        # level 判定：只要出现"涨少/跌多"类硬伤（有数据支撑），一律剔除。
+        # 不再因为相关度高或龙头身份而豁免。
+        hard_weak = any(k in f for f in weak_flags
+                        for k in ("涨少", "跌多", "跌时放大", "跑输", "背离", "回撤为题材"))
+        if hard_weak:
+            level = "跟风票"
+        elif score >= 3 and strong_flags:
+            level = "强相关·龙头" if is_leader else "强相关"
+        elif score >= 2 and is_leader:
             level = "强相关·龙头"
-        elif len(weak_flags) >= 1 and score <= 0:
-            # 有明确滞涨/跑输证据且无强正向加分 → 跟风票
-            level = "跟风票"
-        elif score >= 3:
-            level = "强相关"
-        elif score <= -3:
-            level = "跟风票"
         else:
             level = "中性"
-        # ===== 口径对齐奥雅：叠加「题材龙头横向比较」=====
-        # 四维打分只比题材均值，龙头一家独大时普通票也会"强相关"；
-        # 奥雅用 leader_compare 比龙头，涨少跌多=劣跟风。两边必须一致：
-        # 只要 leader_compare 判 bad_follower，无论四维分数多高，强制降级为跟风票。
-        if ALIGN_LEADER_STYLE and not is_leader:
+
+        # ===== 奥雅交叉验证（题材一致时才采信，避免错配）=====
+        # 只有当奥雅判定的题材与本模型题材一致时，bad_follower 才有可比性；
+        # 题材不同（如本模型=草甘膦、奥雅=国企改革）说明选错龙头，忽略之。
+        if ALIGN_LEADER_STYLE and not is_leader and level.startswith("强相关"):
             ts = _get_theme_store(repo_root)
             if ts is not None:
                 try:
                     cur_date = max(_mkt_dates) if _mkt_dates else None
-                    # 直接复用奥雅的 match()：题材归属+龙头选择+跟风判定全用奥雅口径，
-                    # 不传行业趋势自己的题材（题材归属不同会选到不同龙头，导致误判）。
                     mt = ts.match(code, date=cur_date)
-                    if mt and mt.get("bad_follower"):
+                    oya_theme = (mt or {}).get("best_theme", "")
+                    theme_same = (not theme) or (not oya_theme) or (oya_theme == theme) or (theme in (mt or {}).get("themes", []))
+                    if mt and mt.get("bad_follower") and theme_same:
                         lc = mt.get("leader") or {}
                         lbl = lc.get("label", "")
                         ld = lc.get("leader_name", "")
@@ -729,11 +808,11 @@ def stock_theme_relevance(code, theme, is_leader=False, repo_root=None,
                         reasons.append(note)
                         out["leader_label"] = lbl
                         out["leader_name"] = ld
-                        out["leader_theme"] = mt.get("best_theme", "")
+                        out["leader_theme"] = oya_theme
                         level = "跟风票"   # 强制降级，与奥雅口径一致
                         score = min(score, -1)
                 except Exception:
-                    pass   # 龙头比较失败时保留四维判定
+                    pass   # 龙头比较失败时保留本模型判定
         out["level"] = level
         out["score"] = score
         out["desc"] = "；".join(reasons) if reasons else "与题材联动中性，无明显领涨或滞涨"
