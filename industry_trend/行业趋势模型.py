@@ -1490,7 +1490,7 @@ def build_daily_push(resonance_list=None, emphasized=None, stats=None,
             lines.append("📌 命中统计：" + "；".join(
                 "%s %d/%d" % (m, s["in_resonant"], s["total"]) for m, s in stats.items()))
     lines.append("")
-    lines.append("（①历史行业经验=题材月度季节性2020-2026；②%s=%s MA5金叉MA10；③题材启动=雷达两级确认非一日游；三块或关系；标签题材·r=与题材走势相关系数，定位=强相关/龙头（已叠加奥雅龙头对比校验，劣跟风强制过滤）；本推送仅展示✅强相关/🐂龙头，⚪中性/⚠️跟风票已过滤；非投资建议）" % (
+    lines.append("（①历史行业经验=题材月度季节性2020-2026；②%s=%s MA5金叉MA10；③题材启动=雷达两级确认非一日游；三块或关系；强弱口径=领涨(涨幅题材前列)+抗跌(回撤不超题材)，涨少/跌多直接剔除；标签题材·r仅供同步参考；本推送仅展示✅强相关/🐂龙头，⚪中性/⚠️跟风票已过滤；非投资建议）" % (
         BLOCK2_NAME, "概念指数" if CONCEPT_MODE else "题材ETF"))
     return "\n".join(lines)
 
