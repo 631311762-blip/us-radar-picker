@@ -347,12 +347,16 @@ def build_push(ctx, picks, universe_n, tip_date, retrace_hits, track_groups, tra
             print("[lotus] 题材标签生成失败(不影响推送): %s" % _e, flush=True)
 
     def _plain_label(up, dn):
-        """爆发超额→跟涨强/弱；退潮超额→退潮抗跌/更惨（阈值±2%滤噪）。"""
+        """统一词库（2026-12-09 四档，复用 theme_attr.plain_label）：
+        龙头(≥10%)/领涨(5~10%)/跟涨持平(0~5%)/涨少(≤0) · 退潮抗跌/持平/跌多。"""
+        if theme_attr is not None and hasattr(theme_attr, "plain_label"):
+            return theme_attr.plain_label(up, dn)
+        # 回退（theme_attr 无该函数时）
         parts = []
         if up is not None:
-            parts.append("跟涨强" if up > 2 else ("跟涨弱" if up < -2 else "跟涨持平"))
+            parts.append("龙头" if up >= 10 else ("领涨" if up >= 5 else ("跟涨持平" if up > 0 else "涨少")))
         if dn is not None:
-            parts.append("退潮抗跌" if dn > 2 else ("退潮更惨" if dn < -2 else "退潮同步"))
+            parts.append("退潮抗跌" if dn >= 2 else ("退潮跌多" if dn <= -2 else "退潮持平"))
         return "·".join(parts) if parts else ""
 
     def _theme(code):
