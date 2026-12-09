@@ -1418,6 +1418,19 @@ def build_daily_push(resonance_list=None, emphasized=None, stats=None,
                 _unified_tags = _ta.tag_codes([b["code"] for b in blocks], date=_asof or None)
         except Exception:
             _unified_tags = {}
+        # 展示层过滤（2026-12-09 用户定稿，仅行业趋势）：只展示涨段=领涨的样本，
+        # 剔除「涨少」「跟涨持平」。判定逻辑不变，仅推送文本不展示。
+        # 标签缺失/解析失败时保留该票（失败安全，避免 theme_attr 异常导致空推送）。
+        _kept, _drop_weak = [], []
+        for _b in blocks:
+            _ut = _unified_tags.get(_b["code"], "")
+            _parts = _ut.split("·")
+            _up_stage = _parts[2] if len(_parts) >= 3 else ""
+            if _up_stage in ("涨少", "跟涨持平"):
+                _drop_weak.append(_b)
+            else:
+                _kept.append(_b)
+        blocks = _kept
         # 分级统计仅基于实际推送的强相关票
         cnt = {}
         _hit_name = {3: "绝佳", 2: "双确认", 1: "单信号"}
@@ -1517,8 +1530,8 @@ def build_daily_push(resonance_list=None, emphasized=None, stats=None,
         lines.append("📌 研判汇总（仅✅强相关）：🔥绝佳 %d | ⭐双确认 %d | 📍单信号 %d（个股来自%s）" % (
             cnt.get("绝佳", 0), cnt.get("双确认", 0), cnt.get("单信号", 0), MODEL_PICK_NAMES))
         rc = meta.get("rel_counts", {})
-        lines.append("🔗 已过滤：⚪中性 %d | ⚠️跟风票 %d（本推送仅展示✅强相关/🐂龙头）" % (
-            rc.get("中性", 0), rc.get("跟风票", 0)))
+        lines.append("🔗 已过滤：⚪中性 %d | ⚠️跟风票 %d | 涨段非领涨 %d（涨少/跟涨持平不展示；本推送仅展示✅强相关领涨票）" % (
+            rc.get("中性", 0), rc.get("跟风票", 0), len(_drop_weak)))
     else:
         # ===== 旧版两块展示（兼容） =====
         if emphasized:
