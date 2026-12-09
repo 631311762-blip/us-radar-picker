@@ -12,6 +12,12 @@
    "final_ret": 7.63,
    "path": [
     {
+     "date": "2026-11-27",
+     "close": 6.16,
+     "ret_pct": 0.0,
+     "stop_hit": false
+    },
+    {
      "date": "2026-11-30",
      "close": 6.59,
      "ret_pct": 6.98,
@@ -51,6 +57,12 @@
    "exit_price": 28.71,
    "final_ret": 34.47,
    "path": [
+    {
+     "date": "2026-11-27",
+     "close": 21.35,
+     "ret_pct": 0.0,
+     "stop_hit": false
+    },
     {
      "date": "2026-11-30",
      "close": 23.49,
@@ -92,6 +104,12 @@
    "final_ret": -7.45,
    "path": [
     {
+     "date": "2026-11-27",
+     "close": 6.71,
+     "ret_pct": 0.0,
+     "stop_hit": false
+    },
+    {
      "date": "2026-11-30",
      "close": 6.53,
      "ret_pct": -2.68,
@@ -117,6 +135,12 @@
    "final_ret": -6.94,
    "path": [
     {
+     "date": "2026-11-27",
+     "close": 13.54,
+     "ret_pct": 0.0,
+     "stop_hit": false
+    },
+    {
      "date": "2026-11-30",
      "close": 13.49,
      "ret_pct": -0.37,
@@ -141,6 +165,12 @@
    "exit_price": 32.36,
    "final_ret": 40.33,
    "path": [
+    {
+     "date": "2026-11-27",
+     "close": 23.06,
+     "ret_pct": 0.0,
+     "stop_hit": false
+    },
     {
      "date": "2026-11-30",
      "close": 25.37,
@@ -182,6 +212,12 @@
    "final_ret": -4.25,
    "path": [
     {
+     "date": "2026-11-27",
+     "close": 32.23,
+     "ret_pct": 0.0,
+     "stop_hit": false
+    },
+    {
      "date": "2026-11-30",
      "close": 32.1,
      "ret_pct": -0.4,
@@ -222,6 +258,12 @@
    "final_ret": -6.43,
    "path": [
     {
+     "date": "2026-11-30",
+     "close": 7.0,
+     "ret_pct": 0.0,
+     "stop_hit": false
+    },
+    {
      "date": "2026-12-01",
      "close": 6.55,
      "ret_pct": -6.43,
@@ -240,6 +282,12 @@
    "exit_price": 34.95,
    "final_ret": -5.72,
    "path": [
+    {
+     "date": "2026-11-30",
+     "close": 37.07,
+     "ret_pct": 0.0,
+     "stop_hit": false
+    },
     {
      "date": "2026-12-01",
      "close": 36.39,
@@ -269,6 +317,12 @@
    "exit_price": 9.16,
    "final_ret": -8.03,
    "path": [
+    {
+     "date": "2026-11-30",
+     "close": 9.96,
+     "ret_pct": 0.0,
+     "stop_hit": false
+    },
     {
      "date": "2026-12-01",
      "close": 9.56,
@@ -304,6 +358,12 @@
    "final_ret": -4.12,
    "path": [
     {
+     "date": "2026-11-30",
+     "close": 20.38,
+     "ret_pct": 0.0,
+     "stop_hit": false
+    },
+    {
      "date": "2026-12-01",
      "close": 19.54,
      "ret_pct": -4.12,
@@ -322,6 +382,12 @@
    "exit_price": 38.87,
    "final_ret": 11.89,
    "path": [
+    {
+     "date": "2026-11-30",
+     "close": 34.74,
+     "ret_pct": 0.0,
+     "stop_hit": false
+    },
     {
      "date": "2026-12-01",
      "close": 35.5,
@@ -361,6 +427,12 @@
    "exit_price": 38.34,
    "final_ret": 22.61,
    "path": [
+    {
+     "date": "2026-11-30",
+     "close": 31.27,
+     "ret_pct": 0.0,
+     "stop_hit": false
+    },
     {
      "date": "2026-12-01",
      "close": 37.52,
