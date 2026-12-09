@@ -363,8 +363,21 @@ def analyze_one(code, end, pool_series, pools=None):
     lead = corr - scored[1][0] if len(scored) > 1 else 1.0
     need_lead = (not _library_ready()) and corr < HIGH_CORR_EXEMPT
     if corr < R_MIN or (need_lead and lead < LEAD_MIN):
-        # 2026-12-08 用户要求：相关度低也保留最佳题材名+相关度+定位，不再置空
+        # 2026-12-10 用户定稿：真龙头往往独立走妖、与题材相关系数不高（如常山北明
+        #   R0.59 却是领涨龙头）。R 不达标时先算爆发超额，若≥10%（独立领涨）强制识别
+        #   为龙头，不受 R 门槛限制。避免"高R≠强、真龙头被R卡掉"。
         t0 = scored[0][1]
+        _seg_low = _seg(ds, eq)
+        _up_low = _seg_low.get("up") if _seg_low else None
+        _dn_low = _seg_low.get("dn") if _seg_low else None
+        if _up_low is not None and _up_low >= 10:
+            lab = plain_label(_up_low, _dn_low)
+            return {"题材": t0, "相关": round(corr, 3), "定位": "龙头",
+                    "标签": "%s·R%.2f·%s" % (t0, corr, lab),
+                    "爆发超额": round(_up_low, 1), "退潮超额": round(_dn_low, 1) if _dn_low is not None else None,
+                    "原因": "R低于%.2f但爆发超额%+.1f%%≥10%%,独立领涨强制认龙头" % (R_MIN, _up_low),
+                    "风格": "龙头",
+                    "全排名": [{"题材": t, "r": round(c, 3)} for c, t, _ in scored]}
         return {"题材": t0, "相关": round(corr, 3), "定位": "弱相关",
                 "标签": "%s·R%.2f·题材联动弱" % (t0, corr),
                 "爆发超额": None, "退潮超额": None,
