@@ -263,7 +263,8 @@ def main():
             import theme_attr as _ta
             _codes = [str(x["code"])[-6:] for x in r.get("latpicks", [])]
             if _codes:
-                _theme_tags = _ta.tag_codes(_codes, date=r.get("base_date"))
+                # 2026-12-09 用户定稿：题材·R0.xx·跟涨X·退潮Y（四模型统一，含奥雅）
+                _theme_tags = _ta.display_tag_codes(_codes, date=r.get("base_date"))
         except Exception as _e:
             print("  [警告] 题材归属标签生成失败(不影响推送):", _e)
         md += OY.render_oya_md(r, theme_tags=_theme_tags)
