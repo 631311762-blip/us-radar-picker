@@ -1079,7 +1079,7 @@ def analyze_three_blocks(resonance_list=None, model_picks=None, radar=None,
             "radar_broad": radar.get("broad_themes", []),
             "radar_fade": radar.get("fade_themes", []),
             "radar_watch": [{"theme": w.get("theme"), "rising": w.get("rising"),
-                             "leader_name": w.get("leader_name")}
+                             "up": w.get("up"), "leader_name": w.get("leader_name")}
                             for w in radar.get("watchlist", [])],
             "season_month": month or datetime.now().month, "season_themes": sorted(season_set),
             "etf_count": len(etf_set), "etf_themes": sorted(etf_set),
@@ -1483,12 +1483,16 @@ def build_daily_push(resonance_list=None, emphasized=None, stats=None,
             if fade:
                 lines.append("   · ③⚠️广度退潮(一日游) %d 个：%s" % (
                     len(fade), "、".join(fade[:6])))
-            # 蓄势预警（提前1天）
+            # 蓄势预警（提前1天）——始终展示该项，无信号也明确说明（2026-12-10 用户要求）
             watch = meta.get("radar_watch", [])
             if watch:
-                wtxt = ["%s(+%.0fpct)" % (w["theme"], w["rising"] or 0)
-                        for w in watch[:6] if w.get("theme")]
-                lines.append("   · ③蓄势预警·明日或启动：%s" % "、".join(wtxt))
+                wtxt = ["%s(上涨%.0f%%,+%.0fpct%s)" % (
+                    w["theme"], w.get("up") or 0, w["rising"] or 0,
+                    ("/龙头" + w["leader_name"]) if w.get("leader_name") else "")
+                    for w in watch[:8] if w.get("theme")]
+                lines.append("   · ③蓄势预警·明日或启动 %d 个：%s" % (len(watch), "、".join(wtxt)))
+            else:
+                lines.append("   · ③蓄势预警·明日或启动：无（今日无广泛性聚集未启动题材）")
         else:
             lines.append("   · ③题材雷达：本次不可用（%s），今日仅按①②研判" %
                          meta.get("radar_err", "未知原因"))
