@@ -53,6 +53,11 @@ try:
 except Exception as _e:
     theme_attr = None
     print("[lotus] 题材归属模块加载失败(不影响推送): %s" % _e, flush=True)
+try:
+    import pullback_strength as _PBSTR   # 回调抗跌强势标注（2026-12-10）
+except Exception as _e:
+    _PBSTR = None
+    print("[lotus] 强势标注模块加载失败(不影响推送): %s" % _e, flush=True)
 
 # ---- 参数（与 lotus/config.json 保持一致）----
 P_BASE = dict(cv=0.09, amp=0.30, brk=9.0, vr=1.5, gap=(3, 6), vcv=0.50)
@@ -336,15 +341,24 @@ def build_push(ctx, picks, universe_n, tip_date, retrace_hits, track_groups, tra
     # 覆盖第一段精选池、第二段历史留存股、第三段莲花重点的全部股票
     tt = {}
     td = {}
+    track_codes = [r["code"] for _, _rows in (track_groups or []) for r in _rows]
+    codes = list(dict.fromkeys([p["code"] for p in picks] +
+                               [r["code"] for r in retrace_hits] + track_codes))
     if theme_attr is not None:
         try:
-            track_codes = [r["code"] for _, _rows in (track_groups or []) for r in _rows]
-            codes = list(dict.fromkeys([p["code"] for p in picks] +
-                                       [r["code"] for r in retrace_hits] + track_codes))
             tt = theme_attr.tag_codes(codes, date=tip_date)
             td = theme_attr.detail_codes(codes, date=tip_date)
         except Exception as _e:
             print("[lotus] 题材标签生成失败(不影响推送): %s" % _e, flush=True)
+    # 回调抗跌强势标注（2026-12-10）
+    strength = {}
+    if _PBSTR is not None and codes:
+        try:
+            for _r in _PBSTR.judge_codes(codes, end=tip_date):
+                _c = str(_r["code"]).lstrip("shsz")[-6:]
+                strength[_c] = {"★强势": "↗强势", "准强势": "↗偏强", "×弱势": "↘弱势"}.get(_r.get("tag"), "")
+        except Exception as _e:
+            print("[lotus] 强势标注失败(不影响推送): %s" % _e, flush=True)
 
     def _plain_label(up, dn):
         """统一词库（2026-12-09 四档，复用 theme_attr.plain_label）：
@@ -360,15 +374,21 @@ def build_push(ctx, picks, universe_n, tip_date, retrace_hits, track_groups, tra
         return "·".join(parts) if parts else ""
 
     def _theme(code):
-        """最匹配题材·R数值·直白标签；缺题材则不显示。"""
-        d = td.get(code) or {}
-        theme = d.get("题材") or (tt.get(code) or "").split("·")[0]
+        """最匹配题材·R数值·直白标签·强势标注；缺题材则不显示。"""
+        _c = str(code).lstrip("shsz")[-6:]
+        d = td.get(code) or td.get(_c) or {}
+        theme = d.get("题材") or (tt.get(code) or tt.get(_c) or "").split("·")[0]
         if not theme:
+            # 无题材时若有强势标注也单独显示
+            if strength.get(_c):
+                return "｜" + strength[_c]
             return ""
         r = d.get("相关")
         seg = ("%s·R%.2f" % (theme, r)) if r is not None else theme
         lab = _plain_label(d.get("爆发超额"), d.get("退潮超额"))
-        return "｜" + (seg + "·" + lab if lab else seg)
+        base = seg + "·" + lab if lab else seg
+        st = strength.get(_c, "")
+        return "｜" + (base + "·" + st if st else base)
 
     title = "莲花模型 · %s 精选池%d｜莲花重点%d" % (tip_date, len(lean), len(retrace_hits))
     lines = ["莲花模型 · %s ｜样本池 %d｜T+1开盘买" % (tip_date, universe_n), ""]

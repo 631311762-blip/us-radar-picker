@@ -144,6 +144,38 @@ def short_tag(code, end=None, lookback=30):
     return {"★强势": "↗强势", "准强势": "↗偏强", "×弱势": "↘弱势"}.get(r["tag"], "")
 
 
+def tag_codes_with_strength(codes, date=None, lookback=30):
+    """四模型统一标签入口：theme_attr题材标签 + 回调抗跌强势标注。
+    返回 {code: "题材·R数值·涨段·跌段·↗强势"}；theme_attr 失败时退回纯强势标注；
+    两者都失败返回空。供四模型当日段与历史跟踪段共用。"""
+    out = {}
+    base_tags = {}
+    try:
+        import theme_attr as _ta
+        base_tags = _ta.tag_codes(list(codes), date=date) or {}
+    except Exception:
+        base_tags = {}
+    strength = {}
+    try:
+        for r in judge_codes(codes, end=date, lookback=lookback):
+            st = {"★强势": "↗强势", "准强势": "↗偏强", "×弱势": "↘弱势"}.get(r.get("tag"), "")
+            if st:
+                strength[r["code"]] = st
+    except Exception:
+        strength = {}
+    for raw in codes:
+        c = _norm(raw)
+        base = base_tags.get(c, "")
+        st = strength.get(c, "")
+        if base and st:
+            out[c] = base + "·" + st
+        elif base:
+            out[c] = base
+        elif st:
+            out[c] = st
+    return out
+
+
 def main():
     ap = argparse.ArgumentParser(description="回调抗跌选强势票")
     ap.add_argument("codes", nargs="*", help="股票代码")

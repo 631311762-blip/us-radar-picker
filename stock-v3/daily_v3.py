@@ -265,6 +265,16 @@ def main():
             if _codes:
                 # 2026-12-09 用户定稿：题材·R0.xx·跟涨X·退潮Y（四模型统一，含奥雅）
                 _theme_tags = _ta.display_tag_codes(_codes, date=r.get("base_date"))
+                # 回调抗跌强势标注（2026-12-10）：在标签后追加 ↗强势/↗偏强/↘弱势
+                try:
+                    import pullback_strength as _PBS
+                    for _r in _PBS.judge_codes(_codes, end=r.get("base_date")):
+                        _c = str(_r["code"])[-6:]
+                        _st = {"★强势": "↗强势", "准强势": "↗偏强", "×弱势": "↘弱势"}.get(_r.get("tag"), "")
+                        if _st:
+                            _theme_tags[_c] = (_theme_tags.get(_c, "") + "·" + _st).lstrip("·") if _theme_tags.get(_c) else _st
+                except Exception:
+                    pass
         except Exception as _e:
             print("  [警告] 题材归属标签生成失败(不影响推送):", _e)
         md += OY.render_oya_md(r, theme_tags=_theme_tags)

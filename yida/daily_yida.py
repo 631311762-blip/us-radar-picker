@@ -86,6 +86,10 @@ try:
 except Exception as _e:
     theme_attr = None
 try:
+    import pullback_strength as _PBSTR   # 回调抗跌强势标注（2026-12-10）
+except Exception as _e:
+    _PBSTR = None
+try:
     import score as yscore   # v7.0 评分模块(逻辑回归,纯Python无sklearn依赖)
 except Exception as _e:
     yscore = None
@@ -748,11 +752,12 @@ def _push_two_section(ctx, picks, universe, cfg):
     #   ｜最匹配题材·R0.xx·直白标签（与莲花模型口径一致：跟涨强/持平/弱·退潮抗跌/同步/更惨）。
     tt = {}
     tf = {}
+    _all_codes = [x["code"] for x in seg1] + [x["code"] for x in seg2]
     if theme_attr is not None:
         _fmt = getattr(theme_attr, "display_tag_codes", None) or theme_attr.tag_codes
         try:
             # 当日段 + 历史段一次性算统一格式（用当天行情重算）
-            tt = _fmt([x["code"] for x in seg1] + [x["code"] for x in seg2], date=today_full)
+            tt = _fmt(_all_codes, date=today_full)
         except Exception as _e:
             print(f"[yida] 题材标签生成失败(不影响推送): {_e}", flush=True)
         # 历史段退潮/炸板等状态附加（保留，作为直白标签之外的补充）
@@ -761,14 +766,31 @@ def _push_two_section(ctx, picks, universe, cfg):
                 tf = theme_attr.follow_tags([x["code"] for x in seg2], date=today_full)
             except Exception as _e:
                 print(f"[yida] 跟踪段雷达标签失败(不影响推送): {_e}", flush=True)
+    # 回调抗跌强势标注（2026-12-10）
+    strength = {}
+    if _PBSTR is not None and _all_codes:
+        try:
+            for _r in _PBSTR.judge_codes(_all_codes, end=today_full):
+                _c = str(_r["code"]).lstrip("shsz")[-6:]
+                strength[_c] = {"★强势": "↗强势", "准强势": "↗偏强", "×弱势": "↘弱势"}.get(_r.get("tag"), "")
+        except Exception as _e:
+            print(f"[yida] 强势标注失败(不影响推送): {_e}", flush=True)
+
+    def _with_strength(code, base):
+        _c = str(code).lstrip("shsz")[-6:]
+        st = strength.get(_c, "")
+        return base + "·" + st if (base and st) else (base or st or "")
 
     def theme_mark(code):
-        return ("｜" + tt[code]) if tt.get(code) else ""
+        base = tt.get(code) or ""
+        marked = _with_strength(code, base)
+        return ("｜" + marked) if marked else ""
 
     def follow_mark(code):
         parts = []
-        if tt.get(code):
-            parts.append(tt[code])             # 题材·R0.xx·直白标签（当日同款统一格式）
+        base = tt.get(code) or ""
+        if base:
+            parts.append(_with_strength(code, base))  # 题材·R·直白标签·强势标注
         if tf.get(code):
             parts.append(tf[code])             # 退潮/炸板等状态附加
         return ("｜" + "｜".join(parts)) if parts else ""

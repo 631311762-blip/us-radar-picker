@@ -82,6 +82,13 @@ try:
 except Exception as _e:
     theme_attr = None
     print("[powei] 题材归属模块加载失败(不影响推送): %s" % _e)
+
+# 回调抗跌强势标注（2026-12-10）：题材标签+↗强势/↗偏强/↘弱势
+try:
+    import pullback_strength as _PBSTR
+except Exception as _e:
+    _PBSTR = None
+    print("[powei] 强势标注模块加载失败(不影响推送): %s" % _e)
 _THEME_TAGS = {}   # 当日 {code: 精简标签}
 
 def _theme_mark(code):
@@ -1254,11 +1261,15 @@ def _push_report(top_picks, today, positions=None, skipped=0, gapdown_picks=None
     2026-12-10: 新增④高弹性观察池——深坑+光头强阳票，旁路提醒不进Top6。"""
     # 题材归属标签（失败不影响推送）
     global _THEME_TAGS
-    if theme_attr is not None:
+    _tag_codes = [e["code"] for e in top_picks] + [g["code"] for g in (gapdown_picks or [])]
+    if _PBSTR is not None:
         try:
-            _THEME_TAGS = theme_attr.tag_codes(
-                [e["code"] for e in top_picks] + [g["code"] for g in (gapdown_picks or [])],
-                date=today)
+            _THEME_TAGS = _PBSTR.tag_codes_with_strength(_tag_codes, date=today)
+        except Exception as _e:
+            print("[powei] 强势标注标签失败(不影响推送): %s" % _e)
+    if not _THEME_TAGS and theme_attr is not None:
+        try:
+            _THEME_TAGS = theme_attr.tag_codes(_tag_codes, date=today)
         except Exception as _e:
             print("[powei] 题材标签生成失败(不影响推送): %s" % _e)
     _dup = ("（已剔除近%d日推荐过的%d只）" % (CONST["DEDUP_DAYS"], skipped)) if skipped else ""
@@ -1308,10 +1319,16 @@ def _push_report(top_picks, today, positions=None, skipped=0, gapdown_picks=None
     _ftags = {}
     if theme_attr is not None and positions:
         _pcodes = [p["code"] for p in positions]
-        try:
-            _ftags = theme_attr.tag_codes(_pcodes, date=today)
-        except Exception as _e:
-            print("[powei] 持仓段题材标签失败(不影响推送): %s" % _e)
+        if _PBSTR is not None:
+            try:
+                _ftags = _PBSTR.tag_codes_with_strength(_pcodes, date=today)
+            except Exception as _e:
+                print("[powei] 持仓段强势标注失败(不影响推送): %s" % _e)
+        if not _ftags and theme_attr is not None:
+            try:
+                _ftags = theme_attr.tag_codes(_pcodes, date=today)
+            except Exception as _e:
+                print("[powei] 持仓段题材标签失败(不影响推送): %s" % _e)
         try:
             _follow = theme_attr.follow_tags(_pcodes, date=today)
         except Exception as _e:

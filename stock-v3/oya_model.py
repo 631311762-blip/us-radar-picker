@@ -855,7 +855,7 @@ def render_follow_md(r, whitelist=None):
     # 历史段题材标签（2026-12-09 修正）：
     #   主标签用 display_tag_codes（「题材·R0.xx·跟涨X·退潮Y」，四模型统一），
     #   radar_follow_tags 的炸板/题材退潮状态作附加补充，不替代主标签。
-    _ftags, _radar = {}, {}
+    _ftags, _radar, _strength = {}, {}, {}
     try:
         import theme_attr as _ta
         _fdate = r.get("base_date") if isinstance(r, dict) else None
@@ -869,13 +869,25 @@ def render_follow_md(r, whitelist=None):
                 _radar = _ta.follow_tags(_fcodes, date=_fdate) or {}
             except Exception:
                 _radar = {}
+            # 回调抗跌强势标注（2026-12-10）
+            _strength = {}
+            try:
+                import pullback_strength as _PBS
+                for _r in _PBS.judge_codes(_six, end=_fdate):
+                    _strength[_r["code"]] = {"★强势": "↗强势", "准强势": "↗偏强", "×弱势": "↘弱势"}.get(_r.get("tag"), "")
+            except Exception:
+                _strength = {}
     except Exception as _e:
         print("  [警告] 奥雅历史段题材标签失败(不影响推送):", _e)
     def _ftag(code):
         _c = "".join(ch for ch in str(code) if ch.isdigit())[-6:]
         parts = []
-        if _ftags.get(_c):
-            parts.append(_ftags[_c])                       # 题材·r·劣跟风(涨少跌多)
+        base = _ftags.get(_c, "")
+        st = _strength.get(_c, "")
+        if base:
+            parts.append(base + ("·" + st if st else ""))   # 题材·r·直白标签·强势标注
+        elif st:
+            parts.append(st)
         if _radar.get(_c):                                 # 雷达返回的是6位码key
             parts.append(_radar[_c])                       # 退潮/炸板等状态附加
         return ("｜" + "｜".join(parts)) if parts else ""
