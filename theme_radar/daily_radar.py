@@ -250,17 +250,21 @@ def _scan_core(data, sec, name_map, dates, asof, apply_dedup=True):
         h["ex_lu"] = ex_lu
         return h
 
-    def confirmed(name, start_dt, ms):
-        """次日确认：龙头连板增高 或 (题材超额>0.5 且涨停占比≥3)"""
+    def confirmed(name, start_dt, ms, start_leader=None):
+        """次日确认（2026-12-10 修正）：龙头连板增高 或 (题材超额>0.5 且涨停占比≥3)。
+        返回 (ok, h, confirm_leader)：confirm_leader=次日真实涨停龙头代码。
+        启动龙头破板但题材仍有新票涨停时，确认龙头切换为新票（如粤宏远破板→卧龙新能）。"""
         k = dates.index(start_dt)
         if k + 1 >= len(dates):
-            return False, None
+            return False, None, None
         nx = dates[k + 1]
         h = heat_on(name, nx)
         if not h:
-            return False, None
+            return False, None, None
         ok = (h["ms"] > ms) or (h["ex"] > CONT_EX_MIN and h["lu_pct"] >= CONT_LU_MIN)
-        return ok, h
+        # 确认龙头 = 次日真实涨停票（heat_on 已按连板高度选出）
+        confirm_leader = h.get("leader") or start_leader
+        return ok, h, confirm_leader
 
     def breadth_check(name, start_dt):
         """广度持续性（2026-12-10）：区分"广泛启动"vs"一日游"。
@@ -336,9 +340,11 @@ def _scan_core(data, sec, name_map, dates, asof, apply_dedup=True):
             sd = dates[k - 1]
             hp = is_start(name, sd)
             if hp:
-                ok, hn = confirmed(name, sd, hp["ms"])
+                ok, hn, cfm_ld = confirmed(name, sd, hp["ms"], start_leader=hp.get("leader"))
                 key = "%s|%s" % (name, sd)
                 if ok and key not in pushed:
+                    if hn is not None:
+                        hn["confirm_leader"] = cfm_ld   # 次日真实涨停龙头(可能已换)
                     secondary.append((name, hp, hn, key))
                     # 广度持续性：广泛启动 vs 一日游
                     bk, bd = breadth_check(name, sd)
@@ -364,8 +370,31 @@ def _scan_core(data, sec, name_map, dates, asof, apply_dedup=True):
             lines.append("· %s（%s启动）" % (name, hp["dt"][5:]))
             lines.append("  涨停占比%.1f%%（超大盘%+.1fpct）上涨%.0f%%" %
                          (hp["lu_pct"], hp["ex_lu"], hp["up"]))
-            lines.append("  龙头：%s %d连板 → 今日%d连板确认" %
-                         (lname, hp["ms"], hn["ms"] if hn else hp["ms"]))
+            # 2026-12-10 修复"龙头连板误报"：
+            # 原文本把"启动日龙头名"与"次日题材最高连板数"拼接，若启动龙头次日破板、
+            # 而是另一个票涨停，会错误显示成"启动龙头→今日N连板"（如粤宏远12-09跌2.9%
+            # 却显示2连板）。改为分别标注启动龙头次日状态 + 次日真实涨停龙头。
+            start_ld_next_lu = bool(ld and hn and hn.get("leader") == ld)
+            if start_ld_next_lu:
+                # 启动龙头自己继续涨停
+                lines.append("  龙头：%s %d连板 → 今日%d连板确认" %
+                             (lname, hp["ms"], hn["ms"] if hn else hp["ms"]))
+            else:
+                # 启动龙头次日未涨停(破板/换龙头)
+                chg_note = ""
+                if ld and hn is not None:
+                    # 次日该龙头实际涨幅
+                    try:
+                        chg_note = " 收%+.1f%%" % stock[ld]["chg"].get(hn["dt"], 0)
+                    except Exception:
+                        pass
+                lines.append("  龙头：%s %d连板 → 今日未涨停%s(破板/换龙头)" %
+                             (lname, hp["ms"], chg_note))
+                nl = hn.get("leader") if hn else None
+                if nl and nl != ld:
+                    # 新龙头作为该题材的推荐标的列出（带代码，便于直接关注）
+                    lines.append("  ✅新龙头推荐：%s(%s) %d连板（接替破板龙头）" %
+                                 (name_map.get(nl, nl), nl, hn["ms"]))
             lines.append("  操作：主升初期可跟龙头，破板即退潮")
     if primary:
         if lines:
@@ -408,8 +437,12 @@ def _scan_core(data, sec, name_map, dates, asof, apply_dedup=True):
     def pack_secondary(item):
         name, hp, hn, key = item
         bd = breadth_map.get(name, {})
+        cfm = (hn or {}).get("confirm_leader") or hp.get("leader") or ""
         return {"theme": name, "leader": hp.get("leader") or "",
                 "leader_name": name_map.get(hp.get("leader"), hp.get("leader") or "-"),
+                "confirm_leader": cfm,
+                "confirm_leader_name": name_map.get(cfm, cfm or "-"),
+                "leader_changed": bool(cfm and cfm != hp.get("leader")),
                 "ms": hp["ms"], "ms_next": (hn["ms"] if hn else hp["ms"]),
                 "lu_pct": round(hp["lu_pct"], 2), "ex_lu": round(hp["ex_lu"], 2),
                 "up": round(hp["up"], 1), "key": key,
@@ -419,7 +452,9 @@ def _scan_core(data, sec, name_map, dates, asof, apply_dedup=True):
     prim = [pack_primary(x) for x in sorted(primary, key=lambda x: -x[1]["ex_lu"])]
     seco = [pack_secondary(x) for x in sorted(secondary, key=lambda x: -x[1]["ex_lu"])]
     themes = sorted({x["theme"] for x in prim + seco})
-    leaders = sorted({x["leader"] for x in prim + seco if x["leader"]})
+    # leader_codes 同时含启动龙头与确认龙头（换龙头时新票也能被行业趋势识别推荐）
+    leaders = sorted({x["leader"] for x in prim + seco if x["leader"]} |
+                     {x.get("confirm_leader") for x in seco if x.get("confirm_leader")})
 
     return {"primary": prim, "secondary": seco, "themes": themes,
             "leader_codes": leaders, "text": "\n".join(lines),
