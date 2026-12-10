@@ -1075,6 +1075,12 @@ def analyze_three_blocks(resonance_list=None, model_picks=None, radar=None,
     meta = {"radar_ok": radar_ok, "radar_err": radar_err,
             "radar_count": len(start_themes), "radar_themes": sorted(start_themes),
             "radar_asof": radar.get("asof", ""), "radar_leaders": radar_leaders,
+            # 2026-12-10 雷达增强：广泛启动(非一日游) + 蓄势预警(提前1天)
+            "radar_broad": radar.get("broad_themes", []),
+            "radar_fade": radar.get("fade_themes", []),
+            "radar_watch": [{"theme": w.get("theme"), "rising": w.get("rising"),
+                             "leader_name": w.get("leader_name")}
+                            for w in radar.get("watchlist", [])],
             "season_month": month or datetime.now().month, "season_themes": sorted(season_set),
             "etf_count": len(etf_set), "etf_themes": sorted(etf_set),
             "total": len(cand), "counts": counts, "rel_counts": rel_counts}
@@ -1452,6 +1458,21 @@ def build_daily_push(resonance_list=None, emphasized=None, stats=None,
                 meta.get("radar_asof", ""), meta.get("radar_count", 0),
                 ("：" + "、".join(ths[:6])) if ths else "",
                 ("（龙头：" + "、".join(meta.get("radar_leaders", [])[:5]) + "）") if meta.get("radar_leaders") else ""))
+            # 广泛启动 vs 一日游（2026-12-10 雷达增强）
+            broad = meta.get("radar_broad", [])
+            fade = meta.get("radar_fade", [])
+            if broad:
+                lines.append("   · ③广度确认·非一日游 %d 个：%s" % (
+                    len(broad), "、".join(broad[:8])))
+            if fade:
+                lines.append("   · ③⚠️广度退潮(一日游) %d 个：%s" % (
+                    len(fade), "、".join(fade[:6])))
+            # 蓄势预警（提前1天）
+            watch = meta.get("radar_watch", [])
+            if watch:
+                wtxt = ["%s(+%.0fpct)" % (w["theme"], w["rising"] or 0)
+                        for w in watch[:6] if w.get("theme")]
+                lines.append("   · ③蓄势预警·明日或启动：%s" % "、".join(wtxt))
         else:
             lines.append("   · ③题材雷达：本次不可用（%s），今日仅按①②研判" %
                          meta.get("radar_err", "未知原因"))

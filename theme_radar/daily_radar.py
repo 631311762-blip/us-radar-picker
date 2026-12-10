@@ -50,6 +50,17 @@ UP_RATIO_MIN = 80.0    # 上涨占比 ≥80%
 CONT_EX_MIN = 0.5      # 次日题材超额 ≥0.5%
 CONT_LU_MIN = 3.0      # 次日涨停占比 ≥3%
 
+# ===== 广度持续性 + 蓄势预警（2026-12-10 用户定稿）=====
+# 广泛启动 vs 一日游：真启动上涨占比接近全题材(≥90%)且启动后能维持；
+# 单日脉冲次日上涨占比骤降(<50%)=一日游，剔除。
+BREADTH_START_MIN = 90.0    # 启动日上涨占比 ≥90% 才算"广泛启动"
+BREADTH_KEEP_MIN  = 70.0    # 启动后2日上涨占比均值 ≥70% = 广度维持
+BREADTH_FADE_MAX  = 50.0    # 启动后次日上涨占比 <50% = 一日游
+# 蓄势预警：启动前1-2天上涨占比逐步抬升、龙头提前异动，但还没到启动阈值 → 提前1天提示
+WATCH_UP_LO = 40.0          # 蓄势首日上涨占比 ≥40%
+WATCH_UP_HI = 70.0          # 蓄势次日上涨占比 ≥70%（抬升）
+WATCH_RISE_MIN = 15.0       # 两日上涨占比抬升幅度 ≥15pct
+
 
 def log(msg):
     print("[radar] %s" % msg)
@@ -251,12 +262,69 @@ def _scan_core(data, sec, name_map, dates, asof, apply_dedup=True):
         ok = (h["ms"] > ms) or (h["ex"] > CONT_EX_MIN and h["lu_pct"] >= CONT_LU_MIN)
         return ok, h
 
+    def breadth_check(name, start_dt):
+        """广度持续性（2026-12-10）：区分"广泛启动"vs"一日游"。
+        启动日上涨占比≥90% 是前提。启动后：
+          - 任一日上涨占比≥70% → 广度维持过(broad)，即使次日回踩也算广泛启动
+          - 连续2日上涨占比<50% → 持续走弱(fade，一日游)
+          - 只有1日数据且<50% → pending(回踩待确认，不急着判死)
+        返回 (kind, detail)：kind ∈ broad/fade/pending。"""
+        k = dates.index(start_dt)
+        h0 = heat_on(name, start_dt)
+        if not h0:
+            return "pending", None
+        follow_ups = []
+        for j in range(1, 3):
+            if k + j >= len(dates):
+                break
+            h = heat_on(name, dates[k + j])
+            if h:
+                follow_ups.append(h["up"])
+        detail = {"start_up": round(h0["up"], 1), "follow_ups": [round(x, 1) for x in follow_ups]}
+        start_broad = h0["up"] >= BREADTH_START_MIN
+        if not follow_ups:
+            return "pending", detail
+        # 任一日广度维持≥70% → 广泛启动（启动后曾维持高位）
+        if start_broad and max(follow_ups) >= BREADTH_KEEP_MIN:
+            return "broad", detail
+        # 连续2日都<50% → 持续走弱，一日游
+        if len(follow_ups) >= 2 and all(x < BREADTH_FADE_MAX for x in follow_ups):
+            return "fade", detail
+        # 单日回踩<50%但只有1天数据 → 待确认
+        return "pending", detail
+
+    def watch_check(name, dt):
+        """蓄势预警（2026-12-10）：启动前提前1天识别广泛性聚集。
+        当日上涨占比在 40~70% 且较前一日抬升≥15pct，龙头有异动(连板或涨停)，
+        但还没到启动阈值 → 提前预警(watch)。返回 detail 或 None。"""
+        k = dates.index(dt)
+        if k < 1:
+            return None
+        h = heat_on(name, dt)
+        hp = heat_on(name, dates[k - 1])
+        if not h or not hp:
+            return None
+        # 还没到启动阈值（否则就是 primary 了）
+        h_ex_lu = h["lu_pct"] - base_lu.get(dt, 0)
+        if h["lu_pct"] >= LU_PCT_MIN and h_ex_lu >= EX_LU_MIN and h["up"] >= UP_RATIO_MIN:
+            return None
+        rising = h["up"] - hp["up"]
+        if (h["up"] >= WATCH_UP_LO and h["up"] <= WATCH_UP_HI
+                and rising >= WATCH_RISE_MIN and h["up"] < UP_RATIO_MIN):
+            ld = h.get("leader")
+            return {"theme": name, "up": round(h["up"], 1), "prev_up": round(hp["up"], 1),
+                    "rising": round(rising, 1), "leader": ld or "",
+                    "leader_name": name_map.get(ld, ld or "-"), "ms": h["ms"]}
+        return None
+
     # 读取去重 state（apply_dedup=False 时不去重，供行业趋势看全量）
     state = load_json(STATE_FILE, {"pushed": []})
     pushed = set(state.get("pushed", [])) if apply_dedup else set()
 
     primary = []   # 一级：今日刚启动
     secondary = [] # 二级：昨日启动 + 今日确认
+    watchlist = []  # 蓄势预警（启动前1天）
+    breadth_map = {}  # {theme: (kind, detail)} 广度持续性判定
     for name in sec:
         # 今日启动
         h0 = is_start(name, asof)
@@ -272,6 +340,19 @@ def _scan_core(data, sec, name_map, dates, asof, apply_dedup=True):
                 key = "%s|%s" % (name, sd)
                 if ok and key not in pushed:
                     secondary.append((name, hp, hn, key))
+                    # 广度持续性：广泛启动 vs 一日游
+                    bk, bd = breadth_check(name, sd)
+                    breadth_map[name] = {"kind": bk, **(bd or {})}
+        # 蓄势预警：今日上涨占比抬升但未到启动阈值 → 提前1天提示
+        wt = watch_check(name, asof)
+        if wt:
+            watchlist.append(wt)
+    # 蓄势预警按抬升幅度排序
+    watchlist.sort(key=lambda x: -x["rising"])
+    log("广度判定: 广泛%d/一日游%d; 蓄势预警%d个" % (
+        sum(1 for v in breadth_map.values() if v["kind"] == "broad"),
+        sum(1 for v in breadth_map.values() if v["kind"] == "fade"),
+        len(watchlist)))
 
     # 构造推送文本
     lines = []
@@ -297,6 +378,23 @@ def _scan_core(data, sec, name_map, dates, asof, apply_dedup=True):
                          (name, h0["lu_pct"], h0["ex_lu"]))
             lines.append("  龙头：%s %d连板；明日确认持续再介入" % (lname, h0["ms"]))
 
+    # 蓄势预警（提前1天，广泛性聚集但未启动）
+    if watchlist:
+        if lines:
+            lines.append("")
+        lines.append("【蓄势预警·明日可能启动】")
+        for wt in watchlist[:10]:
+            lines.append("· %s 上涨占比%.0f%%(前日%.0f%%,+%.0fpct) 龙头:%s" % (
+                wt["theme"], wt["up"], wt["prev_up"], wt["rising"], wt["leader_name"]))
+            lines.append("  广度聚集但未达启动阈值，明日确认放量再介入")
+
+    # 广度持续性标注（广泛启动 vs 一日游）
+    fades = [n for n, v in breadth_map.items() if v["kind"] == "fade"]
+    if fades:
+        if lines:
+            lines.append("")
+        lines.append("⚠️【一日游预警·广度未维持】%s" % "、".join(fades[:8]))
+
     log("一级预警 %d 个, 二级确认 %d 个" % (len(primary), len(secondary)))
 
     # ===== 结构化结果（供行业趋势第三块信号调用）=====
@@ -309,11 +407,14 @@ def _scan_core(data, sec, name_map, dates, asof, apply_dedup=True):
 
     def pack_secondary(item):
         name, hp, hn, key = item
+        bd = breadth_map.get(name, {})
         return {"theme": name, "leader": hp.get("leader") or "",
                 "leader_name": name_map.get(hp.get("leader"), hp.get("leader") or "-"),
                 "ms": hp["ms"], "ms_next": (hn["ms"] if hn else hp["ms"]),
                 "lu_pct": round(hp["lu_pct"], 2), "ex_lu": round(hp["ex_lu"], 2),
-                "up": round(hp["up"], 1), "key": key}
+                "up": round(hp["up"], 1), "key": key,
+                "breadth": bd.get("kind", "pending"),
+                "breadth_detail": bd}
 
     prim = [pack_primary(x) for x in sorted(primary, key=lambda x: -x[1]["ex_lu"])]
     seco = [pack_secondary(x) for x in sorted(secondary, key=lambda x: -x[1]["ex_lu"])]
@@ -322,6 +423,9 @@ def _scan_core(data, sec, name_map, dates, asof, apply_dedup=True):
 
     return {"primary": prim, "secondary": seco, "themes": themes,
             "leader_codes": leaders, "text": "\n".join(lines),
+            "watchlist": watchlist, "breadth_map": breadth_map,
+            "broad_themes": sorted([n for n, v in breadth_map.items() if v["kind"] == "broad"]),
+            "fade_themes": sorted([n for n, v in breadth_map.items() if v["kind"] == "fade"]),
             "pushed_state": state, "new_keys": [x[3] for x in secondary]}
 
 
