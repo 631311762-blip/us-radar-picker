@@ -182,6 +182,18 @@ def _board_key(code):
     c = str(code)
     return "kc" if c.startswith("sh688") else ("cyb" if c.startswith(("sz30", "sz301")) else "sh")
 
+
+def _is_bj(u):
+    """北交所判定（2026-12-10 用户定：破位不考虑北交所）。
+    universe 的 board 字段为'北交所'；兼容纯6位 8/920 开头与 bj 前缀两种代码格式。"""
+    if "北交所" in str(u.get("board", "")):
+        return True
+    c = str(u.get("code", "")).lower()
+    if c.startswith("bj"):
+        return True
+    digits = "".join(ch for ch in c if ch.isdigit())
+    return digits.startswith(("8", "920"))
+
 def load_index_chg(count=90):
     """拉三大指数日线，返回 {board_key: {day: 涨跌幅%}}。失败返回空dict(不降权,不影响主流程)。"""
     import urllib.request
@@ -1023,6 +1035,10 @@ def run_review(ctx, max_age=None, top_n=None):
     candidates = []
     gapdown_picks = []  # 2026-12-03: 常山北明式「当日跳空低开」破位重点
     bars_map = {}        # 2026-12-07: 收集全市场K线用于统计每日涨停家数（板块强势日判定）
+    # 2026-12-10 用户定：破位模型不考虑北交所——扫描前先剔除，零额外请求。
+    _bj_n = sum(1 for u in universe if _is_bj(u))
+    universe = [u for u in universe if not _is_bj(u)]
+    log("已剔除北交所 %d 只，剩余样本池 %d 只" % (_bj_n, len(universe)))
     t0 = time.time()
     done = 0
     for u in universe:
