@@ -56,12 +56,16 @@ jobs:
                       fh.write('status=%s\n' % status)
                       fh.write('today=%s\n' % today)
 
-          # schedule 兜底：被延迟到时间窗之外、或周末 -> 跳过，避免误报
-          if ev == 'schedule':
-              if wd >= 5 or not (16 <= hour <= 22):
-                  print('schedule 在时间窗外或周末(BJ %s %02d点) -> 跳过' % (today, hour))
-                  emit('false', 'schedule_skip')
-                  raise SystemExit
+          # 周末一律跳过（A股不开盘），避免误报；dispatch(工作日)照常检查
+          if wd >= 5:
+              print('周末(BJ %s 周%d) -> 跳过' % (today, wd + 1))
+              emit('false', 'weekend_skip')
+              raise SystemExit
+          # schedule 兜底若被 GitHub 延迟到时间窗之外(如凌晨) -> 跳过，避免误报
+          if ev == 'schedule' and not (16 <= hour <= 22):
+              print('schedule 在时间窗外(BJ %s %02d点) -> 跳过' % (today, hour))
+              emit('false', 'schedule_skip')
+              raise SystemExit
 
           def gh(path):
               req = urllib.request.Request(
