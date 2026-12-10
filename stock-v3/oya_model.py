@@ -795,6 +795,44 @@ def _gapdown_note(b, i, upto):
     return note
 
 
+
+def _buytime_note(b, i, upto=None):
+    """根据提示日(T)后第一天(T+1)的表现，标注「最优买点时机」（2026-12-10 用户要求）。
+       依据：2026全年1583个奥雅命中回测（统一T+5收盘卖出、只改买入日）——
+         全样本越晚买越稳：T+1开盘大跌率45% → T+3开盘39%、均值-0.47%最优。
+         分T+1形态(站在T+1收盘、信息可得)：
+           · T+1收阳温和 → T+3开盘(均值+0.27%/大跌33%)
+           · T+1大跌≤-3% → T+2开盘抢反弹(唯一例外，-0.47%)
+           · T+1大幅高开>3% → T+3尾盘(大跌30%最低)
+           · T+1缩量阴/平开 → T+3开盘；放量阴 → T+3尾盘
+           · 贝因美式(小高开缩量阴) → T+3开盘，T+1开盘追最差
+       返回简短标签；无 T+1 数据返回空串。只做提示，不改变跟踪/停止状态。"""
+    end = upto if upto is not None else len(b)
+    if i + 1 >= len(b) or i + 1 >= end:
+        return ""
+    t0, t1 = b[i], b[i + 1]
+    prev = t0["last"]
+    if not prev or not t1.get("open"):
+        return ""
+    gap = (t1["open"] / prev - 1) * 100
+    chg = (t1["last"] / prev - 1) * 100
+    vr = (t1["volume"] / t0["volume"]) if t0.get("volume") else 0
+    yin = t1["last"] < t1["open"]
+    if chg <= -3:
+        return f"🎯最优买点=T+2开盘抢反弹(T+1大跌{chg:.1f}%)"
+    if yin:                              # 收阴：看量能
+        if vr < 1:
+            return "🎯最优买点=T+3开盘(T+1缩量阴洗盘)"
+        return "🎯最优买点=T+3尾盘(T+1放量阴)"
+    if gap > 3:                          # 收阳但大幅高开：勿追
+        return f"🎯最优买点=T+3尾盘(T+1高开{gap:.1f}%勿追)"
+    if chg >= 5:
+        return f"🎯最优买点=T+3开盘或放弃(T+1大涨{chg:.1f}%)"
+    if chg > 0:
+        return f"🎯最优买点=T+3开盘(T+1收阳{chg:+.1f}%)"
+    return "🎯最优买点=T+3开盘(T+1平开)"
+
+
 def render_follow_md(r, whitelist=None):
     """历史推荐跟踪（微信正文展示口径）：
        · 首推后5日内、累计跌幅≤7%的票继续展示（2026-12-09修正：原"ret>0才跟"架空了用户2026-12-02定的-7%静默剔除线，
@@ -813,7 +851,7 @@ def render_follow_md(r, whitelist=None):
     if not cache:
         return []
     stopped = _load_stopped()
-    md = [f"### 🔁 历史Top6跟踪（首推后{FOLLOW_DAYS}日内、跌幅≤7%仍展示｜破位/单日大跌≥7%/高点回撤≥10%/放量下跌/阴包阳即停｜跳空低开收阴会提示）"]
+    md = [f"### 🔁 历史Top6跟踪（首推后{FOLLOW_DAYS}日内、跌幅≤7%仍展示｜破位/单日大跌≥7%/高点回撤≥10%/放量下跌/阴包阳即停｜跳空低开收阴会提示｜附🎯最优买点）"]
     active, just_stopped = [], []
     for x in picks:
         code = x["code"]
@@ -844,12 +882,14 @@ def render_follow_md(r, whitelist=None):
         days = len(after)
         # 2026-12-07 用户要求：窗口内若出现跳空低开（开盘较前收≤-2%），标注提示（不改变跟踪状态）
         gap_note = _gapdown_note(b, i, i + 1 + len(after))
+        # 2026-12-10 用户要求：结合提示日后第一天(T+1)表现，标注最优买点时机，便于判定
+        buytime_note = _buytime_note(b, i, i + 1 + len(after))
         if sd:
-            just_stopped.append((x, ret, hi_ret, stop, days, sd, sreason, sdetail, gap_note))
+            just_stopped.append((x, ret, hi_ret, stop, days, sd, sreason, sdetail, gap_note, buytime_note))
         else:
             # 2026-12-09：跌幅≤7%的票也继续展示（前面 ret<=-7 已 continue），
             # 不再用 ret>0 把小幅回落票静默剔除；状态词由 ret 正负决定
-            active.append((x, ret, hi_ret, stop, days, gap_note))
+            active.append((x, ret, hi_ret, stop, days, gap_note, buytime_note))
         # 窗口外（首推已超5日）且窗口内未触发终止信号：静默退出，不展示也不写台账
 
     # 历史段题材标签（2026-12-09 修正）：
@@ -893,7 +933,7 @@ def render_follow_md(r, whitelist=None):
         return ("｜" + "｜".join(parts)) if parts else ""
 
     # 未触发终止信号且仍上涨：一直跟
-    for x, ret, hi_ret, stop, days, gap_note in active:
+    for x, ret, hi_ret, stop, days, gap_note, buytime_note in active:
         if ret >= 20:
             flag, state = "🔥", "仍强势"
         elif ret > 0:
@@ -901,14 +941,16 @@ def render_follow_md(r, whitelist=None):
         else:
             flag, state = "➖", "小幅回落未破位"
         tail = f"｜{gap_note}" if gap_note else ""
+        bnote = f"｜{buytime_note}" if buytime_note else ""
         md.append(f"- {flag} **{x['name']}** `{x['code']}`{_ftag(x['code'])} 首推{x['date']} 第{days+1}日｜"
                   f"现价{_c0_px(x, ret):.2f}　累计 **{ret:+.1f}%**（最高{hi_ret:+.1f}%）｜"
-                  f"止损{stop} {state}{tail}")
+                  f"止损{stop} {state}{tail}{bnote}")
     # 刚触发终止信号：说明一次并写入台账
-    for x, ret, hi_ret, stop, days, sd, sreason, sdetail, gap_note in just_stopped:
+    for x, ret, hi_ret, stop, days, sd, sreason, sdetail, gap_note, buytime_note in just_stopped:
         tail = f"｜{gap_note}" if gap_note else ""
+        bnote = f"｜{buytime_note}" if buytime_note else ""
         md.append(f"- ⛔ **{x['name']}** `{x['code']}`{_ftag(x['code'])} 首推{x['date']}｜"
-                  f"{sd} {sreason}（{sdetail}）　跟踪终止，累计{ret:+.1f}%（最高{hi_ret:+.1f}%）{tail}")
+                  f"{sd} {sreason}（{sdetail}）　跟踪终止，累计{ret:+.1f}%（最高{hi_ret:+.1f}%）{tail}{bnote}")
         stopped[x["code"]] = x["date"]
     if just_stopped:
         _save_stopped(stopped)
