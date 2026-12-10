@@ -168,6 +168,16 @@ class ModelContext:
         统一台账（并因此无法影响回溯与参数修正），实现「遗漏也算补上」。
         """
         d = date or self.today
+        # 登记时间门槛（2026-12-10 用户定案）：仅交易日 15:00(北京)之后运行成功的
+        # 批次才允许落盘进入后续跟踪；盘中/非交易日运行视为测试，不写台账。
+        try:
+            from pick_rules import recording_allowed
+            _ok, _why = recording_allowed()
+        except Exception as _e:
+            _ok, _why = False, "登记门槛校验异常(%s)，谨慎起见不登记" % _e
+        if not _ok:
+            print("[kit:%s] 跳过台账登记：%s" % (self.model, _why), flush=True)
+            return 0
         # gate 依据：共同样本池（已剔除 ST/退市/次新/立信/无行情）+ 立信排除集
         allowed = {x["code"] for x in (cm.load_universe() or [])}
         lixin = cm.load_lixin_exclude()

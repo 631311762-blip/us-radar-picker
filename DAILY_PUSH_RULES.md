@@ -139,3 +139,24 @@
 - 窗口含首推当天=第 1 天；超出窗口即静默退出，不再推送。
 - **唯一真源**：`common/pick_rules.py` 的 `HISTORY_DAYS` / `history_days(model)`；四模型一律读它，**禁止再各自写死 3/5**。
 - 破位到期判定同步改为按 `start_date→今日` 的交易日数（原 `len(path)` 在漏跑/停牌时会少算，导致跟踪超 5 日）。
+
+## 九、推荐样本收盘后登记门槛（2026-12-10 起）
+
+> 用户定案：每日任务选出的股票要落盘并进入后续跟踪，但**只有交易日 15:00（北京时间）起运行成功的批次**才允许登记；盘中及非交易日运行均按测试处理，不得污染台账。
+
+### 9.1 统一判定
+
+- 唯一入口：`common/pick_rules.py` 的 `recording_allowed()`。
+- 必须同时满足：① 北京时间已到 **15:00**（15:00 整允许）；② 共同行情库最新交易日等于北京当天。无法读取行情日期、行情尚未更新、周末/节假日均拒绝。
+- 拦截只针对**新增推荐/跟踪样本**；选股、已有样本结算与跟踪、展示快照、运维状态仍照常执行。被拒绝时打印原因并跳过登记，不把整次任务判为失败。
+
+### 9.2 写入口覆盖
+
+| 写入口 | 正式收盘后 | 盘中/非交易日/无法确认交易日 |
+|---|---|---|
+| `common/kit.py ModelContext.record()`：怡达、莲花、破位及所有 adapter 模型的 `common/state/recommendations/<model>/<date>.json` | 正常写入，供后续跟踪 | 返回 0，不写文件 |
+| `powei/run.py _add_holdings()`：`powei/state/holdings.json` | 新增精选持仓并跟踪 | 不新增持仓 |
+| `powei/run.py write_state()`：`powei/state/history.jsonl` | 追加次日回溯样本 | 不追加；`summary.json` / `index.jsonl` 仍照常写 |
+| `stock-v3/oya_model.py record()`：`stock-v3/predictions.json` | 追加首推样本，供去重、跟踪与结算 | 不改台账；`今日推荐.json` 展示快照仍照常写 |
+
+- 门槛校验异常时按拒绝处理，避免不明来源样本入账；不提供强制绕过开关。

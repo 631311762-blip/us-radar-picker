@@ -541,42 +541,53 @@ def build():
 
 
 def record(r):
-    """写 predictions.json（带 model=v5-oya 标记，供首推去重与结算）"""
-    db = []
-    f = os.path.join(HERE, "predictions.json")
-    if os.path.exists(f):
-        try:
-            db = json.load(open(f, encoding="utf-8"))
-        except Exception:
-            db = []
-    have = {(d.get("date"), d.get("code"), d.get("model")) for d in db}
-    for x in r["latpicks"]:
-        kind = "C-创科" if x.get("board") in ("创业板", "科创板") else "B-埋伏"
-        pdate = x.get("date") or r["base_date"]     # 该票真实提示日（形态命中当天）
-        k = (pdate, x["code"], MODEL_TAG)
-        if k in have:
-            continue
-        db.append(dict(model=MODEL_TAG, kind=kind, date=pdate,
-                       code=x["code"], name=x["name"], close=x["close"],
-                       score=x["score"], factors=FACTORS, pct=x.get("pct"),
-                       dsc=0, launch_gain=None, since=x.get("since"),
-                       oya_probe_date=x.get("oya_probe_date"),
-                       oya_pressure=x.get("oya_pressure"),
-                       oya_break=x.get("oya_break"),
-                       oya_vol_x=x.get("oya_vol_x"),
-                       oya_breakdown=x.get("oya_breakdown"),
-                       is_limit_up=x.get("is_limit_up"),
-                       oya_mid_vr=x.get("oya_mid_vr"),
-                       oya_mid_vs_probe=x.get("oya_mid_vs_probe"),
-                       oya_low_ratio=x.get("oya_low_ratio"),
-                       oya_stop=x.get("oya_stop"),
-                       oya_yd_prior=x.get("oya_yd_prior"),
-                       oya_yd_date=x.get("oya_yd_date"),
-                       oya_yd_gap=x.get("oya_yd_gap"),
-                       oya_low_shadow=x.get("oya_low_shadow"),
-                       oya_ls_date=x.get("oya_ls_date"),
-                       oya_ls_gap=x.get("oya_ls_gap")))
-    json.dump(db, open(f, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
+    """写 predictions.json（带 model=v5-oya 标记，供首推去重与结算）。
+
+    登记时间门槛（2026-12-10 用户定案）：仅交易日 15:00(北京)之后运行成功的批次
+    才写入 predictions（历史跟踪/首推去重都读它）；盘中/非交易日测试运行不登记。
+    「今日推荐.json」只是当日展示快照、不进历史跟踪，照常生成。"""
+    try:
+        _ok, _why = pick_rules.recording_allowed()
+    except Exception as _e:
+        _ok, _why = False, "登记门槛校验异常(%s)" % _e
+    if not _ok:
+        print("[oya] 跳过 predictions 台账登记：%s" % _why, flush=True)
+    else:
+        db = []
+        f = os.path.join(HERE, "predictions.json")
+        if os.path.exists(f):
+            try:
+                db = json.load(open(f, encoding="utf-8"))
+            except Exception:
+                db = []
+        have = {(d.get("date"), d.get("code"), d.get("model")) for d in db}
+        for x in r["latpicks"]:
+            kind = "C-创科" if x.get("board") in ("创业板", "科创板") else "B-埋伏"
+            pdate = x.get("date") or r["base_date"]     # 该票真实提示日（形态命中当天）
+            k = (pdate, x["code"], MODEL_TAG)
+            if k in have:
+                continue
+            db.append(dict(model=MODEL_TAG, kind=kind, date=pdate,
+                           code=x["code"], name=x["name"], close=x["close"],
+                           score=x["score"], factors=FACTORS, pct=x.get("pct"),
+                           dsc=0, launch_gain=None, since=x.get("since"),
+                           oya_probe_date=x.get("oya_probe_date"),
+                           oya_pressure=x.get("oya_pressure"),
+                           oya_break=x.get("oya_break"),
+                           oya_vol_x=x.get("oya_vol_x"),
+                           oya_breakdown=x.get("oya_breakdown"),
+                           is_limit_up=x.get("is_limit_up"),
+                           oya_mid_vr=x.get("oya_mid_vr"),
+                           oya_mid_vs_probe=x.get("oya_mid_vs_probe"),
+                           oya_low_ratio=x.get("oya_low_ratio"),
+                           oya_stop=x.get("oya_stop"),
+                           oya_yd_prior=x.get("oya_yd_prior"),
+                           oya_yd_date=x.get("oya_yd_date"),
+                           oya_yd_gap=x.get("oya_yd_gap"),
+                           oya_low_shadow=x.get("oya_low_shadow"),
+                           oya_ls_date=x.get("oya_ls_date"),
+                           oya_ls_gap=x.get("oya_ls_gap")))
+        json.dump(db, open(f, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
     out = dict(base_date=r["base_date"], universe=r["universe"],
                generated=datetime.datetime.now().strftime("%Y-%m-%d %H:%M"),
                model=MODEL_TAG, PICKS=r["latpicks"], blocked=r["blocked"],

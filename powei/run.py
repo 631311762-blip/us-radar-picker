@@ -1006,15 +1006,23 @@ def write_state(cands, today):
     with open(os.path.join(STATE_DIR, "index.jsonl"), "a", encoding="utf-8") as f:
         f.write(json.dumps({"date": today, "model": MODEL_NAME, "count": len(cands)},
                            ensure_ascii=False) + "\n")
-    # history.jsonl（供回溯）
-    with open(HISTORY_FILE, "a", encoding="utf-8") as f:
-        for e in cands:
-            f.write(json.dumps({"date": today, "model": MODEL_NAME,
-                                "code": e["code"], "name": e.get("name", ""),
-                                "sig_day": e["sig_day"], "sig_close": e.get("close"),
-                                "support": e["support"], "break_to_sig": e.get("break_to_sig"),
-                                "score": score(e)},
-                               ensure_ascii=False) + "\n")
+    # history.jsonl（供回溯）——与推荐台账同一登记门槛：盘中/非交易日测试运行
+    # 不追加回溯样本，避免污染次日胜率结算；summary/index 属运维状态照常写。
+    try:
+        _ok, _why = pick_rules.recording_allowed()
+    except Exception as _e:
+        _ok, _why = False, "登记门槛校验异常(%s)" % _e
+    if _ok:
+        with open(HISTORY_FILE, "a", encoding="utf-8") as f:
+            for e in cands:
+                f.write(json.dumps({"date": today, "model": MODEL_NAME,
+                                    "code": e["code"], "name": e.get("name", ""),
+                                    "sig_day": e["sig_day"], "sig_close": e.get("close"),
+                                    "support": e["support"], "break_to_sig": e.get("break_to_sig"),
+                                    "score": score(e)},
+                                   ensure_ascii=False) + "\n")
+    else:
+        log("跳过 history.jsonl 回溯样本登记：%s" % _why)
     log("状态已写盘：%s / %s / %s" % (js, SUMMARY_FILE, HISTORY_FILE))
 
 
@@ -1190,7 +1198,17 @@ def _update_holdings(ctx, today):
 
 
 def _add_holdings(today, picks, stop_lookup):
-    """把当日精选Top6写入持仓台账（若当日尚未写入）。"""
+    """把当日精选Top6写入持仓台账（若当日尚未写入）。
+
+    登记时间门槛（2026-12-10 用户定案）：仅交易日 15:00(北京)之后的正式运行才登记；
+    盘中/非交易日测试运行不新增持仓，避免污染后续跟踪。"""
+    try:
+        _ok, _why = pick_rules.recording_allowed()
+    except Exception as _e:
+        _ok, _why = False, "登记门槛校验异常(%s)" % _e
+    if not _ok:
+        print("[powei] 跳过持仓登记：%s" % _why, flush=True)
+        return
     d = _load_holdings()
     if any(p.get("start_date") == today for p in d["positions"]):
         return  # 当日已写入，幂等

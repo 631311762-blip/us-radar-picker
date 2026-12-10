@@ -20,7 +20,17 @@
 
 各模型一律通过 `history_days(model)` 读取窗口，禁止再各自写死 3/5，
 保证流水线口径一致、可单点调整。
+
+三、台账登记时间门槛（2026-12-10 用户定案）
+    每日任务收盘后跑出的样本才允许落盘登记并进入后续跟踪：
+        仅【交易日 15:00（北京时间）之后】运行成功的批次才写入台账；
+        盘中（<15:00）或非交易日运行一律视为测试，不登记、不污染历史跟踪/结算。
+    各写入口统一调用 `recording_allowed()`，被拒绝时跳过写入并打印原因。
 """
+
+from datetime import datetime, timedelta, timezone
+
+BJT = timezone(timedelta(hours=8))
 
 # 历史跟踪窗口（交易日，含首推当天）。模型名与 common/registry.json 保持一致。
 HISTORY_DAYS = {
@@ -33,7 +43,47 @@ HISTORY_DAYS = {
 # 语义开关：提示日判定只允许使用当日及之前数据（保留常量便于审阅/回滚）。
 SIGNAL_SAME_DAY_ONLY = True
 
+# 台账登记门槛：交易日 15:00（北京）收盘后。
+RECORD_AFTER = (15, 0)
+
 
 def history_days(model, default=None):
     """返回该模型历史跟踪窗口（交易日，含首推当天）；未登记返回 default。"""
     return HISTORY_DAYS.get(str(model), default)
+
+
+def after_close(now=None):
+    """是否已到当日 15:00（北京）。返回 (bool, 原因)。now 可注入便于测试。"""
+    now = now or datetime.now(BJT)
+    if now.tzinfo is None:
+        now = now.replace(tzinfo=BJT)
+    now = now.astimezone(BJT)
+    if (now.hour, now.minute) < RECORD_AFTER:
+        return False, "盘中（%02d:%02d<15:00）运行视为测试，不登记台账" % (now.hour, now.minute)
+    return True, ""
+
+
+def recording_allowed(now=None, quote_date=None):
+    """是否允许把本次选股结果【登记进台账】（新增样本，进入后续跟踪）。
+
+    仅交易日 15:00（北京）之后返回 True；盘中/非交易日/行情未更新一律 False。
+    now        : 可注入 datetime（naive 视为北京时间），默认当前北京时间；
+    quote_date : 行情库最新交易日 YYYY-MM-DD，缺省自动从共同行情库读取。
+    返回 (bool, 原因)。
+    """
+    ok, why = after_close(now)
+    if not ok:
+        return False, why
+    now = now or datetime.now(BJT)
+    if now.tzinfo is None:
+        now = now.replace(tzinfo=BJT)
+    today = now.astimezone(BJT).strftime("%Y-%m-%d")
+    if quote_date is None:
+        try:
+            import common_lib as cm       # 惰性导入，避免拖重 pick_rules
+            quote_date = cm.latest_quote_date()
+        except Exception as _e:
+            return False, "无法确认交易日（%s），谨慎起见不登记台账" % _e
+    if not quote_date or quote_date != today:
+        return False, "非交易日/行情未更新（行情最新日%s，今日%s），不登记台账" % (quote_date, today)
+    return True, ""
