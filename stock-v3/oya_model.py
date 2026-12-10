@@ -878,11 +878,20 @@ def render_follow_md(r, whitelist=None):
         c0 = x["close"] if x["close"] else b[i]["last"]
         stop = x["stop"] if x["stop"] else round(b[i]["low"] * 0.96, 2)
         # 微信展示窗口：首推后最多 FOLLOW_DAYS 个交易日，超出即静默退出（不再展示）
+        # 2026-12-10 修正：终点必须是【基准日】，不是固定 i+1+FOLLOW_DAYS。
+        #   旧逻辑固定取首推后5根K线，与基准日无关 → 老票(如青山纸业首推11-19)无论基准日
+        #   是哪天都只看到11-20~11-27、永远显示"第6日"、永不超时退出，属于错误展示。
+        #   新逻辑：取 首推后 到 基准日 的K线；跨度>FOLLOW_DAYS 即静默退出。
+        base_date = r.get("base_date") if isinstance(r, dict) else None
+        bidxs = [k for k, z in enumerate(b) if base_date and z["date"] == base_date]
+        end = bidxs[0] if bidxs else i + FOLLOW_DAYS   # 基准日在b中的位置；取不到则退回旧行为
         # 只取窗口内的K线计算展示收益/最高，终止信号也只在窗口内扫描
-        after = b[i + 1:i + 1 + FOLLOW_DAYS]
+        after = b[i + 1:end + 1]
         if not after:            # 首推当日，尚无后续交易日
             continue
-        sd, sreason, sdetail = _bad_signals(b, i, stop, upto=i + 1 + len(after))
+        if len(after) > FOLLOW_DAYS:   # 首推已超5个交易日 → 静默退出，不再展示
+            continue
+        sd, sreason, sdetail = _bad_signals(b, i, stop, upto=end + 1)
         last = after[-1]["last"]
         ret = (last / c0 - 1) * 100
         # 2026-12-02 用户要求：历史跟踪累计跌幅≥7%(现价相对首推价)→静默剔除，不再推送
@@ -892,9 +901,9 @@ def render_follow_md(r, whitelist=None):
         hi_ret = (hi / c0 - 1) * 100
         days = len(after)
         # 2026-12-07 用户要求：窗口内若出现跳空低开（开盘较前收≤-2%），标注提示（不改变跟踪状态）
-        gap_note = _gapdown_note(b, i, i + 1 + len(after))
+        gap_note = _gapdown_note(b, i, end + 1)
         # 2026-12-10 用户要求：结合提示日后第一天(T+1)表现，标注最优买点时机，便于判定
-        buytime_note = _buytime_note(b, i, i + 1 + len(after))
+        buytime_note = _buytime_note(b, i, end + 1)
         if sd:
             just_stopped.append((x, ret, hi_ret, stop, days, sd, sreason, sdetail, gap_note, buytime_note))
         else:
