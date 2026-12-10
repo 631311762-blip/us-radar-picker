@@ -66,7 +66,9 @@ P_LEAN = dict(body_min=0.3, depth_lo=20, depth_hi=150, tip_lo=-2, tip_hi=3)
 P_WANE = dict(amp15=28.0, cv15=5.0, shrink=1.8)
 # 莲花重点1：江南化工式二次买点（宽松两条件 + 缩量不跌日起算）
 # V1.7：加"趋势未破坏"双约束——距区间高点回撤≤8%、提示日以来无单日收盘跌≥8%。
-# 江南化工样本：距高点仅-0.8%、全程无大跌→保留；骏亚科技类深跌破位票→剔除。
+# V1.8：回撤口径由"最高收盘"改为"区间最高价"，识别冲高回落破位票
+#       （新时达12-03冲高11.94后跌到10.39，收盘口径-6.4%漏判、价格口径-12.8%正确剔除）。
+# 江南化工样本：距高点-5.1%、全程无大跌→保留；骏亚/新时达类破位票→剔除。
 P_RETRACE = dict(trend_days=5, trend_up=10.0, vr_s=0.70,
                  drop_floor=-3.0, lookback=12,
                  max_drawdown=8.0, break_stop=-8.0)
@@ -235,8 +237,10 @@ def scan_retrace(ctx, code, name):
                 worst_day = dk
         if worst_day <= P_RETRACE["break_stop"]:
             continue
-        #   b) 今日收盘距提示日以来区间最高收盘的回撤 <= 8% → 仍在相对高位
-        hi = float(np.max(c[t:s + 1]))
+        #   b) 今日收盘距提示日以来区间最高价的回撤 <= 8% → 仍在相对高位
+        #   V1.8：由"最高收盘"改为"区间最高价"，识别冲高回落后连续阴跌的破位票
+        #   （新时达12-03冲高11.94后跌到10.39，收盘口径-6.4%漏判、价格口径-12.8%正确剔除）
+        hi = float(np.max(h[t:s + 1]))
         drawdown = (c[s] / hi - 1) * 100 if hi else 0.0
         if drawdown < -P_RETRACE["max_drawdown"]:
             continue
