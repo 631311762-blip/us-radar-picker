@@ -1,0 +1,53 @@
+name: A股四大模型·每日轻量编排
+# 背景（2026-12-10 根因）：
+#   1) 统一流水线原先「一次跑全部模型」：怡达/莲花/破位/奥雅 + 其它模型并行。
+#      其中奥雅(registry: zhushanglang, oya_model.py) 单次实测需 30~60 分钟，
+#      叠加多模型并行，整批 job 常在 50 分钟附近被 runner 回收（日志 BlobNotFound），
+#      导致怡达/莲花/破位也没能回写、没推送。
+#   2) GitHub schedule 会延迟 12~15 小时甚至漏触发（平台问题，无法根治）。
+#
+# 本编排（轻量、隔离、可靠）：
+#   - 用「统一流水线 --only yida,lotus,powei」跑 3 个快模型：只跑一次共同前置层(prefilter)，
+#     刷新共享K线缓存后并行跑 3 模型 + 回写；不含慢奥雅，单次约 10~15 分钟，稳定。
+#   - 奥雅单独走 stock-v3-daily.yml（奥雅自有快速闭环，实测约 19 分钟，今日已验证成功）。
+#   两条链路各自独立、失败隔离；推送各有去重，重复触发不会重复推送。
+#
+# 触发：
+#   - 首选 cron-job.org 于北京时间 15:40 准点 dispatch 本 workflow（秒级，避开 GitHub 延迟）。
+#   - schedule 仅作兜底（会被延迟，但 precheck/去重保证不重复推送）。
+
+on:
+  workflow_dispatch: {}
+  schedule:
+    - cron: '10 7 * * 1-5'   # 北京 15:10 兜底
+    - cron: '40 7 * * 1-5'   # 北京 15:40 兜底
+    - cron: '20 8 * * 1-5'   # 北京 16:20 兜底
+
+permissions:
+  actions: write   # 需要 dispatch 其它 workflow
+  contents: read
+
+concurrency:
+  group: daily-four
+  cancel-in-progress: false
+
+jobs:
+  orchestrate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: 触发统一流水线（仅怡达/莲花/破位，含共同前置层）
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+        run: |
+          gh api -X POST "repos/$REPO/actions/workflows/a-share-pipeline.yml/dispatches" \
+            -f ref=main -f 'inputs[only_model]=yida,lotus,powei'
+          echo "已触发统一流水线 only=yida,lotus,powei"
+
+      - name: 触发奥雅（stock-v3 独立快速路径）
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+        run: |
+          gh api -X POST "repos/$REPO/actions/workflows/stock-v3-daily.yml/dispatches" -f ref=main
+          echo "已触发 stock-v3(奥雅)"
