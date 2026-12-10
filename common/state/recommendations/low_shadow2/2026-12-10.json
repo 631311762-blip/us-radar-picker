@@ -1,0 +1,81 @@
+{
+  "date": "2026-12-10",
+  "model": "low_shadow2",
+  "count": 1,
+  "picks": [
+    {
+      "code": "688536",
+      "name": "思瑞浦",
+      "close": 207.2,
+      "score": 62.9,
+      "board": "",
+      "raw": {
+        "code": "688536",
+        "name": "思瑞浦",
+        "close": 207.2,
+        "score": 62.9,
+        "board": ""
+      },
+      "theme": {
+        "code": "688536",
+        "themes": [
+          "MCU芯片",
+          "汽车芯片",
+          "机器人概念"
+        ],
+        "best_theme": "MCU芯片",
+        "is_leader": false,
+        "style": "弱势题材",
+        "strong": false,
+        "theme_pct1": 0.84,
+        "theme_pct5": -1.09,
+        "theme_rank": 195,
+        "theme_leaders": [
+          {
+            "code": "603232",
+            "name": "格尔软件",
+            "pct1": 3.03,
+            "pct5": 35.15,
+            "streak": 0
+          },
+          {
+            "code": "300386",
+            "name": "飞天诚信",
+            "pct1": 1.06,
+            "pct5": 24.09,
+            "streak": 0
+          },
+          {
+            "code": "600198",
+            "name": "大唐电信",
+            "pct1": 8.11,
+            "pct5": 22.66,
+            "streak": 0
+          }
+        ],
+        "stock_pct1": -1.15,
+        "stock_pct5": -14.77,
+        "leader": {
+          "leader_code": "603232",
+          "leader_name": "格尔软件",
+          "leader_pct": 100.34,
+          "stock_pct": -0.26,
+          "gain_ratio": -0.0,
+          "dd_ratio": null,
+          "corr": 0.18,
+          "label": "不同步",
+          "bad_follower": false
+        },
+        "bad_follower": false
+      }
+    }
+  ],
+  "dropped": [],
+  "extra": {},
+  "gate": {
+    "lixin": 787,
+    "universe": 4472,
+    "dropped": 0
+  },
+  "written_at": "2026-12-10T21:58:38+08:00"
+}
