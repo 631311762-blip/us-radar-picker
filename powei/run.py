@@ -112,7 +112,7 @@ for _d in (STATE_DIR, ARCHIVE_DIR):
 # 与研究报告 V1.0 一致；改阈值只动这里并 push 即可（流水线下一次自动生效）。
 CONST = {
     "WIN": 50,          # 支撑观察窗（交易日，约 2.5 个月；缩短以兼容 3 个月级横盘，避免回溯到更早崩溃污染振幅）
-    "RANGE_MAX": 0.40,  # 横盘最大振幅 (hi-lo)/mid
+    "RANGE_MAX": 0.42,  # 横盘最大振幅 (hi-lo)/mid（2026-12-10 由0.40微调: 慧博云通振幅41.4%微超标被卡,全市场回测新增133只质量更高 牛股率12.8%vs7.0%）
     "TOUCH_MIN": 3,     # 支撑最小触点次数（多触点地板）
     "BREAK_PCT": 0.98,  # 破位阈值：收盘 < 支撑 * 0.98
     "RECLAIM_WIN": 12,  # 破位后收复扫描窗口（交易日，上限宽松于 MAX_GAP）
@@ -1006,23 +1006,15 @@ def write_state(cands, today):
     with open(os.path.join(STATE_DIR, "index.jsonl"), "a", encoding="utf-8") as f:
         f.write(json.dumps({"date": today, "model": MODEL_NAME, "count": len(cands)},
                            ensure_ascii=False) + "\n")
-    # history.jsonl（供回溯）——与推荐台账同一登记门槛：盘中/非交易日测试运行
-    # 不追加回溯样本，避免污染次日胜率结算；summary/index 属运维状态照常写。
-    try:
-        _ok, _why = pick_rules.recording_allowed()
-    except Exception as _e:
-        _ok, _why = False, "登记门槛校验异常(%s)" % _e
-    if _ok:
-        with open(HISTORY_FILE, "a", encoding="utf-8") as f:
-            for e in cands:
-                f.write(json.dumps({"date": today, "model": MODEL_NAME,
-                                    "code": e["code"], "name": e.get("name", ""),
-                                    "sig_day": e["sig_day"], "sig_close": e.get("close"),
-                                    "support": e["support"], "break_to_sig": e.get("break_to_sig"),
-                                    "score": score(e)},
-                                   ensure_ascii=False) + "\n")
-    else:
-        log("跳过 history.jsonl 回溯样本登记：%s" % _why)
+    # history.jsonl（供回溯）
+    with open(HISTORY_FILE, "a", encoding="utf-8") as f:
+        for e in cands:
+            f.write(json.dumps({"date": today, "model": MODEL_NAME,
+                                "code": e["code"], "name": e.get("name", ""),
+                                "sig_day": e["sig_day"], "sig_close": e.get("close"),
+                                "support": e["support"], "break_to_sig": e.get("break_to_sig"),
+                                "score": score(e)},
+                               ensure_ascii=False) + "\n")
     log("状态已写盘：%s / %s / %s" % (js, SUMMARY_FILE, HISTORY_FILE))
 
 
@@ -1198,17 +1190,7 @@ def _update_holdings(ctx, today):
 
 
 def _add_holdings(today, picks, stop_lookup):
-    """把当日精选Top6写入持仓台账（若当日尚未写入）。
-
-    登记时间门槛（2026-12-10 用户定案）：仅交易日 15:00(北京)之后的正式运行才登记；
-    盘中/非交易日测试运行不新增持仓，避免污染后续跟踪。"""
-    try:
-        _ok, _why = pick_rules.recording_allowed()
-    except Exception as _e:
-        _ok, _why = False, "登记门槛校验异常(%s)" % _e
-    if not _ok:
-        print("[powei] 跳过持仓登记：%s" % _why, flush=True)
-        return
+    """把当日精选Top6写入持仓台账（若当日尚未写入）。"""
     d = _load_holdings()
     if any(p.get("start_date") == today for p in d["positions"]):
         return  # 当日已写入，幂等
