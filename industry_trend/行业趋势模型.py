@@ -1424,6 +1424,22 @@ def build_daily_push(resonance_list=None, emphasized=None, stats=None,
                 _unified_tags = _ta.tag_codes([b["code"] for b in blocks], date=_asof or None)
         except Exception:
             _unified_tags = {}
+        # 回调抗跌强势标注（2026-12-10 用户定稿）：对候选票检测自身启动高点→回调质量，
+        # 在标识后加 ↗强势/↗偏强/↘弱势，帮用户快速识别强势票。失败安全：异常不影响推送。
+        _strength = {}
+        try:
+            root = os.path.abspath(os.path.join(HERE, ".."))
+            if root not in sys.path:
+                sys.path.insert(0, root)
+            common = os.path.join(root, "common")
+            if common not in sys.path:
+                sys.path.insert(0, common)
+            import pullback_strength as _PS
+            _asof2 = meta.get("radar_asof") or None
+            for _r in _PS.judge_codes([b["code"] for b in blocks], end=_asof2):
+                _strength[_r["code"]] = _r
+        except Exception:
+            _strength = {}
         # 展示层过滤（2026-12-09 用户定稿，仅行业趋势）：只展示涨段=龙头/领涨的样本，
         # 剔除「跟涨持平」「涨少」。判定逻辑不变，仅推送文本不展示。
         # 标签缺失/解析失败时保留该票（失败安全，避免 theme_attr 异常导致空推送）。
@@ -1502,6 +1518,13 @@ def build_daily_push(resonance_list=None, emphasized=None, stats=None,
                 return "首推第1天" if fs else ""
             return "首推第%d天" % ds
 
+        def strength_tag(b):
+            """回调抗跌强势标注（2026-12-10）：↗强势/↗偏强/↘弱势。"""
+            r = _strength.get(b["code"])
+            if not r:
+                return ""
+            return {"★强势": "↗强势", "准强势": "↗偏强", "×弱势": "↘弱势"}.get(r.get("tag"), "")
+
         if great:
             lines.append("")
             lines.append("🔥【绝佳 · 三块全中】%d只：" % len(great))
@@ -1510,9 +1533,11 @@ def build_daily_push(resonance_list=None, emphasized=None, stats=None,
                 if b.get("season"):
                     extra = " 历史%s月均%+.1f%%/胜率%d%%" % (
                         meta.get("season_month", ""), b["season"].get("均值", 0), b["season"].get("胜率", 0))
-                lines.append("  • %s(%s) ｜ ①历史✓ %s✓ ③启动✓%s ｜ %s ｜ %s ｜ %s" % (
+                _st = strength_tag(b)
+                lines.append("  • %s(%s) ｜ ①历史✓ %s✓ ③启动✓%s ｜ %s ｜ %s ｜ %s%s" % (
                     b["name"] or b["code"], b["code"], BLOCK2_SHORT, extra,
-                    rel_tag(b), entry_tag(b), b["model"]))
+                    rel_tag(b), entry_tag(b), b["model"],
+                    ("·" + _st) if _st else ""))
             if len(great) > 15:
                 lines.append("  …… 另有 %d 只" % (len(great) - 15))
         if double_list:
@@ -1523,9 +1548,11 @@ def build_daily_push(resonance_list=None, emphasized=None, stats=None,
                 if b["block1"]: tags.append("①历史")
                 if b["block2"]: tags.append(BLOCK2_SHORT)
                 if b["block3"]: tags.append("③启动")
-                lines.append("  • %s(%s) ｜ %s ｜ %s ｜ %s ｜ %s" % (
+                _st = strength_tag(b)
+                lines.append("  • %s(%s) ｜ %s ｜ %s ｜ %s ｜ %s%s" % (
                     b["name"] or b["code"], b["code"], "+".join(tags),
-                    rel_tag(b), entry_tag(b), b["model"]))
+                    rel_tag(b), entry_tag(b), b["model"],
+                    ("·" + _st) if _st else ""))
             if len(double_list) > 15:
                 lines.append("  …… 另有 %d 只" % (len(double_list) - 15))
         if single_list:
@@ -1539,9 +1566,11 @@ def build_daily_push(resonance_list=None, emphasized=None, stats=None,
                 if b["block1"]: tags.append("①历史")
                 if b["block2"]: tags.append(BLOCK2_SHORT)
                 if b["block3"]: tags.append("③启动")
-                lines.append("  • %s(%s) ｜ %s ｜ %s ｜ %s ｜ %s" % (
+                _st = strength_tag(b)
+                lines.append("  • %s(%s) ｜ %s ｜ %s ｜ %s ｜ %s%s" % (
                     b["name"] or b["code"], b["code"], "+".join(tags),
-                    rel_tag(b), entry_tag(b), b["model"]))
+                    rel_tag(b), entry_tag(b), b["model"],
+                    ("·" + _st) if _st else ""))
             if len(single_list) > 20:
                 lines.append("  …… 另有 %d 只" % (len(single_list) - 20))
         if not blocks:
