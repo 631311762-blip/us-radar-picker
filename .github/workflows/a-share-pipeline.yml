@@ -35,11 +35,11 @@ on:
   # 仅用 API 构造 commit 不会激活定时（GitHub schedule 依赖 push 事件 resync）。
   # 若某日发现未自动触发，先用 `gh` 或 git push 一次本文件即可恢复。
   schedule:
-    # 2026-12-09：GitHub schedule 高负载下会延迟甚至漏触发，加多个触发点提高当天必跑概率。
-    # 幂等由下方 precheck job 保证：当天台账已生成则后续触发直接跳过，不重复推送。
-    - cron: "10 7 * * 1-5"   # 周一~五 15:10（北京）：日增量（仅行情）
-    - cron: "40 7 * * 1-5"   # 周一~五 15:40（北京）：补触发点1
-    - cron: "20 8 * * 1-5"   # 周一~五 16:20（北京）：补触发点2
+    # 2026-12-10：工作日每日不再由本文件定时"全量"跑——因含慢奥雅(zhushanglang,单次30~60min)，
+    #   叠加多模型并行会使整批 job 约50分钟被 runner 回收(12-10 实测日志 BlobNotFound 失败)。
+    #   工作日每日改由 daily-four.yml 编排：本流水线仅被 --only 触发跑「除奥雅外的全部模型」
+    #   （快，约10~15分钟，仍含共同前置层 prefilter）；奥雅走 stock-v3-daily.yml 独立快速闭环。
+    #   本文件仅保留周六周刷新 + 手动 dispatch。
     - cron: "0 1 * * 6"      # 周六 09:00（北京）：周刷新（立信/监管立案/快照全量）
   workflow_dispatch:
     inputs:

@@ -40,9 +40,10 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           REPO: ${{ github.repository }}
         run: |
+          # 除奥雅(zhushanglang)外的全部启用模型——奥雅单次30~60min，单独走 stock-v3 快速路径
           gh api -X POST "repos/$REPO/actions/workflows/a-share-pipeline.yml/dispatches" \
-            -f ref=main -f 'inputs[only_model]=yida,lotus,powei'
-          echo "已触发统一流水线 only=yida,lotus,powei"
+            -f ref=main -f 'inputs[only_model]=low_shadow2,lingpei,kaizhong,yida,lotus,powei'
+          echo "已触发统一流水线 only=除奥雅外全部模型"
 
       - name: 触发奥雅（stock-v3 独立快速路径）
         env:
