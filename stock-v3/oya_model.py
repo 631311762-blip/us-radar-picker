@@ -658,13 +658,17 @@ def render_oya_md(r, theme_tags=None):
             tags.append(f"⭐易点{x['oya_yd_date'][5:]}")
         if x.get("oya_low_shadow"):
             tags.append(f"📍低位影{x['oya_ls_date'][5:]}")
+        # 🌱低位启动保送位（2026-12-10）：评分垫底但符低位启动形态，单独醒目标注供重点观察
+        if x.get("_lowstart"):
+            tags.insert(0, "🌱低位启动")
         tag = f" [{'/'.join(tags)}]" if tags else ""
         _sc = f" 评分{x['_score']}" if x.get("_score") is not None else ""
         _c = "".join(ch for ch in str(x["code"]) if ch.isdigit())[-6:]
         _theme = ("｜" + theme_tags[_c]) if theme_tags.get(_c) else ""
+        _ls = " ←慧博式苗子,重点盯" if x.get("_lowstart") else ""
         md.append(
             f"{i}. **{x['name']}** `{x['code']}` 收{x['close']} ({x['day_chg']:+.1f}%) "
-            f"试盘{probe[5:]} 破+{x.get('oya_break', 0):.0f}% 量{x.get('oya_vol_x')}×{tag}{_sc}{_theme}")
+            f"试盘{probe[5:]} 破+{x.get('oya_break', 0):.0f}% 量{x.get('oya_vol_x')}×{tag}{_sc}{_theme}{_ls}")
     md.append("")
     return md
 

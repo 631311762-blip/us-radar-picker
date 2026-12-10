@@ -464,6 +464,36 @@ def select_from_build(r, topn=6, write_control=True):
     overdue = [x for x in scored if x.get("_pre_runup", 0) >= TIMELINESS_MAX]
     picks = fresh[:topn]
     control = fresh[topn:] + overdue     # 透支票进对照组，不误杀、继续统计
+
+    # ── 🌱低位启动保送位（2026-12-10 用户要求：慧博云通式牛股提示日当天必须进推荐单）──
+    # 背景：慧博云通提示日(11-26)被评分打到-0.804垫底(贴线突破0.15%/缩量1.24/低位0.296)，
+    #       落进对照组；次日涨停后才以1.623冲第1，但已买不到。评分偏爱"放量大幅突破"，
+    #       系统性歧视"低位+深洗盘+缩量贴线启动"的牛股苗子。
+    # 依据：全样本1473命中中，"低位pos<=0.40 + 提示日大涨sig>=10 + 贴线break<=3 + 未封板"
+    #       38只，亏损率10.5%(全样本20.5%)、平均+9.9%、大涨>=30%率7.9%(全样本4.2%)——
+    #       下跌风险显著更低、大牛概率翻倍，值得一个"观察位"，不让评分垫底把它埋没。
+    # 口径：全部条件只用提示日当天可见数据，不含未来函数；保送位不挤占Top6名额，
+    #       只是额外增加一行供重点观察。回退：把 LOWSTART_ENABLE 设 False 即关闭。
+    LOWSTART_ENABLE = True
+    if LOWSTART_ENABLE:
+        already = {x["code"] for x in picks}
+        lowstart = []
+        for x in fresh:
+            ft = x.get("_features") or {}
+            if x["code"] in already:
+                continue
+            if (ft.get("pos_120", 1) <= 0.40 and ft.get("sig_chg", 0) >= 10
+                    and ft.get("oya_break", 99) <= 3 and not x.get("is_limit_up")):
+                x["_lowstart"] = True
+                lowstart.append(x)
+        # 最多保送2只，按评分降序，避免低质票泛滥
+        lowstart.sort(key=lambda x: -x["_score"])
+        picks = picks + lowstart[:2]
+        for x in lowstart[:2]:
+            print(f"    🌱低位启动保送 {x.get('name')}({x['code']}) 评分{x['_score']} "
+                  f"pos120={x['_features']['pos_120']} sig+{x['_features']['sig_chg']}% "
+                  f"贴线{x['_features']['oya_break']}% → 加入推荐单观察位")
+
     print(f"评分Top{topn}选股 {base}：build命中 {len(scored)} 只 → 推送 {len(picks)} 只、"
           f"对照组 {len(control)} 只（其中时效性透支降级 {len(overdue)} 只）")
     for x in overdue:
