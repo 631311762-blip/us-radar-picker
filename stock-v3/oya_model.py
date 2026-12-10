@@ -37,6 +37,11 @@ except Exception:                    # 独立运行兜底：与 common/pick_rule
         def history_days(model, default=None):
             return {"yida": 3, "lotus": 3, "powei": 5, "zhushanglang": 5}.get(model, default)
 
+try:
+    import hold_signal   # 持仓决策信号（拿/减/走+止盈线，2026-12-11），失败降级
+except Exception:
+    hold_signal = None
+
 import features as F
 import model2 as M
 import 每日推荐 as R          # 复用取数/因子/审计/立信/首推跟踪基建
@@ -966,9 +971,20 @@ def render_follow_md(r, whitelist=None):
             flag, state = "➖", "小幅回落未破位"
         tail = f"｜{gap_note}" if gap_note else ""
         bnote = f"｜{buytime_note}" if buytime_note else ""
-        md.append(f"- {flag} **{x['name']}** `{x['code']}`{_ftag(x['code'])} 首推{x['date']} 第{days+1}日｜"
-                  f"现价{_c0_px(x, ret):.2f}　累计 **{ret:+.1f}%**（最高{hi_ret:+.1f}%）｜"
-                  f"止损{stop} {state}{tail}{bnote}")
+        _line = (f"- {flag} **{x['name']}** `{x['code']}`{_ftag(x['code'])} 首推{x['date']} 第{days+1}日｜"
+                 f"现价{_c0_px(x, ret):.2f}　累计 **{ret:+.1f}%**（最高{hi_ret:+.1f}%）｜"
+                 f"止损{stop} {state}{tail}{bnote}")
+        # 持有决策信号（题材退潮/炸板/高点回撤 → 拿/减/走）
+        if hold_signal is not None:
+            _c6 = "".join(ch for ch in str(x['code']) if ch.isdigit())[-6:]
+            _hint = hold_signal.hold_hint(
+                ret=ret, hi_ret=hi_ret,
+                theme_tag=_ftags.get(_c6, ""), radar_tag=_radar.get(x['code'], ""),
+                strength=_strength.get(_c6, ""), days=days + 1, model="oya",
+                max_hold=3)
+            if _hint:
+                _line += f" ｜决策:{_hint}"
+        md.append(_line)
     # 刚触发终止信号：说明一次并写入台账
     for x, ret, hi_ret, stop, days, sd, sreason, sdetail, gap_note, buytime_note in just_stopped:
         tail = f"｜{gap_note}" if gap_note else ""

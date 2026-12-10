@@ -83,6 +83,13 @@ except Exception as _e:
     theme_attr = None
     print("[powei] 题材归属模块加载失败(不影响推送): %s" % _e)
 
+# 持仓决策信号（拿/减/走 + 止盈线，2026-12-11），失败降级
+try:
+    import hold_signal
+except Exception as _e:
+    hold_signal = None
+    print("[powei] 持仓决策模块加载失败(不影响推送): %s" % _e)
+
 # 回调抗跌强势标注（2026-12-10）：题材标签+↗强势/↗偏强/↘弱势
 try:
     import pullback_strength as _PBSTR
@@ -1349,8 +1356,19 @@ def _push_report(top_picks, today, positions=None, skipped=0, gapdown_picks=None
             sign = "+" if ret > 0 else ""
             # 首推第几天：按 start_date 到当天的交易日数（首推当天=第1天）
             day_n = _pos_day_n(p)
-            lines.append("- %s %s%s ｜ 首推第%d天 ｜ 基准%.2f→现%.2f ｜ %s%.2f%% ｜ 止损%.2f" % (
-                p["code"], p["name"], _ftag(p["code"]), day_n, p["entry"], last.get("close", p["entry"]), sign, ret, p["stop"]))
+            base_line = "- %s %s%s ｜ 首推第%d天 ｜ 基准%.2f→现%.2f ｜ %s%.2f%% ｜ 止损%.2f" % (
+                p["code"], p["name"], _ftag(p["code"]), day_n, p["entry"], last.get("close", p["entry"]), sign, ret, p["stop"])
+            # 持有决策信号（题材退潮/炸板/止盈线 → 拿/减/走）
+            if hold_signal is not None:
+                _c6 = "".join(ch for ch in str(p["code"]) if ch.isdigit())[-6:]
+                _hint = hold_signal.hold_hint(
+                    ret=ret, hi_ret=max([x.get("ret", 0) for x in p.get("path", [])] or [ret]),
+                    theme_tag=_ftags.get(_c6, ""), radar_tag=_follow.get(p["code"], ""),
+                    days=day_n, model="powei", buy=p.get("entry"), last=last.get("close"),
+                    max_hold=3)
+                if _hint:
+                    base_line += " ｜ 决策:%s" % _hint
+            lines.append(base_line)
         for p in closed:
             ret = p.get("final_ret") or 0
             sign = "+" if ret > 0 else ""

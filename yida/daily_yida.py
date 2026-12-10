@@ -86,6 +86,10 @@ try:
 except Exception as _e:
     theme_attr = None
 try:
+    import hold_signal   # 持仓决策信号（拿/减/走+止盈线，2026-12-11）
+except Exception as _e:
+    hold_signal = None
+try:
     import pullback_strength as _PBSTR   # 回调抗跌强势标注（2026-12-10）
 except Exception as _e:
     _PBSTR = None
@@ -821,8 +825,20 @@ def _push_two_section(ctx, picks, universe, cfg):
         lines.append("无")
     for x in sorted(seg2, key=lambda z: (z["signal"], int(z.get("tier") or 2)), reverse=True):
         flag = "✓" if x["ret"] >= cfg["target"] * 100 else ""
-        lines.append(f"`{x['code']}` {x['name']} {tag(x)}{follow_mark(x['code'])} {x['signal'][5:]}提示 买{x['buy']} "
-                     f"观察{x['held']}/{x['pat_hold']}日 {x['ret']:+.1f}%{flag}")
+        _line = (f"`{x['code']}` {x['name']} {tag(x)}{follow_mark(x['code'])} {x['signal'][5:]}提示 买{x['buy']} "
+                 f"观察{x['held']}/{x['pat_hold']}日 {x['ret']:+.1f}%{flag}")
+        # 持有决策信号（题材退潮/炸板/高危回撤/止盈线 → 拿/减/走）
+        if hold_signal is not None:
+            _hint = hold_signal.hold_hint(
+                ret=x.get("ret"), hi_ret=x.get("hmax") if x.get("hmax") is not None else x.get("ret"),
+                theme_tag=tag(x), radar_tag=(tf.get(x["code"], "") if tf else ""),
+                strength=strength.get(str(x["code"]).lstrip("shsz")[-6:], ""),
+                days=x.get("held"), model="yida",
+                is_high_risk=(x.get("pattern") == "accel" and x.get("d1_chg", 0) >= 6),
+                max_hold=x.get("pat_hold"))
+            if _hint:
+                _line += " ｜ 决策:%s" % _hint
+        lines.append(_line)
 
     # v7.3：建模原型股票段(原型+提示日,方便用户记忆)。不再写抽象"原始模型口径"说明
     if cfg.get("push_golden_block", True):
