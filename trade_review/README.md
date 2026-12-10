@@ -8,11 +8,14 @@
 ```
 trade_review/
 ├── README.md                    # 本文件：机制说明
-├── STRATEGY_PLAYBOOK.md         # 买卖策略执行手册（下单前必读）
+├── PRE_TRADE_CHECKLIST.md       # 🛑 下单前强制检查清单（每笔必过，打印用）
+├── STRATEGY_PLAYBOOK.md         # 买卖策略执行手册（买卖点规则）
 └── cases/
-    ├── CASE_LEDGER.md           # 案例台账（每笔一行 + 归因 + 统计）
+    ├── CASE_LEDGER.md           # 案例台账（每笔一行 + 归因 + 统计 + 三关回溯）
     └── (后续按此格式追加)
 ```
+
+**下单流程**：先看 `PRE_TRADE_CHECKLIST.md` 过三关（题材→时机→纪律）→ 全过才能下单 → 成交后把题材标签/三关结果填进 `CASE_LEDGER.md` → 卖出后回填实际卖点与纪律执行情况。
 
 ## 工作流程
 
