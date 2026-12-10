@@ -1,0 +1,1882 @@
+{
+  "date": "2026-12-10",
+  "model": "lotus",
+  "count": 24,
+  "picks": [
+    {
+      "code": "920402",
+      "name": "硅烷科技",
+      "close": null,
+      "score": null,
+      "board": "",
+      "raw": {
+        "code": "920402",
+        "name": "硅烷科技",
+        "big_day": "2026-12-03",
+        "big_pct": 10.8,
+        "vr": 2.39,
+        "gap": 5,
+        "depth": 630.0,
+        "body": 0.2,
+        "tip_pct": 1.29,
+        "tip_close": 6.26,
+        "amp15": 26.5,
+        "cv15": 6.14,
+        "shrink": 1.99,
+        "tip_date": "2026-12-10",
+        "level": "主策略",
+        "gates": "过拦拦拦"
+      },
+      "theme": {
+        "code": "920402",
+        "themes": [
+          "国企改革",
+          "碳中和",
+          "氢能源"
+        ],
+        "best_theme": "国企改革",
+        "is_leader": false,
+        "style": "弱势题材",
+        "strong": false,
+        "theme_pct1": 1.38,
+        "theme_pct5": -0.83,
+        "theme_rank": 119,
+        "theme_leaders": [
+          {
+            "code": "000721",
+            "name": "西安饮食",
+            "pct1": 10.07,
+            "pct5": 34.25,
+            "streak": 4
+          },
+          {
+            "code": "002786",
+            "name": "银宝山新",
+            "pct1": 9.94,
+            "pct5": 24.64,
+            "streak": 3
+          },
+          {
+            "code": "000888",
+            "name": "峨眉山Ａ",
+            "pct1": 9.98,
+            "pct5": 26.06,
+            "streak": 2
+          }
+        ],
+        "stock_pct1": 1.29,
+        "stock_pct5": -16.53,
+        "leader": {
+          "leader_code": "000721",
+          "leader_name": "西安饮食",
+          "leader_pct": 58.29,
+          "stock_pct": 9.06,
+          "gain_ratio": 0.16,
+          "dd_ratio": 2.24,
+          "corr": 0.2,
+          "label": "不同步",
+          "bad_follower": false
+        },
+        "bad_follower": false
+      }
+    },
+    {
+      "code": "600980",
+      "name": "北矿科技",
+      "close": null,
+      "score": null,
+      "board": "",
+      "raw": {
+        "code": "600980",
+        "name": "北矿科技",
+        "big_day": "2026-12-02",
+        "big_pct": 9.1,
+        "vr": 1.61,
+        "gap": 6,
+        "depth": 448.0,
+        "body": 0.5,
+        "tip_pct": 4.53,
+        "tip_close": 18.01,
+        "amp15": 22.4,
+        "cv15": 5.65,
+        "shrink": 2.966,
+        "tip_date": "2026-12-10",
+        "level": "主策略",
+        "gates": "拦过拦拦"
+      },
+      "theme": {
+        "code": "600980",
+        "themes": [
+          "国企改革",
+          "3D打印",
+          "绿色电力"
+        ],
+        "best_theme": "国企改革",
+        "is_leader": false,
+        "style": "弱势题材",
+        "strong": false,
+        "theme_pct1": 1.38,
+        "theme_pct5": -0.83,
+        "theme_rank": 119,
+        "theme_leaders": [
+          {
+            "code": "000721",
+            "name": "西安饮食",
+            "pct1": 10.07,
+            "pct5": 34.25,
+            "streak": 4
+          },
+          {
+            "code": "002786",
+            "name": "银宝山新",
+            "pct1": 9.94,
+            "pct5": 24.64,
+            "streak": 3
+          },
+          {
+            "code": "000888",
+            "name": "峨眉山Ａ",
+            "pct1": 9.98,
+            "pct5": 26.06,
+            "streak": 2
+          }
+        ],
+        "stock_pct1": 4.53,
+        "stock_pct5": -6.83,
+        "leader": {
+          "leader_code": "000721",
+          "leader_name": "西安饮食",
+          "leader_pct": 58.29,
+          "stock_pct": 17.41,
+          "gain_ratio": 0.3,
+          "dd_ratio": 1.61,
+          "corr": 0.4,
+          "label": "劣跟风(涨少跌多)",
+          "bad_follower": true
+        },
+        "bad_follower": true
+      }
+    },
+    {
+      "code": "002809",
+      "name": "红墙股份",
+      "close": null,
+      "score": null,
+      "board": "",
+      "raw": {
+        "code": "002809",
+        "name": "红墙股份",
+        "big_day": "2026-12-03",
+        "big_pct": 9.1,
+        "vr": 1.89,
+        "gap": 5,
+        "depth": 355.0,
+        "body": 0.2,
+        "tip_pct": 2.35,
+        "tip_close": 6.52,
+        "amp15": 29.6,
+        "cv15": 7.39,
+        "shrink": 1.852,
+        "tip_date": "2026-12-10",
+        "level": "主策略",
+        "gates": "过拦拦拦"
+      },
+      "theme": {
+        "code": "002809",
+        "themes": [
+          "装配式建筑",
+          "雅下水电概念",
+          "京津冀一体化"
+        ],
+        "best_theme": "装配式建筑",
+        "is_leader": false,
+        "style": "弱势题材",
+        "strong": false,
+        "theme_pct1": 1.95,
+        "theme_pct5": -1.14,
+        "theme_rank": 93,
+        "theme_leaders": [
+          {
+            "code": "002811",
+            "name": "郑中设计",
+            "pct1": 10.0,
+            "pct5": 5.44,
+            "streak": 1
+          },
+          {
+            "code": "603273",
+            "name": "天元智能",
+            "pct1": 2.51,
+            "pct5": 18.47,
+            "streak": 0
+          },
+          {
+            "code": "605122",
+            "name": "四方新材",
+            "pct1": 2.61,
+            "pct5": 17.81,
+            "streak": 0
+          }
+        ],
+        "stock_pct1": 2.35,
+        "stock_pct5": -9.19,
+        "leader": {
+          "leader_code": "002811",
+          "leader_name": "郑中设计",
+          "leader_pct": 11.25,
+          "stock_pct": 10.51,
+          "gain_ratio": 0.93,
+          "dd_ratio": 1.07,
+          "corr": 0.48,
+          "label": "同步",
+          "bad_follower": false
+        },
+        "bad_follower": false
+      }
+    },
+    {
+      "code": "920304",
+      "name": "迪尔化工",
+      "close": null,
+      "score": null,
+      "board": "",
+      "raw": {
+        "code": "920304",
+        "name": "迪尔化工",
+        "big_day": "2026-12-03",
+        "big_pct": 23.0,
+        "vr": 2.45,
+        "gap": 5,
+        "depth": 338.7,
+        "body": 0.62,
+        "tip_pct": -0.26,
+        "tip_close": 7.8,
+        "amp15": 21.3,
+        "cv15": 4.79,
+        "shrink": 5.22,
+        "tip_date": "2026-12-10",
+        "level": "主策略",
+        "gates": "过过拦拦"
+      },
+      "theme": {
+        "code": "920304",
+        "themes": [
+          "光热发电",
+          "储能",
+          "化肥"
+        ],
+        "best_theme": "光热发电",
+        "is_leader": false,
+        "style": "弱势题材",
+        "strong": false,
+        "theme_pct1": 1.09,
+        "theme_pct5": -2.25,
+        "theme_rank": 257,
+        "theme_leaders": [
+          {
+            "code": "603169",
+            "name": "兰石重装",
+            "pct1": -0.49,
+            "pct5": 17.37,
+            "streak": 0
+          },
+          {
+            "code": "002272",
+            "name": "川润股份",
+            "pct1": -3.13,
+            "pct5": 9.93,
+            "streak": 0
+          },
+          {
+            "code": "002534",
+            "name": "西子洁能",
+            "pct1": -0.43,
+            "pct5": 4.15,
+            "streak": 0
+          }
+        ],
+        "stock_pct1": -0.26,
+        "stock_pct5": -22.62,
+        "leader": {
+          "leader_code": "603169",
+          "leader_name": "兰石重装",
+          "leader_pct": 37.87,
+          "stock_pct": 4.84,
+          "gain_ratio": 0.13,
+          "dd_ratio": 6.59,
+          "corr": 0.38,
+          "label": "不同步",
+          "bad_follower": false
+        },
+        "bad_follower": false
+      }
+    },
+    {
+      "code": "688549",
+      "name": "中巨芯-U",
+      "close": null,
+      "score": null,
+      "board": "",
+      "raw": {
+        "code": "688549",
+        "name": "中巨芯-U",
+        "big_day": "2026-12-03",
+        "big_pct": 9.4,
+        "vr": 1.57,
+        "gap": 5,
+        "depth": 229.1,
+        "body": 0.91,
+        "tip_pct": 4.86,
+        "tip_close": 17.49,
+        "amp15": 39.4,
+        "cv15": 7.72,
+        "shrink": 109.657,
+        "tip_date": "2026-12-10",
+        "level": "主策略",
+        "gates": "拦过拦拦"
+      },
+      "theme": {
+        "code": "688549",
+        "themes": [
+          "国家大基金持股",
+          "存储芯片",
+          "中芯国际概念"
+        ],
+        "best_theme": "国家大基金持股",
+        "is_leader": false,
+        "style": "弱势题材",
+        "strong": false,
+        "theme_pct1": 1.65,
+        "theme_pct5": -1.31,
+        "theme_rank": 125,
+        "theme_leaders": [
+          {
+            "code": "688797",
+            "name": "臻宝科技",
+            "pct1": 20.0,
+            "pct5": 11.99,
+            "streak": 1
+          },
+          {
+            "code": "688262",
+            "name": "国芯科技",
+            "pct1": 4.16,
+            "pct5": 20.58,
+            "streak": 0
+          },
+          {
+            "code": "688361",
+            "name": "中科飞测",
+            "pct1": 1.6,
+            "pct5": 13.67,
+            "streak": 0
+          }
+        ],
+        "stock_pct1": 4.86,
+        "stock_pct5": -8.95,
+        "leader": {
+          "leader_code": "688797",
+          "leader_name": "臻宝科技",
+          "leader_pct": 47.63,
+          "stock_pct": 26.92,
+          "gain_ratio": 0.57,
+          "dd_ratio": 1.87,
+          "corr": 0.7,
+          "label": "劣跟风(涨少跌多)",
+          "bad_follower": true
+        },
+        "bad_follower": true
+      }
+    },
+    {
+      "code": "688268",
+      "name": "华特气体",
+      "close": null,
+      "score": null,
+      "board": "",
+      "raw": {
+        "code": "688268",
+        "name": "华特气体",
+        "big_day": "2026-12-03",
+        "big_pct": 15.0,
+        "vr": 2.26,
+        "gap": 5,
+        "depth": 184.2,
+        "body": 11.03,
+        "tip_pct": 2.72,
+        "tip_close": 95.7,
+        "amp15": 40.4,
+        "cv15": 7.74,
+        "shrink": 117.27,
+        "tip_date": "2026-12-10",
+        "level": "主策略",
+        "gates": "过过拦拦"
+      },
+      "theme": {
+        "code": "688268",
+        "themes": [
+          "存储芯片",
+          "核电",
+          "中芯国际概念"
+        ],
+        "best_theme": "存储芯片",
+        "is_leader": false,
+        "style": "弱势题材",
+        "strong": false,
+        "theme_pct1": 2.01,
+        "theme_pct5": -2.62,
+        "theme_rank": 181,
+        "theme_leaders": [
+          {
+            "code": "603316",
+            "name": "诚邦股份",
+            "pct1": 9.97,
+            "pct5": 21.09,
+            "streak": 3
+          },
+          {
+            "code": "603360",
+            "name": "百傲化学",
+            "pct1": 10.04,
+            "pct5": 8.99,
+            "streak": 3
+          },
+          {
+            "code": "603203",
+            "name": "快克智能",
+            "pct1": 10.0,
+            "pct5": 15.79,
+            "streak": 2
+          }
+        ],
+        "stock_pct1": 2.72,
+        "stock_pct5": -19.6,
+        "leader": {
+          "leader_code": "603316",
+          "leader_name": "诚邦股份",
+          "leader_pct": 46.59,
+          "stock_pct": 18.53,
+          "gain_ratio": 0.4,
+          "dd_ratio": 2.87,
+          "corr": 0.61,
+          "label": "劣跟风(涨少跌多)",
+          "bad_follower": true
+        },
+        "bad_follower": true
+      }
+    },
+    {
+      "code": "002549",
+      "name": "凯美特气",
+      "close": null,
+      "score": null,
+      "board": "",
+      "raw": {
+        "code": "002549",
+        "name": "凯美特气",
+        "big_day": "2026-12-03",
+        "big_pct": 9.1,
+        "vr": 1.86,
+        "gap": 5,
+        "depth": 170.8,
+        "body": 0.72,
+        "tip_pct": -0.09,
+        "tip_close": 11.31,
+        "amp15": 32.3,
+        "cv15": 5.43,
+        "shrink": 0.828,
+        "tip_date": "2026-12-10",
+        "level": "主策略",
+        "gates": "过过拦拦"
+      },
+      "theme": {
+        "code": "002549",
+        "themes": [
+          "啤酒概念",
+          "冷链物流",
+          "眼科医疗"
+        ],
+        "best_theme": "啤酒概念",
+        "is_leader": true,
+        "style": "龙头",
+        "strong": true,
+        "theme_pct1": 2.85,
+        "theme_pct5": 4.53,
+        "theme_rank": 3,
+        "theme_leaders": [
+          {
+            "code": "000888",
+            "name": "峨眉山Ａ",
+            "pct1": 9.98,
+            "pct5": 26.06,
+            "streak": 2
+          },
+          {
+            "code": "603919",
+            "name": "金徽酒",
+            "pct1": 1.5,
+            "pct5": 21.48,
+            "streak": 0
+          },
+          {
+            "code": "000417",
+            "name": "合百集团",
+            "pct1": 6.0,
+            "pct5": 16.37,
+            "streak": 0
+          }
+        ],
+        "stock_pct1": -0.09,
+        "stock_pct5": -10.24,
+        "leader": {
+          "leader_code": "000888",
+          "leader_name": "峨眉山Ａ",
+          "leader_pct": 22.98,
+          "stock_pct": 12.87,
+          "gain_ratio": 0.56,
+          "dd_ratio": 2.23,
+          "corr": -0.2,
+          "label": "不同步",
+          "bad_follower": false
+        },
+        "bad_follower": false
+      }
+    },
+    {
+      "code": "600381",
+      "name": "青海春天",
+      "close": null,
+      "score": null,
+      "board": "",
+      "raw": {
+        "code": "600381",
+        "name": "青海春天",
+        "big_day": "2026-12-07",
+        "big_pct": 34.8,
+        "vr": 3.24,
+        "gap": 3,
+        "depth": 88.1,
+        "body": 0.63,
+        "tip_pct": 10.08,
+        "tip_close": 5.79,
+        "amp15": 28.4,
+        "cv15": 5.08,
+        "shrink": 1.645,
+        "tip_date": "2026-12-10",
+        "level": "主策略",
+        "gates": "拦过过拦"
+      },
+      "theme": {
+        "code": "600381",
+        "themes": [
+          "白酒概念",
+          "西部大开发",
+          "摘帽"
+        ],
+        "best_theme": "白酒概念",
+        "is_leader": true,
+        "style": "龙头",
+        "strong": true,
+        "theme_pct1": 3.28,
+        "theme_pct5": 5.71,
+        "theme_rank": 2,
+        "theme_leaders": [
+          {
+            "code": "600381",
+            "name": "青海春天",
+            "pct1": 10.08,
+            "pct5": 50.78,
+            "streak": 1
+          },
+          {
+            "code": "600702",
+            "name": "舍得酒业",
+            "pct1": 9.99,
+            "pct5": 16.46,
+            "streak": 1
+          },
+          {
+            "code": "000799",
+            "name": "酒鬼酒",
+            "pct1": 10.02,
+            "pct5": 11.91,
+            "streak": 1
+          }
+        ],
+        "stock_pct1": 10.08,
+        "stock_pct5": 50.78,
+        "leader": {
+          "leader_code": "600381",
+          "leader_name": "青海春天",
+          "leader_pct": null,
+          "stock_pct": null,
+          "gain_ratio": null,
+          "dd_ratio": null,
+          "corr": null,
+          "label": "龙头本身",
+          "bad_follower": false
+        },
+        "bad_follower": false
+      }
+    },
+    {
+      "code": "002316",
+      "name": "亚联发展",
+      "close": null,
+      "score": null,
+      "board": "",
+      "raw": {
+        "code": "002316",
+        "name": "亚联发展",
+        "big_day": "2026-12-03",
+        "big_pct": 9.0,
+        "vr": 1.92,
+        "gap": 5,
+        "depth": 71.1,
+        "body": 0.38,
+        "tip_pct": 1.05,
+        "tip_close": 3.85,
+        "amp15": 32.7,
+        "cv15": 8.33,
+        "shrink": 1.541,
+        "tip_date": "2026-12-10",
+        "level": "主策略",
+        "gates": "过过过拦"
+      },
+      "theme": {
+        "code": "002316",
+        "themes": [
+          "网络安全",
+          "粮食概念",
+          "区块链"
+        ],
+        "best_theme": "网络安全",
+        "is_leader": false,
+        "style": "弱势题材",
+        "strong": false,
+        "theme_pct1": 1.57,
+        "theme_pct5": -0.18,
+        "theme_rank": 76,
+        "theme_leaders": [
+          {
+            "code": "002467",
+            "name": "二六三",
+            "pct1": 10.06,
+            "pct5": 27.11,
+            "streak": 3
+          },
+          {
+            "code": "002017",
+            "name": "东信和平",
+            "pct1": 10.03,
+            "pct5": 21.45,
+            "streak": 2
+          },
+          {
+            "code": "002104",
+            "name": "恒宝股份",
+            "pct1": 10.03,
+            "pct5": 18.16,
+            "streak": 1
+          }
+        ],
+        "stock_pct1": 1.05,
+        "stock_pct5": -8.77,
+        "leader": {
+          "leader_code": "002467",
+          "leader_name": "二六三",
+          "leader_pct": 43.08,
+          "stock_pct": 16.31,
+          "gain_ratio": 0.38,
+          "dd_ratio": 3.02,
+          "corr": 0.46,
+          "label": "劣跟风(涨少跌多)",
+          "bad_follower": true
+        },
+        "bad_follower": true
+      }
+    },
+    {
+      "code": "600571",
+      "name": "信雅达",
+      "close": null,
+      "score": null,
+      "board": "",
+      "raw": {
+        "code": "600571",
+        "name": "信雅达",
+        "big_day": "2026-12-04",
+        "big_pct": 9.1,
+        "vr": 2.28,
+        "gap": 4,
+        "depth": 69.6,
+        "body": 0.51,
+        "tip_pct": 5.75,
+        "tip_close": 10.85,
+        "amp15": 28.3,
+        "cv15": 6.43,
+        "shrink": 3.475,
+        "tip_date": "2026-12-10",
+        "level": "主策略",
+        "gates": "拦过过拦"
+      },
+      "theme": {
+        "code": "600571",
+        "themes": [
+          "移动支付",
+          "跨境支付(CIPS)",
+          "量子科技"
+        ],
+        "best_theme": "移动支付",
+        "is_leader": false,
+        "style": "强相关",
+        "strong": true,
+        "theme_pct1": 1.95,
+        "theme_pct5": 2.69,
+        "theme_rank": 14,
+        "theme_leaders": [
+          {
+            "code": "002017",
+            "name": "东信和平",
+            "pct1": 10.03,
+            "pct5": 21.45,
+            "streak": 2
+          },
+          {
+            "code": "002104",
+            "name": "恒宝股份",
+            "pct1": 10.03,
+            "pct5": 18.16,
+            "streak": 1
+          },
+          {
+            "code": "002268",
+            "name": "电科网安",
+            "pct1": 3.95,
+            "pct5": 52.24,
+            "streak": 0
+          }
+        ],
+        "stock_pct1": 5.75,
+        "stock_pct5": 11.63,
+        "leader": {
+          "leader_code": "002017",
+          "leader_name": "东信和平",
+          "leader_pct": 49.2,
+          "stock_pct": 37.69,
+          "gain_ratio": 0.77,
+          "dd_ratio": 0.93,
+          "corr": 0.73,
+          "label": "同步",
+          "bad_follower": false
+        },
+        "bad_follower": false
+      }
+    },
+    {
+      "code": "003042",
+      "name": "中农联合",
+      "close": null,
+      "score": null,
+      "board": "",
+      "raw": {
+        "code": "003042",
+        "name": "中农联合",
+        "big_day": "2026-12-03",
+        "big_pct": 9.1,
+        "vr": 2.15,
+        "gap": 5,
+        "depth": 59.6,
+        "body": 1.15,
+        "tip_pct": 2.88,
+        "tip_close": 11.78,
+        "amp15": 26.2,
+        "cv15": 6.3,
+        "shrink": 1.362,
+        "tip_date": "2026-12-10",
+        "level": "主策略",
+        "gates": "过过过拦"
+      },
+      "theme": {
+        "code": "003042",
+        "themes": [
+          "乡村振兴",
+          "供销社",
+          "中俄贸易概念"
+        ],
+        "best_theme": "乡村振兴",
+        "is_leader": false,
+        "style": "弱势题材",
+        "strong": false,
+        "theme_pct1": 1.93,
+        "theme_pct5": -0.66,
+        "theme_rank": 74,
+        "theme_leaders": [
+          {
+            "code": "605179",
+            "name": "一鸣食品",
+            "pct1": 10.01,
+            "pct5": 14.26,
+            "streak": 1
+          },
+          {
+            "code": "002642",
+            "name": "荣联科技",
+            "pct1": 9.97,
+            "pct5": 11.19,
+            "streak": 1
+          },
+          {
+            "code": "600712",
+            "name": "南宁百货",
+            "pct1": 9.93,
+            "pct5": 7.14,
+            "streak": 1
+          }
+        ],
+        "stock_pct1": 2.88,
+        "stock_pct5": -7.1,
+        "leader": {
+          "leader_code": "605179",
+          "leader_name": "一鸣食品",
+          "leader_pct": 20.32,
+          "stock_pct": 13.93,
+          "gain_ratio": 0.69,
+          "dd_ratio": 1.34,
+          "corr": 0.49,
+          "label": "劣跟风(涨少跌多)",
+          "bad_follower": true
+        },
+        "bad_follower": true
+      }
+    },
+    {
+      "code": "300287",
+      "name": "飞利信",
+      "close": null,
+      "score": null,
+      "board": "",
+      "raw": {
+        "code": "300287",
+        "name": "飞利信",
+        "big_day": "2026-12-02",
+        "big_pct": 16.7,
+        "vr": 1.62,
+        "gap": 6,
+        "depth": 54.1,
+        "body": 0.74,
+        "tip_pct": 0.49,
+        "tip_close": 4.11,
+        "amp15": 35.5,
+        "cv15": 6.69,
+        "shrink": 4.499,
+        "tip_date": "2026-12-10",
+        "level": "主策略",
+        "gates": "过过过拦"
+      },
+      "theme": {
+        "code": "300287",
+        "themes": [
+          "乡村振兴",
+          "网络安全",
+          "Web3.0"
+        ],
+        "best_theme": "乡村振兴",
+        "is_leader": false,
+        "style": "弱势题材",
+        "strong": false,
+        "theme_pct1": 1.93,
+        "theme_pct5": -0.66,
+        "theme_rank": 74,
+        "theme_leaders": [
+          {
+            "code": "605179",
+            "name": "一鸣食品",
+            "pct1": 10.01,
+            "pct5": 14.26,
+            "streak": 1
+          },
+          {
+            "code": "002642",
+            "name": "荣联科技",
+            "pct1": 9.97,
+            "pct5": 11.19,
+            "streak": 1
+          },
+          {
+            "code": "600712",
+            "name": "南宁百货",
+            "pct1": 9.93,
+            "pct5": 7.14,
+            "streak": 1
+          }
+        ],
+        "stock_pct1": 0.49,
+        "stock_pct5": -8.46,
+        "leader": {
+          "leader_code": "605179",
+          "leader_name": "一鸣食品",
+          "leader_pct": 20.32,
+          "stock_pct": 10.48,
+          "gain_ratio": 0.52,
+          "dd_ratio": 1.84,
+          "corr": 0.31,
+          "label": "不同步",
+          "bad_follower": false
+        },
+        "bad_follower": false
+      }
+    },
+    {
+      "code": "301208",
+      "name": "中亦科技",
+      "close": null,
+      "score": null,
+      "board": "",
+      "raw": {
+        "code": "301208",
+        "name": "中亦科技",
+        "big_day": "2026-12-03",
+        "big_pct": 16.7,
+        "vr": 1.72,
+        "gap": 5,
+        "depth": 42.8,
+        "body": 5.72,
+        "tip_pct": 7.83,
+        "tip_close": 29.05,
+        "amp15": 34.4,
+        "cv15": 7.12,
+        "shrink": 3.4,
+        "tip_date": "2026-12-10",
+        "level": "主策略",
+        "gates": "拦过过拦"
+      },
+      "theme": {
+        "code": "301208",
+        "themes": [
+          "数字货币",
+          "跨境支付(CIPS)",
+          "网络安全"
+        ],
+        "best_theme": "数字货币",
+        "is_leader": false,
+        "style": "强相关",
+        "strong": true,
+        "theme_pct1": 2.3,
+        "theme_pct5": 2.2,
+        "theme_rank": 13,
+        "theme_leaders": [
+          {
+            "code": "002017",
+            "name": "东信和平",
+            "pct1": 10.03,
+            "pct5": 21.45,
+            "streak": 2
+          },
+          {
+            "code": "002104",
+            "name": "恒宝股份",
+            "pct1": 10.03,
+            "pct5": 18.16,
+            "streak": 1
+          },
+          {
+            "code": "002123",
+            "name": "梦网科技",
+            "pct1": 10.01,
+            "pct5": 11.22,
+            "streak": 1
+          }
+        ],
+        "stock_pct1": 7.83,
+        "stock_pct5": -9.53,
+        "leader": {
+          "leader_code": "002017",
+          "leader_name": "东信和平",
+          "leader_pct": 49.2,
+          "stock_pct": 39.13,
+          "gain_ratio": 0.8,
+          "dd_ratio": 2.11,
+          "corr": 0.32,
+          "label": "不同步",
+          "bad_follower": false
+        },
+        "bad_follower": false
+      }
+    },
+    {
+      "code": "000564",
+      "name": "供销大集",
+      "close": null,
+      "score": null,
+      "board": "",
+      "raw": {
+        "code": "000564",
+        "name": "供销大集",
+        "big_day": "2026-12-03",
+        "big_pct": 9.2,
+        "vr": 1.75,
+        "gap": 5,
+        "depth": 42.3,
+        "body": 0.13,
+        "tip_pct": 2.29,
+        "tip_close": 1.34,
+        "amp15": 17.2,
+        "cv15": 3.95,
+        "shrink": 1.905,
+        "tip_date": "2026-12-10",
+        "level": "主策略",
+        "gates": "过拦过拦"
+      },
+      "theme": {
+        "code": "000564",
+        "themes": [
+          "免税店",
+          "网红经济",
+          "自由贸易港"
+        ],
+        "best_theme": "免税店",
+        "is_leader": false,
+        "style": "跟风",
+        "strong": true,
+        "theme_pct1": 3.39,
+        "theme_pct5": 1.88,
+        "theme_rank": 6,
+        "theme_leaders": [
+          {
+            "code": "600712",
+            "name": "南宁百货",
+            "pct1": 9.93,
+            "pct5": 7.14,
+            "streak": 1
+          },
+          {
+            "code": "600185",
+            "name": "珠免集团",
+            "pct1": 10.02,
+            "pct5": 0.41,
+            "streak": 1
+          },
+          {
+            "code": "000796",
+            "name": "凯撒旅业",
+            "pct1": 5.1,
+            "pct5": 8.2,
+            "streak": 0
+          }
+        ],
+        "stock_pct1": 2.29,
+        "stock_pct5": -5.63,
+        "leader": {
+          "leader_code": "600712",
+          "leader_name": "南宁百货",
+          "leader_pct": 12.59,
+          "stock_pct": 10.74,
+          "gain_ratio": 0.85,
+          "dd_ratio": 1.13,
+          "corr": 0.52,
+          "label": "同步",
+          "bad_follower": false
+        },
+        "bad_follower": false
+      }
+    },
+    {
+      "code": "301153",
+      "name": "中科江南",
+      "close": null,
+      "score": null,
+      "board": "",
+      "raw": {
+        "code": "301153",
+        "name": "中科江南",
+        "big_day": "2026-12-03",
+        "big_pct": 16.7,
+        "vr": 2.16,
+        "gap": 5,
+        "depth": 41.6,
+        "body": 3.34,
+        "tip_pct": 3.06,
+        "tip_close": 18.55,
+        "amp15": 29.6,
+        "cv15": 5.95,
+        "shrink": 2.614,
+        "tip_date": "2026-12-10",
+        "level": "主策略",
+        "gates": "拦过过拦"
+      },
+      "theme": {
+        "code": "301153",
+        "themes": [
+          "数字货币",
+          "移动支付",
+          "电子身份证"
+        ],
+        "best_theme": "数字货币",
+        "is_leader": false,
+        "style": "强相关",
+        "strong": true,
+        "theme_pct1": 2.3,
+        "theme_pct5": 2.2,
+        "theme_rank": 13,
+        "theme_leaders": [
+          {
+            "code": "002017",
+            "name": "东信和平",
+            "pct1": 10.03,
+            "pct5": 21.45,
+            "streak": 2
+          },
+          {
+            "code": "002104",
+            "name": "恒宝股份",
+            "pct1": 10.03,
+            "pct5": 18.16,
+            "streak": 1
+          },
+          {
+            "code": "002123",
+            "name": "梦网科技",
+            "pct1": 10.01,
+            "pct5": 11.22,
+            "streak": 1
+          }
+        ],
+        "stock_pct1": 3.06,
+        "stock_pct5": -10.43,
+        "leader": {
+          "leader_code": "002017",
+          "leader_name": "东信和平",
+          "leader_pct": 49.2,
+          "stock_pct": 29.27,
+          "gain_ratio": 0.59,
+          "dd_ratio": 1.66,
+          "corr": 0.34,
+          "label": "不同步",
+          "bad_follower": false
+        },
+        "bad_follower": false
+      }
+    },
+    {
+      "code": "000925",
+      "name": "众合科技",
+      "close": null,
+      "score": null,
+      "board": "",
+      "raw": {
+        "code": "000925",
+        "name": "众合科技",
+        "big_day": "2026-12-02",
+        "big_pct": 9.1,
+        "vr": 1.57,
+        "gap": 6,
+        "depth": 37.7,
+        "body": 0.57,
+        "tip_pct": 0.94,
+        "tip_close": 6.44,
+        "amp15": 30.6,
+        "cv15": 7.24,
+        "shrink": 0.75,
+        "tip_date": "2026-12-10",
+        "level": "主策略",
+        "gates": "过过过拦"
+      },
+      "theme": {
+        "code": "000925",
+        "themes": [
+          "数字水印",
+          "乡村振兴",
+          "合成生物"
+        ],
+        "best_theme": "数字水印",
+        "is_leader": false,
+        "style": "中性",
+        "strong": false,
+        "theme_pct1": 1.41,
+        "theme_pct5": 1.86,
+        "theme_rank": 28,
+        "theme_leaders": [
+          {
+            "code": "002268",
+            "name": "电科网安",
+            "pct1": 3.95,
+            "pct5": 52.24,
+            "streak": 0
+          },
+          {
+            "code": "003029",
+            "name": "吉大正元",
+            "pct1": -2.62,
+            "pct5": 21.38,
+            "streak": 0
+          },
+          {
+            "code": "002197",
+            "name": "证通电子",
+            "pct1": 1.36,
+            "pct5": 14.59,
+            "streak": 0
+          }
+        ],
+        "stock_pct1": 0.94,
+        "stock_pct5": -2.28,
+        "leader": {
+          "leader_code": "002268",
+          "leader_name": "电科网安",
+          "leader_pct": 108.19,
+          "stock_pct": 13.38,
+          "gain_ratio": 0.12,
+          "dd_ratio": 7.34,
+          "corr": -0.07,
+          "label": "不同步",
+          "bad_follower": false
+        },
+        "bad_follower": false
+      }
+    },
+    {
+      "code": "600130",
+      "name": "波导股份",
+      "close": null,
+      "score": null,
+      "board": "",
+      "raw": {
+        "code": "600130",
+        "name": "波导股份",
+        "big_day": "2026-12-02",
+        "big_pct": 9.2,
+        "vr": 2.05,
+        "gap": 6,
+        "depth": 28.3,
+        "body": 0.46,
+        "tip_pct": 1.24,
+        "tip_close": 4.08,
+        "amp15": 25.9,
+        "cv15": 6.73,
+        "shrink": 1.563,
+        "tip_date": "2026-12-10",
+        "level": "主策略",
+        "gates": "过过过拦"
+      },
+      "theme": {
+        "code": "600130",
+        "themes": [
+          "摘帽",
+          "人脸识别",
+          "消费电子概念"
+        ],
+        "best_theme": "摘帽",
+        "is_leader": false,
+        "style": "弱势题材",
+        "strong": false,
+        "theme_pct1": 1.97,
+        "theme_pct5": -2.02,
+        "theme_rank": 143,
+        "theme_leaders": [
+          {
+            "code": "600381",
+            "name": "青海春天",
+            "pct1": 10.08,
+            "pct5": 50.78,
+            "streak": 1
+          },
+          {
+            "code": "002868",
+            "name": "绿康生化",
+            "pct1": 10.0,
+            "pct5": 34.81,
+            "streak": 1
+          },
+          {
+            "code": "000430",
+            "name": "张家界",
+            "pct1": 10.02,
+            "pct5": 13.82,
+            "streak": 1
+          }
+        ],
+        "stock_pct1": 1.24,
+        "stock_pct5": -1.21,
+        "leader": {
+          "leader_code": "600381",
+          "leader_name": "青海春天",
+          "leader_pct": 50.78,
+          "stock_pct": 22.89,
+          "gain_ratio": 0.45,
+          "dd_ratio": 0.29,
+          "corr": 0.65,
+          "label": "跟风(涨少)",
+          "bad_follower": true
+        },
+        "bad_follower": true
+      }
+    },
+    {
+      "code": "603029",
+      "name": "天鹅股份",
+      "close": null,
+      "score": null,
+      "board": "",
+      "raw": {
+        "code": "603029",
+        "name": "天鹅股份",
+        "big_day": "2026-12-03",
+        "big_pct": 9.1,
+        "vr": 2.2,
+        "gap": 5,
+        "depth": 25.5,
+        "body": 1.59,
+        "tip_pct": 2.7,
+        "tip_close": 16.0,
+        "amp15": 31.4,
+        "cv15": 8.12,
+        "shrink": 0.791,
+        "tip_date": "2026-12-10",
+        "level": "主策略",
+        "gates": "过过过拦"
+      },
+      "theme": {
+        "code": "603029",
+        "themes": [
+          "乡村振兴",
+          "新疆振兴",
+          "供销社"
+        ],
+        "best_theme": "乡村振兴",
+        "is_leader": false,
+        "style": "弱势题材",
+        "strong": false,
+        "theme_pct1": 1.93,
+        "theme_pct5": -0.66,
+        "theme_rank": 74,
+        "theme_leaders": [
+          {
+            "code": "605179",
+            "name": "一鸣食品",
+            "pct1": 10.01,
+            "pct5": 14.26,
+            "streak": 1
+          },
+          {
+            "code": "002642",
+            "name": "荣联科技",
+            "pct1": 9.97,
+            "pct5": 11.19,
+            "streak": 1
+          },
+          {
+            "code": "600712",
+            "name": "南宁百货",
+            "pct1": 9.93,
+            "pct5": 7.14,
+            "streak": 1
+          }
+        ],
+        "stock_pct1": 2.7,
+        "stock_pct5": -3.38,
+        "leader": {
+          "leader_code": "605179",
+          "leader_name": "一鸣食品",
+          "leader_pct": 20.32,
+          "stock_pct": 22.89,
+          "gain_ratio": 1.13,
+          "dd_ratio": 1.44,
+          "corr": 0.37,
+          "label": "不同步",
+          "bad_follower": false
+        },
+        "bad_follower": false
+      }
+    },
+    {
+      "code": "688171",
+      "name": "纬德信息",
+      "close": null,
+      "score": null,
+      "board": "",
+      "raw": {
+        "code": "688171",
+        "name": "纬德信息",
+        "big_day": "2026-12-03",
+        "big_pct": 16.7,
+        "vr": 1.74,
+        "gap": 5,
+        "depth": 25.5,
+        "body": 4.16,
+        "tip_pct": 7.64,
+        "tip_close": 24.52,
+        "amp15": 38.6,
+        "cv15": 7.52,
+        "shrink": 161.178,
+        "tip_date": "2026-12-10",
+        "level": "主策略",
+        "gates": "拦过过拦"
+      },
+      "theme": {
+        "code": "688171",
+        "themes": [
+          "量子科技",
+          "数据安全",
+          "网络安全"
+        ],
+        "best_theme": "量子科技",
+        "is_leader": false,
+        "style": "中性",
+        "strong": false,
+        "theme_pct1": 1.56,
+        "theme_pct5": 1.72,
+        "theme_rank": 27,
+        "theme_leaders": [
+          {
+            "code": "002017",
+            "name": "东信和平",
+            "pct1": 10.03,
+            "pct5": 21.45,
+            "streak": 2
+          },
+          {
+            "code": "002104",
+            "name": "恒宝股份",
+            "pct1": 10.03,
+            "pct5": 18.16,
+            "streak": 1
+          },
+          {
+            "code": "600658",
+            "name": "电子城",
+            "pct1": 9.97,
+            "pct5": 10.3,
+            "streak": 1
+          }
+        ],
+        "stock_pct1": 7.64,
+        "stock_pct5": -2.15,
+        "leader": {
+          "leader_code": "002017",
+          "leader_name": "东信和平",
+          "leader_pct": 49.2,
+          "stock_pct": 44.92,
+          "gain_ratio": 0.91,
+          "dd_ratio": 1.79,
+          "corr": 0.3,
+          "label": "不同步",
+          "bad_follower": false
+        },
+        "bad_follower": false
+      }
+    },
+    {
+      "code": "920016",
+      "name": "中草香料",
+      "close": null,
+      "score": null,
+      "board": "",
+      "raw": {
+        "code": "920016",
+        "name": "中草香料",
+        "big_day": "2026-12-07",
+        "big_pct": 10.1,
+        "vr": 2.56,
+        "gap": 3,
+        "depth": 24.2,
+        "body": 1.28,
+        "tip_pct": 0.0,
+        "tip_close": 11.5,
+        "amp15": 25.7,
+        "cv15": 5.58,
+        "shrink": 2.973,
+        "tip_date": "2026-12-10",
+        "level": "主策略",
+        "gates": "过过过拦"
+      },
+      "theme": {
+        "code": "920016",
+        "themes": [
+          "烟草"
+        ],
+        "best_theme": "烟草",
+        "is_leader": false,
+        "style": "弱势题材",
+        "strong": false,
+        "theme_pct1": 2.33,
+        "theme_pct5": -0.68,
+        "theme_rank": 51,
+        "theme_leaders": [
+          {
+            "code": "000812",
+            "name": "陕西金叶",
+            "pct1": 10.12,
+            "pct5": 7.56,
+            "streak": 1
+          },
+          {
+            "code": "300741",
+            "name": "华宝股份",
+            "pct1": 11.56,
+            "pct5": 25.73,
+            "streak": 0
+          },
+          {
+            "code": "600830",
+            "name": "香溢融通",
+            "pct1": 5.96,
+            "pct5": 9.8,
+            "streak": 0
+          }
+        ],
+        "stock_pct1": 0.0,
+        "stock_pct5": -0.17,
+        "leader": {
+          "leader_code": "000812",
+          "leader_name": "陕西金叶",
+          "leader_pct": 18.21,
+          "stock_pct": 17.47,
+          "gain_ratio": 0.96,
+          "dd_ratio": 1.24,
+          "corr": 0.46,
+          "label": "跟风(跌多)",
+          "bad_follower": true
+        },
+        "bad_follower": true
+      }
+    },
+    {
+      "code": "603919",
+      "name": "金徽酒",
+      "close": null,
+      "score": null,
+      "board": "",
+      "raw": {
+        "code": "603919",
+        "name": "金徽酒",
+        "big_day": "2026-12-07",
+        "big_pct": 9.1,
+        "vr": 2.04,
+        "gap": 3,
+        "depth": 22.9,
+        "body": 1.7,
+        "tip_pct": 1.5,
+        "tip_close": 19.0,
+        "amp15": 20.3,
+        "cv15": 5.06,
+        "shrink": 1.34,
+        "tip_date": "2026-12-10",
+        "level": "主策略",
+        "gates": "过过过拦"
+      },
+      "theme": {
+        "code": "603919",
+        "themes": [
+          "白酒概念",
+          "啤酒概念",
+          "西部大开发"
+        ],
+        "best_theme": "白酒概念",
+        "is_leader": false,
+        "style": "跟风",
+        "strong": true,
+        "theme_pct1": 3.28,
+        "theme_pct5": 5.71,
+        "theme_rank": 2,
+        "theme_leaders": [
+          {
+            "code": "600381",
+            "name": "青海春天",
+            "pct1": 10.08,
+            "pct5": 50.78,
+            "streak": 1
+          },
+          {
+            "code": "600702",
+            "name": "舍得酒业",
+            "pct1": 9.99,
+            "pct5": 16.46,
+            "streak": 1
+          },
+          {
+            "code": "000799",
+            "name": "酒鬼酒",
+            "pct1": 10.02,
+            "pct5": 11.91,
+            "streak": 1
+          }
+        ],
+        "stock_pct1": 1.5,
+        "stock_pct5": 21.48,
+        "leader": {
+          "leader_code": "600381",
+          "leader_name": "青海春天",
+          "leader_pct": 50.78,
+          "stock_pct": 31.12,
+          "gain_ratio": 0.61,
+          "dd_ratio": 0.42,
+          "corr": 0.97,
+          "label": "跟风(涨少)",
+          "bad_follower": true
+        },
+        "bad_follower": true
+      }
+    },
+    {
+      "code": "300541",
+      "name": "先进数通",
+      "close": null,
+      "score": null,
+      "board": "",
+      "raw": {
+        "code": "300541",
+        "name": "先进数通",
+        "big_day": "2026-12-02",
+        "big_pct": 16.7,
+        "vr": 1.67,
+        "gap": 6,
+        "depth": 22.1,
+        "body": 1.72,
+        "tip_pct": 2.11,
+        "tip_close": 10.64,
+        "amp15": 31.6,
+        "cv15": 6.44,
+        "shrink": 5.271,
+        "tip_date": "2026-12-10",
+        "level": "主策略",
+        "gates": "过过过拦"
+      },
+      "theme": {
+        "code": "300541",
+        "themes": [
+          "数字货币",
+          "跨境支付(CIPS)",
+          "NFT概念"
+        ],
+        "best_theme": "数字货币",
+        "is_leader": false,
+        "style": "跟风",
+        "strong": true,
+        "theme_pct1": 2.3,
+        "theme_pct5": 2.2,
+        "theme_rank": 13,
+        "theme_leaders": [
+          {
+            "code": "002017",
+            "name": "东信和平",
+            "pct1": 10.03,
+            "pct5": 21.45,
+            "streak": 2
+          },
+          {
+            "code": "002104",
+            "name": "恒宝股份",
+            "pct1": 10.03,
+            "pct5": 18.16,
+            "streak": 1
+          },
+          {
+            "code": "002123",
+            "name": "梦网科技",
+            "pct1": 10.01,
+            "pct5": 11.22,
+            "streak": 1
+          }
+        ],
+        "stock_pct1": 2.11,
+        "stock_pct5": -8.43,
+        "leader": {
+          "leader_code": "002017",
+          "leader_name": "东信和平",
+          "leader_pct": 49.2,
+          "stock_pct": 34.01,
+          "gain_ratio": 0.69,
+          "dd_ratio": 1.7,
+          "corr": 0.15,
+          "label": "不同步",
+          "bad_follower": false
+        },
+        "bad_follower": false
+      }
+    },
+    {
+      "code": "300955",
+      "name": "嘉亨家化",
+      "close": null,
+      "score": null,
+      "board": "",
+      "raw": {
+        "code": "300955",
+        "name": "嘉亨家化",
+        "big_day": "2026-12-07",
+        "big_pct": 9.4,
+        "vr": 2.36,
+        "gap": 3,
+        "depth": 13.9,
+        "body": 1.94,
+        "tip_pct": 0.75,
+        "tip_close": 24.25,
+        "amp15": 27.5,
+        "cv15": 4.36,
+        "shrink": 0.53,
+        "tip_date": "2026-12-10",
+        "level": "主策略",
+        "gates": "过过拦过"
+      },
+      "theme": {
+        "code": "300955",
+        "themes": [
+          "三胎概念",
+          "海峡两岸"
+        ],
+        "best_theme": "三胎概念",
+        "is_leader": false,
+        "style": "中性",
+        "strong": false,
+        "theme_pct1": 2.59,
+        "theme_pct5": 0.35,
+        "theme_rank": 25,
+        "theme_leaders": [
+          {
+            "code": "605179",
+            "name": "一鸣食品",
+            "pct1": 10.01,
+            "pct5": 14.26,
+            "streak": 1
+          },
+          {
+            "code": "002570",
+            "name": "贝因美",
+            "pct1": 10.02,
+            "pct5": 14.18,
+            "streak": 1
+          },
+          {
+            "code": "002612",
+            "name": "朗姿股份",
+            "pct1": 10.01,
+            "pct5": 11.75,
+            "streak": 1
+          }
+        ],
+        "stock_pct1": 0.75,
+        "stock_pct5": 1.29,
+        "leader": {
+          "leader_code": "605179",
+          "leader_name": "一鸣食品",
+          "leader_pct": 20.32,
+          "stock_pct": 10.98,
+          "gain_ratio": 0.54,
+          "dd_ratio": 0.76,
+          "corr": 0.07,
+          "label": "不同步",
+          "bad_follower": false
+        },
+        "bad_follower": false
+      }
+    },
+    {
+      "code": "600235",
+      "name": "民丰特纸",
+      "close": null,
+      "score": null,
+      "board": "",
+      "raw": {
+        "code": "600235",
+        "name": "民丰特纸",
+        "big_day": "2026-12-07",
+        "big_pct": 9.2,
+        "vr": 2.87,
+        "gap": 3,
+        "depth": 5.8,
+        "body": 0.52,
+        "tip_pct": 3.91,
+        "tip_close": 5.58,
+        "amp15": 22.6,
+        "cv15": 5.14,
+        "shrink": 1.398,
+        "tip_date": "2026-12-10",
+        "level": "主策略",
+        "gates": "拦过拦拦"
+      },
+      "theme": {
+        "code": "600235",
+        "themes": [
+          "烟草",
+          "共同富裕示范区",
+          "国企改革"
+        ],
+        "best_theme": "烟草",
+        "is_leader": false,
+        "style": "弱势题材",
+        "strong": false,
+        "theme_pct1": 2.33,
+        "theme_pct5": -0.68,
+        "theme_rank": 51,
+        "theme_leaders": [
+          {
+            "code": "000812",
+            "name": "陕西金叶",
+            "pct1": 10.12,
+            "pct5": 7.56,
+            "streak": 1
+          },
+          {
+            "code": "300741",
+            "name": "华宝股份",
+            "pct1": 11.56,
+            "pct5": 25.73,
+            "streak": 0
+          },
+          {
+            "code": "600830",
+            "name": "香溢融通",
+            "pct1": 5.96,
+            "pct5": 9.8,
+            "streak": 0
+          }
+        ],
+        "stock_pct1": 3.91,
+        "stock_pct5": 3.14,
+        "leader": {
+          "leader_code": "000812",
+          "leader_name": "陕西金叶",
+          "leader_pct": 18.21,
+          "stock_pct": 18.98,
+          "gain_ratio": 1.04,
+          "dd_ratio": 1.17,
+          "corr": 0.68,
+          "label": "跟风(跌多)",
+          "bad_follower": true
+        },
+        "bad_follower": true
+      }
+    }
+  ],
+  "dropped": [],
+  "extra": {
+    "model_version": "V1.6",
+    "莲花重点1": [
+      {
+        "code": "002685",
+        "name": "华东重机",
+        "tip_date": "2026-12-02",
+        "s_date": "2026-12-10"
+      },
+      {
+        "code": "688517",
+        "name": "金冠电气",
+        "tip_date": "2026-12-03",
+        "s_date": "2026-12-10"
+      },
+      {
+        "code": "002687",
+        "name": "乔治白",
+        "tip_date": "2026-11-27",
+        "s_date": "2026-12-10"
+      }
+    ]
+  },
+  "gate": {
+    "lixin": 787,
+    "universe": 4472,
+    "dropped": 0
+  },
+  "written_at": "2026-12-10T21:42:31+08:00"
+}

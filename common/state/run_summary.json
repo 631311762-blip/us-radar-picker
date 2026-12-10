@@ -1,11 +1,23 @@
 {
-  "generated_at": "2026-12-10T21:26:00+08:00",
+  "generated_at": "2026-12-10T21:44:37+08:00",
   "results": [
+    {
+      "name": "lotus",
+      "label": "莲花模型 V1.4（下探实体一半战法·主策略V1.2+精选池四闸门）",
+      "exit": 0,
+      "seconds": 109.8
+    },
+    {
+      "name": "powei",
+      "label": "破位后上涨模型（假破位收复）",
+      "exit": 0,
+      "seconds": 157.9
+    },
     {
       "name": "zhushanglang",
       "label": "主升浪 V5·奥雅式突破",
       "exit": 0,
-      "seconds": 200.2
+      "seconds": 71.0
     }
   ],
   "settlements": [

@@ -1026,10 +1026,10 @@
    "entry": 17.2,
    "stop": 16.4,
    "start_date": "2026-12-04",
-   "status": "持有中",
-   "exit_date": null,
-   "exit_price": null,
-   "final_ret": 8.84,
+   "status": "到期",
+   "exit_date": "2026-12-10",
+   "exit_price": 19.0,
+   "final_ret": 10.47,
    "path": [
     {
      "date": "2026-12-04",
@@ -1050,6 +1050,11 @@
      "date": "2026-12-09",
      "close": 18.72,
      "ret_pct": 8.84
+    },
+    {
+     "date": "2026-12-10",
+     "close": 19.0,
+     "ret_pct": 10.47
     }
    ]
   },
@@ -1059,10 +1064,10 @@
    "entry": 7.32,
    "stop": 7.29,
    "start_date": "2026-12-07",
-   "status": "持有中",
-   "exit_date": null,
-   "exit_price": null,
-   "final_ret": 0.68,
+   "status": "已止损",
+   "exit_date": "2026-12-10",
+   "exit_price": 7.24,
+   "final_ret": -1.09,
    "path": [
     {
      "date": "2026-12-07",
@@ -1078,6 +1083,11 @@
      "date": "2026-12-09",
      "close": 7.37,
      "ret_pct": 0.68
+    },
+    {
+     "date": "2026-12-10",
+     "close": 7.24,
+     "ret_pct": -1.09
     }
    ]
   },
@@ -1090,7 +1100,7 @@
    "status": "持有中",
    "exit_date": null,
    "exit_price": null,
-   "final_ret": -1.03,
+   "final_ret": 2.08,
    "path": [
     {
      "date": "2026-12-07",
@@ -1106,6 +1116,11 @@
      "date": "2026-12-09",
      "close": 37.6,
      "ret_pct": -1.03
+    },
+    {
+     "date": "2026-12-10",
+     "close": 38.78,
+     "ret_pct": 2.08
     }
    ]
   },
@@ -1115,10 +1130,10 @@
    "entry": 4.57,
    "stop": 4.54,
    "start_date": "2026-12-07",
-   "status": "持有中",
-   "exit_date": null,
-   "exit_price": null,
-   "final_ret": -0.66,
+   "status": "已止损",
+   "exit_date": "2026-12-10",
+   "exit_price": 4.5,
+   "final_ret": -1.53,
    "path": [
     {
      "date": "2026-12-07",
@@ -1134,6 +1149,11 @@
      "date": "2026-12-09",
      "close": 4.54,
      "ret_pct": -0.66
+    },
+    {
+     "date": "2026-12-10",
+     "close": 4.5,
+     "ret_pct": -1.53
     }
    ]
   },
@@ -1146,7 +1166,7 @@
    "status": "持有中",
    "exit_date": null,
    "exit_price": null,
-   "final_ret": 4.62,
+   "final_ret": 9.24,
    "path": [
     {
      "date": "2026-12-07",
@@ -1162,6 +1182,11 @@
      "date": "2026-12-09",
      "close": 8.83,
      "ret_pct": 4.62
+    },
+    {
+     "date": "2026-12-10",
+     "close": 9.22,
+     "ret_pct": 9.24
     }
    ]
   },
@@ -1174,7 +1199,7 @@
    "status": "持有中",
    "exit_date": null,
    "exit_price": null,
-   "final_ret": -10.7,
+   "final_ret": -1.7,
    "path": [
     {
      "date": "2026-12-07",
@@ -1190,6 +1215,11 @@
      "date": "2026-12-09",
      "close": 5.26,
      "ret_pct": -10.7
+    },
+    {
+     "date": "2026-12-10",
+     "close": 5.79,
+     "ret_pct": -1.7
     }
    ]
   },
@@ -1230,7 +1260,7 @@
    "status": "持有中",
    "exit_date": null,
    "exit_price": null,
-   "final_ret": 0.52,
+   "final_ret": 3.99,
    "path": [
     {
      "date": "2026-12-08",
@@ -1241,6 +1271,11 @@
      "date": "2026-12-09",
      "close": 5.8,
      "ret_pct": 0.52
+    },
+    {
+     "date": "2026-12-10",
+     "close": 6.0,
+     "ret_pct": 3.99
     }
    ]
   },
@@ -1276,7 +1311,7 @@
    "status": "持有中",
    "exit_date": null,
    "exit_price": null,
-   "final_ret": -0.68,
+   "final_ret": -0.74,
    "path": [
     {
      "date": "2026-12-08",
@@ -1287,6 +1322,11 @@
      "date": "2026-12-09",
      "close": 14.71,
      "ret_pct": -0.68
+    },
+    {
+     "date": "2026-12-10",
+     "close": 14.7,
+     "ret_pct": -0.74
     }
    ]
   }

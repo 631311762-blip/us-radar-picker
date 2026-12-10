@@ -1,0 +1,1161 @@
+{
+  "date": "2026-12-10",
+  "model": "powei",
+  "count": 15,
+  "picks": [
+    {
+      "code": "601339",
+      "name": "百隆东方",
+      "close": 7.32,
+      "score": 17,
+      "board": "沪市主板",
+      "raw": {
+        "code": "601339",
+        "name": "百隆东方",
+        "board": "沪市主板",
+        "close": 7.32,
+        "score": 17,
+        "support": 7.29,
+        "break_day": "2026-11-24",
+        "sig_day": "2026-12-07",
+        "age": 3,
+        "break_to_sig": 9,
+        "vol_ratio": 1.39,
+        "sig_chg": 2.81,
+        "excess": 3.31,
+        "sector_follow": false,
+        "r5": -0.010928961748633892,
+        "r10": -0.010928961748633892,
+        "r20": -0.010928961748633892,
+        "hold3_ret": -0.0347,
+        "model": "powei"
+      }
+    },
+    {
+      "code": "002099",
+      "name": "海翔药业",
+      "close": 5.77,
+      "score": 30,
+      "board": "深市主板",
+      "raw": {
+        "code": "002099",
+        "name": "海翔药业",
+        "board": "深市主板",
+        "close": 5.77,
+        "score": 30,
+        "support": 5.68,
+        "break_day": "2026-11-25",
+        "sig_day": "2026-12-08",
+        "age": 2,
+        "break_to_sig": 9,
+        "vol_ratio": 0.89,
+        "sig_chg": 4.15,
+        "excess": 3.07,
+        "sector_follow": false,
+        "r5": 0.03986135181975747,
+        "r10": 0.03986135181975747,
+        "r20": 0.03986135181975747,
+        "hold3_ret": 0.0345,
+        "model": "powei"
+      },
+      "theme": {
+        "code": "002099",
+        "themes": [
+          "减肥药",
+          "创新药",
+          "仿制药一致性评价"
+        ],
+        "best_theme": "减肥药",
+        "is_leader": false,
+        "style": "弱势题材",
+        "strong": false,
+        "theme_pct1": 1.76,
+        "theme_pct5": -0.15,
+        "theme_rank": 64,
+        "theme_leaders": [
+          {
+            "code": "688621",
+            "name": "阳光诺和",
+            "pct1": 6.11,
+            "pct5": 14.77,
+            "streak": 0
+          },
+          {
+            "code": "301393",
+            "name": "昊帆生物",
+            "pct1": -0.96,
+            "pct5": 11.41,
+            "streak": 0
+          },
+          {
+            "code": "300896",
+            "name": "爱美客",
+            "pct1": 8.82,
+            "pct5": 9.97,
+            "streak": 0
+          }
+        ],
+        "stock_pct1": 3.45,
+        "stock_pct5": 9.09,
+        "leader": {
+          "leader_code": "688621",
+          "leader_name": "阳光诺和",
+          "leader_pct": 17.87,
+          "stock_pct": 14.29,
+          "gain_ratio": 0.8,
+          "dd_ratio": 0.46,
+          "corr": 0.34,
+          "label": "不同步",
+          "bad_follower": false
+        },
+        "bad_follower": false
+      }
+    },
+    {
+      "code": "000088",
+      "name": "盐 田 港",
+      "close": 4.57,
+      "score": 28,
+      "board": "深市主板",
+      "raw": {
+        "code": "000088",
+        "name": "盐 田 港",
+        "board": "深市主板",
+        "close": 4.57,
+        "score": 28,
+        "support": 4.54,
+        "break_day": "2026-12-04",
+        "sig_day": "2026-12-07",
+        "age": 3,
+        "break_to_sig": 1,
+        "vol_ratio": 1.61,
+        "sig_chg": 3.39,
+        "excess": 3.89,
+        "sector_follow": false,
+        "r5": -0.015317286652078876,
+        "r10": -0.015317286652078876,
+        "r20": -0.015317286652078876,
+        "hold3_ret": -0.0405,
+        "model": "powei"
+      },
+      "theme": {
+        "code": "000088",
+        "themes": [
+          "冷链物流",
+          "统一大市场",
+          "航运概念"
+        ],
+        "best_theme": "冷链物流",
+        "is_leader": false,
+        "style": "中性",
+        "strong": false,
+        "theme_pct1": 1.81,
+        "theme_pct5": 0.14,
+        "theme_rank": 50,
+        "theme_leaders": [
+          {
+            "code": "605179",
+            "name": "一鸣食品",
+            "pct1": 10.01,
+            "pct5": 14.26,
+            "streak": 1
+          },
+          {
+            "code": "000530",
+            "name": "冰山冷热",
+            "pct1": 10.05,
+            "pct5": -18.27,
+            "streak": 1
+          },
+          {
+            "code": "000521",
+            "name": "长虹美菱",
+            "pct1": -4.79,
+            "pct5": 39.47,
+            "streak": 0
+          }
+        ],
+        "stock_pct1": -0.88,
+        "stock_pct5": 0.45,
+        "leader": {
+          "leader_code": "605179",
+          "leader_name": "一鸣食品",
+          "leader_pct": 20.32,
+          "stock_pct": -0.66,
+          "gain_ratio": -0.03,
+          "dd_ratio": 0.54,
+          "corr": 0.05,
+          "label": "不同步",
+          "bad_follower": false
+        },
+        "bad_follower": false
+      }
+    },
+    {
+      "code": "301371",
+      "name": "敷尔佳",
+      "close": 20.55,
+      "score": 29,
+      "board": "创业板",
+      "raw": {
+        "code": "301371",
+        "name": "敷尔佳",
+        "board": "创业板",
+        "close": 20.55,
+        "score": 29,
+        "support": 20.3,
+        "break_day": "2026-11-20",
+        "sig_day": "2026-12-07",
+        "age": 3,
+        "break_to_sig": 10,
+        "vol_ratio": 2.15,
+        "sig_chg": 4.47,
+        "excess": 4.97,
+        "sector_follow": false,
+        "r5": 0.02092457420924565,
+        "r10": 0.02092457420924565,
+        "r20": 0.02092457420924565,
+        "hold3_ret": 0.0058,
+        "model": "powei"
+      },
+      "theme": {
+        "code": "301371",
+        "themes": [
+          "网红经济",
+          "医美概念",
+          "医药电商"
+        ],
+        "best_theme": "网红经济",
+        "is_leader": false,
+        "style": "中性",
+        "strong": false,
+        "theme_pct1": 2.8,
+        "theme_pct5": 0.29,
+        "theme_rank": 22,
+        "theme_leaders": [
+          {
+            "code": "002467",
+            "name": "二六三",
+            "pct1": 10.06,
+            "pct5": 27.11,
+            "streak": 3
+          },
+          {
+            "code": "002570",
+            "name": "贝因美",
+            "pct1": 10.02,
+            "pct5": 14.18,
+            "streak": 1
+          },
+          {
+            "code": "002612",
+            "name": "朗姿股份",
+            "pct1": 10.01,
+            "pct5": 11.75,
+            "streak": 1
+          }
+        ],
+        "stock_pct1": 3.15,
+        "stock_pct5": 4.85,
+        "leader": {
+          "leader_code": "002467",
+          "leader_name": "二六三",
+          "leader_pct": 43.08,
+          "stock_pct": 14.46,
+          "gain_ratio": 0.34,
+          "dd_ratio": 0.55,
+          "corr": 0.05,
+          "label": "不同步",
+          "bad_follower": false
+        },
+        "bad_follower": false
+      }
+    },
+    {
+      "code": "600298",
+      "name": "安琪酵母",
+      "close": 37.99,
+      "score": 21,
+      "board": "沪市主板",
+      "raw": {
+        "code": "600298",
+        "name": "安琪酵母",
+        "board": "沪市主板",
+        "close": 37.99,
+        "score": 21,
+        "support": 37.1,
+        "break_day": "2026-12-02",
+        "sig_day": "2026-12-07",
+        "age": 3,
+        "break_to_sig": 3,
+        "vol_ratio": 1.55,
+        "sig_chg": 4.66,
+        "excess": 5.16,
+        "sector_follow": false,
+        "r5": 0.020794946038431128,
+        "r10": 0.020794946038431128,
+        "r20": 0.020794946038431128,
+        "hold3_ret": 0.02,
+        "model": "powei"
+      },
+      "theme": {
+        "code": "600298",
+        "themes": [
+          "人造肉",
+          "维生素",
+          "合成生物"
+        ],
+        "best_theme": "人造肉",
+        "is_leader": false,
+        "style": "强相关",
+        "strong": true,
+        "theme_pct1": 2.74,
+        "theme_pct5": 1.82,
+        "theme_rank": 11,
+        "theme_leaders": [
+          {
+            "code": "300741",
+            "name": "华宝股份",
+            "pct1": 11.56,
+            "pct5": 25.73,
+            "streak": 0
+          },
+          {
+            "code": "003030",
+            "name": "祖名股份",
+            "pct1": 0.04,
+            "pct5": 8.1,
+            "streak": 0
+          },
+          {
+            "code": "003000",
+            "name": "劲仔食品",
+            "pct1": 4.29,
+            "pct5": 6.7,
+            "streak": 0
+          }
+        ],
+        "stock_pct1": 3.14,
+        "stock_pct5": 6.28,
+        "leader": {
+          "leader_code": "300741",
+          "leader_name": "华宝股份",
+          "leader_pct": 52.87,
+          "stock_pct": 2.95,
+          "gain_ratio": 0.06,
+          "dd_ratio": 0.39,
+          "corr": 0.59,
+          "label": "跟风(涨少)",
+          "bad_follower": true
+        },
+        "bad_follower": true
+      }
+    },
+    {
+      "code": "600694",
+      "name": "大商股份",
+      "close": 14.81,
+      "score": 19,
+      "board": "沪市主板",
+      "raw": {
+        "code": "600694",
+        "name": "大商股份",
+        "board": "沪市主板",
+        "close": 14.81,
+        "score": 19,
+        "support": 14.47,
+        "break_day": "2026-11-24",
+        "sig_day": "2026-12-08",
+        "age": 2,
+        "break_to_sig": 10,
+        "vol_ratio": 2.53,
+        "sig_chg": 3.86,
+        "excess": 2.78,
+        "sector_follow": false,
+        "r5": -0.00742741390952073,
+        "r10": -0.00742741390952073,
+        "r20": -0.00742741390952073,
+        "hold3_ret": null,
+        "model": "powei"
+      },
+      "theme": {
+        "code": "600694",
+        "themes": [
+          "免税店",
+          "高股息精选"
+        ],
+        "best_theme": "免税店",
+        "is_leader": false,
+        "style": "跟风",
+        "strong": true,
+        "theme_pct1": 3.39,
+        "theme_pct5": 1.88,
+        "theme_rank": 6,
+        "theme_leaders": [
+          {
+            "code": "600712",
+            "name": "南宁百货",
+            "pct1": 9.93,
+            "pct5": 7.14,
+            "streak": 1
+          },
+          {
+            "code": "600185",
+            "name": "珠免集团",
+            "pct1": 10.02,
+            "pct5": 0.41,
+            "streak": 1
+          },
+          {
+            "code": "000796",
+            "name": "凯撒旅业",
+            "pct1": 5.1,
+            "pct5": 8.2,
+            "streak": 0
+          }
+        ],
+        "stock_pct1": -0.07,
+        "stock_pct5": 4.48,
+        "leader": {
+          "leader_code": "600712",
+          "leader_name": "南宁百货",
+          "leader_pct": 12.59,
+          "stock_pct": 7.53,
+          "gain_ratio": 0.6,
+          "dd_ratio": 0.26,
+          "corr": 0.55,
+          "label": "跟风(涨少)",
+          "bad_follower": true
+        },
+        "bad_follower": true
+      }
+    },
+    {
+      "code": "600305",
+      "name": "恒顺醋业",
+      "close": 6.78,
+      "score": 38,
+      "board": "沪市主板",
+      "raw": {
+        "code": "600305",
+        "name": "恒顺醋业",
+        "board": "沪市主板",
+        "close": 6.78,
+        "score": 38,
+        "support": 6.66,
+        "break_day": "2026-12-04",
+        "sig_day": "2026-12-07",
+        "age": 3,
+        "break_to_sig": 1,
+        "vol_ratio": 3.03,
+        "sig_chg": 3.99,
+        "excess": 4.49,
+        "sector_follow": false,
+        "r5": 0.025073746312684442,
+        "r10": 0.025073746312684442,
+        "r20": 0.025073746312684442,
+        "hold3_ret": 0.0221,
+        "model": "powei"
+      },
+      "theme": {
+        "code": "600305",
+        "themes": [
+          "超级品牌",
+          "国企改革"
+        ],
+        "best_theme": "超级品牌",
+        "is_leader": false,
+        "style": "强相关",
+        "strong": true,
+        "theme_pct1": 2.21,
+        "theme_pct5": 4.05,
+        "theme_rank": 5,
+        "theme_leaders": [
+          {
+            "code": "600059",
+            "name": "古越龙山",
+            "pct1": 6.46,
+            "pct5": 18.26,
+            "streak": 0
+          },
+          {
+            "code": "002568",
+            "name": "百润股份",
+            "pct1": 3.19,
+            "pct5": 17.84,
+            "streak": 0
+          },
+          {
+            "code": "605499",
+            "name": "东鹏饮料",
+            "pct1": 3.32,
+            "pct5": 13.13,
+            "streak": 0
+          }
+        ],
+        "stock_pct1": 4.51,
+        "stock_pct5": 4.51,
+        "leader": {
+          "leader_code": "600059",
+          "leader_name": "古越龙山",
+          "leader_pct": 22.58,
+          "stock_pct": 4.67,
+          "gain_ratio": 0.21,
+          "dd_ratio": 0.83,
+          "corr": 0.85,
+          "label": "跟风(涨少)",
+          "bad_follower": true
+        },
+        "bad_follower": true
+      }
+    },
+    {
+      "code": "600256",
+      "name": "广汇能源",
+      "close": 6.81,
+      "score": 10,
+      "board": "沪市主板",
+      "raw": {
+        "code": "600256",
+        "name": "广汇能源",
+        "board": "沪市主板",
+        "close": 6.81,
+        "score": 10,
+        "support": 6.74,
+        "break_day": "2026-11-20",
+        "sig_day": "2026-12-07",
+        "age": 3,
+        "break_to_sig": 10,
+        "vol_ratio": 1.19,
+        "sig_chg": 5.91,
+        "excess": 6.41,
+        "sector_follow": false,
+        "r5": 0.058737151248164476,
+        "r10": 0.058737151248164476,
+        "r20": 0.058737151248164476,
+        "hold3_ret": 0.0169,
+        "model": "powei"
+      },
+      "theme": {
+        "code": "600256",
+        "themes": [
+          "西部大开发",
+          "新疆振兴",
+          "一带一路"
+        ],
+        "best_theme": "西部大开发",
+        "is_leader": false,
+        "style": "弱势题材",
+        "strong": false,
+        "theme_pct1": 1.73,
+        "theme_pct5": -1.11,
+        "theme_rank": 105,
+        "theme_leaders": [
+          {
+            "code": "000721",
+            "name": "西安饮食",
+            "pct1": 10.07,
+            "pct5": 34.25,
+            "streak": 4
+          },
+          {
+            "code": "000888",
+            "name": "峨眉山Ａ",
+            "pct1": 9.98,
+            "pct5": 26.06,
+            "streak": 2
+          },
+          {
+            "code": "600749",
+            "name": "西藏旅游",
+            "pct1": 9.97,
+            "pct5": 20.65,
+            "streak": 2
+          }
+        ],
+        "stock_pct1": -0.41,
+        "stock_pct5": 9.57,
+        "leader": {
+          "leader_code": "000721",
+          "leader_name": "西安饮食",
+          "leader_pct": 58.29,
+          "stock_pct": 13.54,
+          "gain_ratio": 0.23,
+          "dd_ratio": 0.45,
+          "corr": 0.63,
+          "label": "跟风(涨少)",
+          "bad_follower": true
+        },
+        "bad_follower": true
+      }
+    },
+    {
+      "code": "002345",
+      "name": "潮宏基",
+      "close": 8.44,
+      "score": 16,
+      "board": "深市主板",
+      "raw": {
+        "code": "002345",
+        "name": "潮宏基",
+        "board": "深市主板",
+        "close": 8.44,
+        "score": 16,
+        "support": 8.17,
+        "break_day": "2026-11-20",
+        "sig_day": "2026-12-07",
+        "age": 3,
+        "break_to_sig": 10,
+        "vol_ratio": 2.33,
+        "sig_chg": 6.97,
+        "excess": 7.47,
+        "sector_follow": false,
+        "r5": 0.09241706161137464,
+        "r10": 0.09241706161137464,
+        "r20": 0.09241706161137464,
+        "hold3_ret": 0.0313,
+        "model": "powei"
+      },
+      "theme": {
+        "code": "002345",
+        "themes": [
+          "NFT概念",
+          "IP经济(谷子经济)",
+          "高股息精选"
+        ],
+        "best_theme": "NFT概念",
+        "is_leader": false,
+        "style": "中性",
+        "strong": false,
+        "theme_pct1": 2.44,
+        "theme_pct5": 0.14,
+        "theme_rank": 31,
+        "theme_leaders": [
+          {
+            "code": "000888",
+            "name": "峨眉山Ａ",
+            "pct1": 9.98,
+            "pct5": 26.06,
+            "streak": 2
+          },
+          {
+            "code": "002570",
+            "name": "贝因美",
+            "pct1": 10.02,
+            "pct5": 14.18,
+            "streak": 1
+          },
+          {
+            "code": "000555",
+            "name": "神州信息",
+            "pct1": 3.05,
+            "pct5": 41.75,
+            "streak": 0
+          }
+        ],
+        "stock_pct1": 4.42,
+        "stock_pct5": 14.96,
+        "leader": {
+          "leader_code": "000888",
+          "leader_name": "峨眉山Ａ",
+          "leader_pct": 22.98,
+          "stock_pct": 23.1,
+          "gain_ratio": 1.0,
+          "dd_ratio": 0.4,
+          "corr": 0.08,
+          "label": "不同步",
+          "bad_follower": false
+        },
+        "bad_follower": false
+      }
+    },
+    {
+      "code": "003000",
+      "name": "劲仔食品",
+      "close": 8.99,
+      "score": 29,
+      "board": "深市主板",
+      "raw": {
+        "code": "003000",
+        "name": "劲仔食品",
+        "board": "深市主板",
+        "close": 8.99,
+        "score": 29,
+        "support": 9.12,
+        "break_day": "2026-11-20",
+        "sig_day": "2026-12-07",
+        "age": 3,
+        "break_to_sig": 10,
+        "vol_ratio": 1.87,
+        "sig_chg": 5.76,
+        "excess": 6.26,
+        "sector_follow": false,
+        "r5": 0.027808676307007785,
+        "r10": 0.027808676307007785,
+        "r20": 0.027808676307007785,
+        "hold3_ret": 0.0054,
+        "model": "powei"
+      },
+      "theme": {
+        "code": "003000",
+        "themes": [
+          "人造肉",
+          "网红经济",
+          "乡村振兴"
+        ],
+        "best_theme": "人造肉",
+        "is_leader": false,
+        "style": "强相关",
+        "strong": true,
+        "theme_pct1": 2.74,
+        "theme_pct5": 1.82,
+        "theme_rank": 11,
+        "theme_leaders": [
+          {
+            "code": "300741",
+            "name": "华宝股份",
+            "pct1": 11.56,
+            "pct5": 25.73,
+            "streak": 0
+          },
+          {
+            "code": "003030",
+            "name": "祖名股份",
+            "pct1": 0.04,
+            "pct5": 8.1,
+            "streak": 0
+          },
+          {
+            "code": "003000",
+            "name": "劲仔食品",
+            "pct1": 4.29,
+            "pct5": 6.7,
+            "streak": 0
+          }
+        ],
+        "stock_pct1": 4.29,
+        "stock_pct5": 6.7,
+        "leader": {
+          "leader_code": "300741",
+          "leader_name": "华宝股份",
+          "leader_pct": 52.87,
+          "stock_pct": 9.35,
+          "gain_ratio": 0.18,
+          "dd_ratio": 0.37,
+          "corr": 0.89,
+          "label": "跟风(涨少)",
+          "bad_follower": true
+        },
+        "bad_follower": true
+      }
+    },
+    {
+      "code": "002044",
+      "name": "美年健康",
+      "close": 4.42,
+      "score": 12,
+      "board": "深市主板",
+      "raw": {
+        "code": "002044",
+        "name": "美年健康",
+        "board": "深市主板",
+        "close": 4.42,
+        "score": 12,
+        "support": 4.55,
+        "break_day": "2026-11-20",
+        "sig_day": "2026-12-07",
+        "age": 3,
+        "break_to_sig": 10,
+        "vol_ratio": 1.13,
+        "sig_chg": 5.24,
+        "excess": 5.74,
+        "sector_follow": false,
+        "r5": 0.05429864253393668,
+        "r10": 0.05429864253393668,
+        "r20": 0.05429864253393668,
+        "hold3_ret": 0.0108,
+        "model": "powei"
+      },
+      "theme": {
+        "code": "002044",
+        "themes": [
+          "牙科医疗",
+          "养老概念",
+          "家庭医生"
+        ],
+        "best_theme": "牙科医疗",
+        "is_leader": false,
+        "style": "弱势题材",
+        "strong": false,
+        "theme_pct1": 2.65,
+        "theme_pct5": -0.19,
+        "theme_rank": 32,
+        "theme_leaders": [
+          {
+            "code": "002612",
+            "name": "朗姿股份",
+            "pct1": 10.01,
+            "pct5": 11.75,
+            "streak": 1
+          },
+          {
+            "code": "300963",
+            "name": "中洲特材",
+            "pct1": -1.46,
+            "pct5": 18.64,
+            "streak": 0
+          },
+          {
+            "code": "002044",
+            "name": "美年健康",
+            "pct1": 2.87,
+            "pct5": 7.62,
+            "streak": 0
+          }
+        ],
+        "stock_pct1": 2.87,
+        "stock_pct5": 7.62,
+        "leader": {
+          "leader_code": "002612",
+          "leader_name": "朗姿股份",
+          "leader_pct": 15.42,
+          "stock_pct": 12.83,
+          "gain_ratio": 0.83,
+          "dd_ratio": 1.04,
+          "corr": 0.68,
+          "label": "同步",
+          "bad_follower": false
+        },
+        "bad_follower": false
+      }
+    },
+    {
+      "code": "300662",
+      "name": "科锐国际",
+      "close": 20.0,
+      "score": 19,
+      "board": "创业板",
+      "raw": {
+        "code": "300662",
+        "name": "科锐国际",
+        "board": "创业板",
+        "close": 20.0,
+        "score": 19,
+        "support": 20.24,
+        "break_day": "2026-11-20",
+        "sig_day": "2026-12-07",
+        "age": 3,
+        "break_to_sig": 10,
+        "vol_ratio": 1.41,
+        "sig_chg": 8.23,
+        "excess": 8.73,
+        "sector_follow": false,
+        "r5": 0.09699999999999998,
+        "r10": 0.09699999999999998,
+        "r20": 0.09699999999999998,
+        "hold3_ret": 0.0233,
+        "model": "powei"
+      },
+      "theme": {
+        "code": "300662",
+        "themes": [
+          "财税数字化",
+          "职业教育",
+          "AI应用"
+        ],
+        "best_theme": "财税数字化",
+        "is_leader": false,
+        "style": "中性",
+        "strong": false,
+        "theme_pct1": 1.79,
+        "theme_pct5": 0.29,
+        "theme_rank": 47,
+        "theme_leaders": [
+          {
+            "code": "002268",
+            "name": "电科网安",
+            "pct1": 3.95,
+            "pct5": 52.24,
+            "streak": 0
+          },
+          {
+            "code": "000555",
+            "name": "神州信息",
+            "pct1": 3.05,
+            "pct5": 41.75,
+            "streak": 0
+          },
+          {
+            "code": "301316",
+            "name": "慧博云通",
+            "pct1": 12.39,
+            "pct5": 24.67,
+            "streak": 0
+          }
+        ],
+        "stock_pct1": 6.82,
+        "stock_pct5": 12.57,
+        "leader": {
+          "leader_code": "002268",
+          "leader_name": "电科网安",
+          "leader_pct": 108.19,
+          "stock_pct": 22.02,
+          "gain_ratio": 0.2,
+          "dd_ratio": 4.77,
+          "corr": 0.16,
+          "label": "不同步",
+          "bad_follower": false
+        },
+        "bad_follower": false
+      }
+    },
+    {
+      "code": "002195",
+      "name": "岩山科技",
+      "close": 5.7,
+      "score": 27,
+      "board": "深市主板",
+      "raw": {
+        "code": "002195",
+        "name": "岩山科技",
+        "board": "深市主板",
+        "close": 5.7,
+        "score": 27,
+        "support": 5.73,
+        "break_day": "2026-11-20",
+        "sig_day": "2026-12-07",
+        "age": 3,
+        "break_to_sig": 10,
+        "vol_ratio": 1.12,
+        "sig_chg": 10.04,
+        "excess": 10.54,
+        "sector_follow": false,
+        "r5": 0.03508771929824572,
+        "r10": 0.03508771929824572,
+        "r20": 0.03508771929824572,
+        "hold3_ret": 0.0369,
+        "model": "powei"
+      },
+      "theme": {
+        "code": "002195",
+        "themes": [
+          "网络安全",
+          "区块链",
+          "智能医疗"
+        ],
+        "best_theme": "网络安全",
+        "is_leader": false,
+        "style": "弱势题材",
+        "strong": false,
+        "theme_pct1": 1.57,
+        "theme_pct5": -0.18,
+        "theme_rank": 76,
+        "theme_leaders": [
+          {
+            "code": "002467",
+            "name": "二六三",
+            "pct1": 10.06,
+            "pct5": 27.11,
+            "streak": 3
+          },
+          {
+            "code": "002017",
+            "name": "东信和平",
+            "pct1": 10.03,
+            "pct5": 21.45,
+            "streak": 2
+          },
+          {
+            "code": "002104",
+            "name": "恒宝股份",
+            "pct1": 10.03,
+            "pct5": 18.16,
+            "streak": 1
+          }
+        ],
+        "stock_pct1": -1.83,
+        "stock_pct5": 11.11,
+        "leader": {
+          "leader_code": "002467",
+          "leader_name": "二六三",
+          "leader_pct": 43.08,
+          "stock_pct": 25.0,
+          "gain_ratio": 0.58,
+          "dd_ratio": 0.71,
+          "corr": 0.08,
+          "label": "不同步",
+          "bad_follower": false
+        },
+        "bad_follower": false
+      }
+    },
+    {
+      "code": "600235",
+      "name": "民丰特纸",
+      "close": 5.67,
+      "score": 29,
+      "board": "沪市主板",
+      "raw": {
+        "code": "600235",
+        "name": "民丰特纸",
+        "board": "沪市主板",
+        "close": 5.67,
+        "score": 29,
+        "support": 5.55,
+        "break_day": "2026-11-20",
+        "sig_day": "2026-12-07",
+        "age": 3,
+        "break_to_sig": 10,
+        "vol_ratio": 6.38,
+        "sig_chg": 10.1,
+        "excess": 10.6,
+        "sector_follow": false,
+        "r5": -0.015873015873015817,
+        "r10": -0.015873015873015817,
+        "r20": -0.015873015873015817,
+        "hold3_ret": -0.0141,
+        "model": "powei"
+      },
+      "theme": {
+        "code": "600235",
+        "themes": [
+          "烟草",
+          "共同富裕示范区",
+          "国企改革"
+        ],
+        "best_theme": "烟草",
+        "is_leader": false,
+        "style": "弱势题材",
+        "strong": false,
+        "theme_pct1": 2.33,
+        "theme_pct5": -0.68,
+        "theme_rank": 51,
+        "theme_leaders": [
+          {
+            "code": "000812",
+            "name": "陕西金叶",
+            "pct1": 10.12,
+            "pct5": 7.56,
+            "streak": 1
+          },
+          {
+            "code": "300741",
+            "name": "华宝股份",
+            "pct1": 11.56,
+            "pct5": 25.73,
+            "streak": 0
+          },
+          {
+            "code": "600830",
+            "name": "香溢融通",
+            "pct1": 5.96,
+            "pct5": 9.8,
+            "streak": 0
+          }
+        ],
+        "stock_pct1": 3.91,
+        "stock_pct5": 3.14,
+        "leader": {
+          "leader_code": "000812",
+          "leader_name": "陕西金叶",
+          "leader_pct": 18.21,
+          "stock_pct": 18.98,
+          "gain_ratio": 1.04,
+          "dd_ratio": 1.17,
+          "corr": 0.68,
+          "label": "跟风(跌多)",
+          "bad_follower": true
+        },
+        "bad_follower": true
+      }
+    },
+    {
+      "code": "000786",
+      "name": "北新建材",
+      "close": 16.24,
+      "score": 15,
+      "board": "深市主板",
+      "raw": {
+        "code": "000786",
+        "name": "北新建材",
+        "board": "深市主板",
+        "close": 16.24,
+        "score": 15,
+        "support": 15.9,
+        "break_day": "2026-11-24",
+        "sig_day": "2026-12-07",
+        "age": 3,
+        "break_to_sig": 9,
+        "vol_ratio": 2.93,
+        "sig_chg": 10.03,
+        "excess": 10.53,
+        "sector_follow": false,
+        "r5": 0.03633004926108363,
+        "r10": 0.03633004926108363,
+        "r20": 0.03633004926108363,
+        "hold3_ret": 0.02,
+        "model": "powei"
+      },
+      "theme": {
+        "code": "000786",
+        "themes": [
+          "装配式建筑",
+          "国企改革",
+          "DeepSeek概念"
+        ],
+        "best_theme": "装配式建筑",
+        "is_leader": false,
+        "style": "弱势题材",
+        "strong": false,
+        "theme_pct1": 1.95,
+        "theme_pct5": -1.14,
+        "theme_rank": 93,
+        "theme_leaders": [
+          {
+            "code": "002811",
+            "name": "郑中设计",
+            "pct1": 10.0,
+            "pct5": 5.44,
+            "streak": 1
+          },
+          {
+            "code": "603273",
+            "name": "天元智能",
+            "pct1": 2.51,
+            "pct5": 18.47,
+            "streak": 0
+          },
+          {
+            "code": "605122",
+            "name": "四方新材",
+            "pct1": 2.61,
+            "pct5": 17.81,
+            "streak": 0
+          }
+        ],
+        "stock_pct1": 2.31,
+        "stock_pct5": 12.05,
+        "leader": {
+          "leader_code": "002811",
+          "leader_name": "郑中设计",
+          "leader_pct": 11.25,
+          "stock_pct": 13.64,
+          "gain_ratio": 1.21,
+          "dd_ratio": 0.29,
+          "corr": 0.25,
+          "label": "不同步",
+          "bad_follower": false
+        },
+        "bad_follower": false
+      }
+    }
+  ],
+  "dropped": [],
+  "extra": {},
+  "gate": {
+    "lixin": 787,
+    "universe": 4472,
+    "dropped": 0
+  },
+  "written_at": "2026-12-10T21:43:20+08:00"
+}
