@@ -32,20 +32,20 @@
   "groups": {
    "control": {
     "n_recorded": 108,
-    "n_settled": 36,
+    "n_settled": 42,
     "stat": {
-     "n": 36,
-     "g10": 20.81,
-     "hit": 33.3
+     "n": 42,
+     "g10": 21.69,
+     "hit": 35.7
     }
    },
    "experiment": {
     "n_recorded": 108,
-    "n_settled": 36,
+    "n_settled": 42,
     "stat": {
-     "n": 36,
-     "g10": 20.81,
-     "hit": 33.3
+     "n": 42,
+     "g10": 21.7,
+     "hit": 35.7
     }
    }
   },

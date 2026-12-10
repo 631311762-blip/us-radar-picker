@@ -1,10 +1,10 @@
 {
   "model": "lingpei",
   "spec": "v2.0 (D+1开盘买; 1/3/5日high+close, 10日close; 胜率R>3%)",
-  "generated_at": "2026-12-09T17:59:56+08:00",
-  "batches": 15,
-  "samples": 59,
-  "win_rate": 0.1283,
+  "generated_at": "2026-12-10T21:25:58+08:00",
+  "batches": 16,
+  "samples": 60,
+  "win_rate": 0.1459,
   "win_rate_basis": "t5_close",
   "by_horizon": {
     "t1_high": {
@@ -18,24 +18,24 @@
       "avg_return": -0.0095
     },
     "t3_high": {
-      "samples": 56,
-      "win_rate": 0.2679,
-      "avg_return": -0.0013
+      "samples": 58,
+      "win_rate": 0.2759,
+      "avg_return": 0.0004
     },
     "t3_close": {
-      "samples": 56,
-      "win_rate": 0.2143,
-      "avg_return": -0.0314
+      "samples": 58,
+      "win_rate": 0.2241,
+      "avg_return": -0.0287
     },
     "t5_high": {
-      "samples": 48,
-      "win_rate": 0.125,
-      "avg_return": -0.0282
+      "samples": 52,
+      "win_rate": 0.1731,
+      "avg_return": -0.0219
     },
     "t5_close": {
-      "samples": 48,
-      "win_rate": 0.0625,
-      "avg_return": -0.0591
+      "samples": 52,
+      "win_rate": 0.1154,
+      "avg_return": -0.0515
     },
     "t10_close": {
       "samples": 42,
@@ -621,7 +621,9 @@
       "t1_high": 0.0309,
       "t1_close": 0.0223,
       "t3_high": 0.0722,
-      "t3_close": 0.0584
+      "t3_close": 0.0584,
+      "t5_high": 0.0636,
+      "t5_close": 0.0533
     },
     {
       "code": "600115",
@@ -630,7 +632,9 @@
       "t1_high": 0.0334,
       "t1_close": 0.0091,
       "t3_high": 0.0699,
-      "t3_close": 0.0547
+      "t3_close": 0.0547,
+      "t5_high": 0.0547,
+      "t5_close": 0.0426
     },
     {
       "code": "600060",
@@ -639,7 +643,9 @@
       "t1_high": 0.0407,
       "t1_close": 0.0301,
       "t3_high": 0.1152,
-      "t3_close": 0.1062
+      "t3_close": 0.1062,
+      "t5_high": 0.1318,
+      "t5_close": 0.1107
     },
     {
       "code": "300654",
@@ -648,7 +654,9 @@
       "t1_high": -0.0207,
       "t1_close": -0.0548,
       "t3_high": -0.0383,
-      "t3_close": -0.0393
+      "t3_close": -0.0393,
+      "t5_high": -0.0331,
+      "t5_close": -0.0496
     },
     {
       "code": "300761",
@@ -691,14 +699,18 @@
       "name": "丽珠集团",
       "date": "2026-12-04",
       "t1_high": 0.0306,
-      "t1_close": 0.0245
+      "t1_close": 0.0245,
+      "t3_high": 0.0228,
+      "t3_close": 0.0218
     },
     {
       "code": "601900",
       "name": "南方传媒",
       "date": "2026-12-04",
       "t1_high": 0.0565,
-      "t1_close": 0.0537
+      "t1_close": 0.0537,
+      "t3_high": 0.0742,
+      "t3_close": 0.0714
     },
     {
       "code": "603606",
@@ -706,6 +718,11 @@
       "date": "2026-12-07",
       "t1_high": 0.0303,
       "t1_close": 0.0195
+    },
+    {
+      "code": "002241",
+      "name": "歌尔股份",
+      "date": "2026-12-09"
     }
   ]
 }

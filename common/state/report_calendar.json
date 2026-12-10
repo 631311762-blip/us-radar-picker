@@ -1,6 +1,6 @@
 {
-  "generated_at": "2026-12-09T17:52:06+08:00",
-  "as_of": "2026-12-09",
+  "generated_at": "2026-12-10T21:21:47+08:00",
+  "as_of": "2026-12-10",
   "horizon_days": 60,
   "warn_days": 15,
   "source": "eastmoney:RPT_PUBLIC_BS_APPOIN",
@@ -16,6 +16,6 @@
     "codes": 1,
     "in_window": 0,
     "scan_empty": false,
-    "window": "2026-12-09~2027-02-07"
+    "window": "2026-12-10~2027-02-08"
   }
 }
