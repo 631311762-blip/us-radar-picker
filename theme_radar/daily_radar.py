@@ -61,6 +61,15 @@ WATCH_UP_LO = 40.0          # 蓄势首日上涨占比 ≥40%
 WATCH_UP_HI = 70.0          # 蓄势次日上涨占比 ≥70%（抬升）
 WATCH_RISE_MIN = 15.0       # 两日上涨占比抬升幅度 ≥15pct
 
+# ===== 普涨日相对口径（2026-12-10 用户定稿）=====
+# 全市场上涨占比≥80% 视为普涨日：绝对"上涨占比≥80%"门槛失效(水涨船高)，
+# 改用相对口径筛真启动：题材涨幅明显跑赢大盘 + 龙头有连板高度。
+BULL_UP_DAY = 80.0          # 全市场上涨占比≥该值 = 普涨日
+BULL_EX_AVG_MIN = 2.5       # 普涨日题材均涨需超大盘≥2.5pct（明显跑赢，滤普涨跟风）
+BULL_LU_PCT_MIN = 8.0       # 普涨日题材涨停占比需≥8%(比平时5%高)
+BULL_LU_EX_MIN = 4.0        # 普涨日涨停占比需超大盘≥4pct
+BULL_MS_MIN = 2             # 普涨日龙头需≥2连板(有资金真攻击)
+
 
 def log(msg):
     print("[radar] %s" % msg)
@@ -192,15 +201,21 @@ def _scan_core(data, sec, name_map, dates, asof, apply_dedup=True):
 
     # 全市场基准：每日涨停占比 & 平均涨幅（仅窗口+相邻日，够用）
     calc_dates = dates[max(0, di - LOOKBACK): di + 1]
-    base_lu, base_avg = {}, {}
+    base_lu, base_avg, base_up = {}, {}, {}
     for dt in calc_dates:
         chs = [(c, s["chg"][dt]) for c, s in stock.items() if dt in s["chg"]]
         if not chs:
-            base_lu[dt], base_avg[dt] = 0.0, 0.0
+            base_lu[dt], base_avg[dt], base_up[dt] = 0.0, 0.0, 0.0
             continue
         lu = sum(1 for c, ch in chs if stock[c]["luv"].get(dt, False))
         base_lu[dt] = lu / len(chs) * 100
         base_avg[dt] = float(np.mean([ch for _, ch in chs]))
+        base_up[dt] = sum(1 for _, ch in chs if ch > 0) / len(chs) * 100
+    # 普涨日判定（用于 is_start 切换相对口径）
+    is_bull = base_up.get(asof, 0) >= BULL_UP_DAY
+    log("当日全市场: 上涨%.0f%% 均涨%+.2f%% 涨停%.1f%% → %s" % (
+        base_up.get(asof, 0), base_avg.get(asof, 0), base_lu.get(asof, 0),
+        "普涨日(相对口径)" if is_bull else "常态(绝对口径)"))
 
     # 各题材每日热度（仅窗口日 + 相邻，用于确认与排除延续）
     need_dates = set(window_dates)
@@ -239,8 +254,19 @@ def _scan_core(data, sec, name_map, dates, asof, apply_dedup=True):
         if not h:
             return None
         ex_lu = h["lu_pct"] - base_lu.get(dt, 0)
-        if h["lu_pct"] < LU_PCT_MIN or ex_lu < EX_LU_MIN or h["up"] < UP_RATIO_MIN:
-            return None
+        ex_avg = h["avg"] - base_avg.get(dt, 0)   # 题材涨幅超额(vs大盘)
+        bull_day = base_up.get(dt, 0) >= BULL_UP_DAY
+        if bull_day:
+            # 普涨日口径：绝对上涨占比失效，改看涨幅超额 + 涨停超额 + 龙头连板高度
+            ok = (ex_avg >= BULL_EX_AVG_MIN and
+                  h["lu_pct"] >= BULL_LU_PCT_MIN and ex_lu >= BULL_LU_EX_MIN and
+                  h["ms"] >= BULL_MS_MIN)
+            if not ok:
+                return None
+            h["bull"] = True   # 标记普涨日相对口径命中
+        else:
+            if h["lu_pct"] < LU_PCT_MIN or ex_lu < EX_LU_MIN or h["up"] < UP_RATIO_MIN:
+                return None
         # 排除延续：前一日涨停占比已达当日 80%
         k = dates.index(dt)
         if k > 0:
