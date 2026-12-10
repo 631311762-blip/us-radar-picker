@@ -1,0 +1,133 @@
+name: A股流水线·17点未运行提醒
+# 作用：北京 17:00 时，若当日「主流水线」仍未成功运行、也不在运行中，则用 PushPlus 微信提醒。
+# 触发：
+#   1) 主要靠 cron-job.org 在 17:00 准时 dispatch 本 workflow（GitHub 自带 schedule 会延迟 12~15h，不可靠）。
+#   2) schedule 仅作兜底，并带「时间窗保护」：若被 GitHub 延迟到 16~22 点之外 / 周末才触发，则自动跳过，避免误报。
+# 说明：本 workflow 只提醒、不补跑（自动补跑见 watchdog.yml）。
+
+on:
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "只打印判断结果，不真正发微信"
+        required: false
+        default: "false"
+  schedule:
+    # 北京 17:00（UTC 09:00）兜底；被延迟到时间窗外会自动跳过
+    - cron: '0 9 * * 1-5'
+
+permissions:
+  actions: read
+  contents: read
+
+concurrency:
+  group: pipeline-reminder
+  cancel-in-progress: false
+
+jobs:
+  remind:
+    runs-on: ubuntu-latest
+    steps:
+      - name: 检查当日主流水线状态
+        id: check
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+          DRY_RUN: ${{ github.event.inputs.dry_run || 'false' }}
+          EVENT_NAME: ${{ github.event_name }}
+        run: |
+          python3 - <<'PY'
+          import os, json, datetime, urllib.request
+
+          repo = os.environ['REPO']; tok = os.environ['GH_TOKEN']
+          dry = os.environ.get('DRY_RUN', 'false') == 'true'
+          ev = os.environ.get('EVENT_NAME', '')
+          BJS = datetime.timezone(datetime.timedelta(hours=8))
+          bjt = datetime.datetime.now(BJS)
+          today = bjt.strftime('%Y-%m-%d'); hour = bjt.hour; wd = bjt.weekday()
+
+          out = os.environ.get('GITHUB_OUTPUT')
+
+          def emit(alert, status):
+              print('今日(%s)主流水线状态: %s -> alert=%s' % (today, status, alert))
+              if out:
+                  with open(out, 'a', encoding='utf-8') as fh:
+                      fh.write('alert=%s\n' % alert)
+                      fh.write('status=%s\n' % status)
+                      fh.write('today=%s\n' % today)
+
+          # schedule 兜底：被延迟到时间窗之外、或周末 -> 跳过，避免误报
+          if ev == 'schedule':
+              if wd >= 5 or not (16 <= hour <= 22):
+                  print('schedule 在时间窗外或周末(BJ %s %02d点) -> 跳过' % (today, hour))
+                  emit('false', 'schedule_skip')
+                  raise SystemExit
+
+          def gh(path):
+              req = urllib.request.Request(
+                  'https://api.github.com/repos/%s/%s' % (repo, path),
+                  headers={'Authorization': 'Bearer ' + tok,
+                           'Accept': 'application/vnd.github+json',
+                           'User-Agent': 'pipeline-reminder'})
+              with urllib.request.urlopen(req, timeout=25) as r:
+                  return json.load(r)
+
+          status = 'none'
+          try:
+              for r in gh('actions/workflows/a-share-pipeline.yml/runs?per_page=40')['workflow_runs']:
+                  try:
+                      cr = datetime.datetime.fromisoformat(
+                          r['created_at'].replace('Z', '+00:00')).astimezone(BJS)
+                      cday = cr.strftime('%Y-%m-%d')
+                  except Exception:
+                      cday = r.get('created_at', '')[:10]
+                  if cday != today:
+                      continue
+                  st, con = r['status'], r.get('conclusion')
+                  if st == 'completed' and con == 'success':
+                      status = 'success'; break
+                  if st in ('in_progress', 'queued', 'pending', 'requested'):
+                      status = 'running'
+          except Exception as e:
+              print('查询失败:', e); status = 'error'
+
+          if status in ('success', 'running'):
+              emit('false', status)
+          else:
+              print('未成功运行 -> 需要提醒 (dry_run=%s)' % dry)
+              emit('true', status)
+          PY
+
+      - name: PushPlus 微信提醒
+        if: steps.check.outputs.alert == 'true' && github.event.inputs.dry_run != 'true'
+        env:
+          PUSHPLUS_TOKEN: ${{ secrets.PUSHPLUS_TOKEN }}
+          STATUS: ${{ steps.check.outputs.status }}
+          TODAY: ${{ steps.check.outputs.today }}
+          RUN_URL: https://github.com/${{ github.repository }}/actions/workflows/a-share-pipeline.yml
+        run: |
+          python3 - <<'PY'
+          import os, json, urllib.parse, urllib.request
+
+          tok = os.environ.get('PUSHPLUS_TOKEN', '').strip()
+          if not tok:
+              print('未配置 PUSHPLUS_TOKEN，跳过发送'); raise SystemExit
+          today = os.environ.get('TODAY', '')
+          status = os.environ.get('STATUS', '')
+          title = '⚠️ A股流水线 %s 17:00 尚未运行' % today
+          content = (
+              '截至今天 17:00，四大模型主流水线还没有成功运行（当前状态：%s）。\n\n'
+              '请尽快到 GitHub 手动触发：\n%s\n\n'
+              '若已配置 cron-job.org 自动触发，可点上方链接查看运行记录。'
+          ) % (status, os.environ.get('RUN_URL', ''))
+          data = urllib.parse.urlencode(
+              {'token': tok, 'title': title, 'content': content, 'template': 'txt'}).encode()
+          req = urllib.request.Request(
+              'http://www.pushplus.plus/send', data=data,
+              headers={'Content-Type': 'application/x-www-form-urlencoded',
+                       'User-Agent': 'pipeline-reminder'}, method='POST')
+          body = urllib.request.urlopen(req, timeout=20).read().decode('utf-8', 'ignore')
+          print('PushPlus 响应:', body[:200])
+          if json.loads(body).get('code') != 200:
+              raise SystemExit('PushPlus 发送失败')
+          PY
