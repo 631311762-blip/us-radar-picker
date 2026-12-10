@@ -1,0 +1,679 @@
+{
+  "date": "2026-12-10",
+  "model": "lingpei",
+  "count": 8,
+  "picks": [
+    {
+      "code": "600626",
+      "name": "申达股份",
+      "close": null,
+      "score": 76.13,
+      "board": "",
+      "raw": {
+        "signal": true,
+        "score": 76.13,
+        "gap_days": 26,
+        "drop_from_peak": 0.0846,
+        "dev60": 0.007,
+        "dev_signed": -0.007,
+        "fall_pp": 4.96,
+        "sig_vr40": 0.701,
+        "shrink_prev3": 0.875,
+        "trial_vr": 2.11,
+        "k_amp": 0.0323,
+        "k_lower": 0.417,
+        "k_c_from_low": 0.0138,
+        "k_low_vs_prev": -0.0055,
+        "preprobe_date": "2026-12-09",
+        "preprobe_lower": 0.462,
+        "preprobe_pullback": 0.0339,
+        "near_ma": "MA60",
+        "trial_date": "2026-11-03",
+        "code": "600626",
+        "name": "申达股份",
+        "entry_close": 3.68
+      },
+      "theme": {
+        "code": "600626",
+        "themes": [
+          "上海国企改革",
+          "国企改革",
+          "人民币贬值受益"
+        ],
+        "best_theme": "上海国企改革",
+        "is_leader": false,
+        "style": "中性",
+        "strong": false,
+        "theme_pct1": 1.21,
+        "theme_pct5": 0.23,
+        "theme_rank": 81,
+        "theme_leaders": [
+          {
+            "code": "600623",
+            "name": "华谊集团",
+            "pct1": 1.18,
+            "pct5": 9.88,
+            "streak": 0
+          },
+          {
+            "code": "600662",
+            "name": "外服控股",
+            "pct1": 4.27,
+            "pct5": 8.91,
+            "streak": 0
+          },
+          {
+            "code": "600754",
+            "name": "锦江酒店",
+            "pct1": 4.2,
+            "pct5": 8.67,
+            "streak": 0
+          }
+        ],
+        "stock_pct1": -0.81,
+        "stock_pct5": -2.9,
+        "leader": {
+          "leader_code": "600623",
+          "leader_name": "华谊集团",
+          "leader_pct": 15.21,
+          "stock_pct": -2.13,
+          "gain_ratio": -0.14,
+          "dd_ratio": 5.01,
+          "corr": 0.58,
+          "label": "劣跟风(涨少跌多)",
+          "bad_follower": true
+        },
+        "bad_follower": true
+      }
+    },
+    {
+      "code": "920873",
+      "name": "中设咨询",
+      "close": null,
+      "score": 62.31,
+      "board": "",
+      "raw": {
+        "signal": true,
+        "score": 62.31,
+        "gap_days": 20,
+        "drop_from_peak": 0.1855,
+        "dev60": 0.0299,
+        "dev_signed": 0.0299,
+        "fall_pp": 8.46,
+        "sig_vr40": 0.41,
+        "shrink_prev3": 0.85,
+        "trial_vr": 1.686,
+        "k_amp": 0.0381,
+        "k_lower": 0.667,
+        "k_c_from_low": 0.0258,
+        "k_low_vs_prev": 0.0026,
+        "preprobe_date": "2026-12-02",
+        "preprobe_lower": 0.44,
+        "preprobe_pullback": 0.0135,
+        "near_ma": "MA60",
+        "trial_date": "2026-11-11",
+        "code": "920873",
+        "name": "中设咨询",
+        "entry_close": 7.95
+      },
+      "theme": {
+        "code": "920873",
+        "themes": [
+          "房屋检测",
+          "装配式建筑",
+          "西部大开发"
+        ],
+        "best_theme": "房屋检测",
+        "is_leader": false,
+        "style": "弱势题材",
+        "strong": false,
+        "theme_pct1": 2.18,
+        "theme_pct5": -0.66,
+        "theme_rank": 57,
+        "theme_leaders": [
+          {
+            "code": "603316",
+            "name": "诚邦股份",
+            "pct1": 9.97,
+            "pct5": 21.09,
+            "streak": 3
+          },
+          {
+            "code": "002271",
+            "name": "东方雨虹",
+            "pct1": 4.02,
+            "pct5": 8.27,
+            "streak": 0
+          },
+          {
+            "code": "300935",
+            "name": "盈建科",
+            "pct1": 3.0,
+            "pct5": 5.77,
+            "streak": 0
+          }
+        ],
+        "stock_pct1": 1.02,
+        "stock_pct5": -4.79,
+        "leader": {
+          "leader_code": "603316",
+          "leader_name": "诚邦股份",
+          "leader_pct": 46.59,
+          "stock_pct": 4.61,
+          "gain_ratio": 0.1,
+          "dd_ratio": 1.25,
+          "corr": 0.26,
+          "label": "不同步",
+          "bad_follower": false
+        },
+        "bad_follower": false
+      }
+    },
+    {
+      "code": "002275",
+      "name": "桂林三金",
+      "close": null,
+      "score": 54.2,
+      "board": "",
+      "raw": {
+        "signal": true,
+        "score": 54.2,
+        "gap_days": 19,
+        "drop_from_peak": 0.3271,
+        "dev60": 0.023,
+        "dev_signed": -0.023,
+        "fall_pp": 8.07,
+        "sig_vr40": 0.356,
+        "shrink_prev3": 0.798,
+        "trial_vr": 4.248,
+        "k_amp": 0.0225,
+        "k_lower": 0.448,
+        "k_c_from_low": 0.018,
+        "k_low_vs_prev": -0.0008,
+        "preprobe_date": "2026-12-02",
+        "preprobe_lower": 0.371,
+        "preprobe_pullback": 0.0454,
+        "near_ma": "MA60",
+        "trial_date": "2026-11-12",
+        "code": "002275",
+        "name": "桂林三金",
+        "entry_close": 13.0
+      },
+      "theme": {
+        "code": "002275",
+        "themes": [
+          "高股息精选",
+          "创新药",
+          "西部大开发"
+        ],
+        "best_theme": "高股息精选",
+        "is_leader": false,
+        "style": "中性",
+        "strong": false,
+        "theme_pct1": 0.88,
+        "theme_pct5": 1.74,
+        "theme_rank": 44,
+        "theme_leaders": [
+          {
+            "code": "600983",
+            "name": "惠而浦",
+            "pct1": 10.01,
+            "pct5": 20.93,
+            "streak": 1
+          },
+          {
+            "code": "000521",
+            "name": "长虹美菱",
+            "pct1": -4.79,
+            "pct5": 39.47,
+            "streak": 0
+          },
+          {
+            "code": "002345",
+            "name": "潮宏基",
+            "pct1": 4.42,
+            "pct5": 14.96,
+            "streak": 0
+          }
+        ],
+        "stock_pct1": 1.01,
+        "stock_pct5": -1.74,
+        "leader": {
+          "leader_code": "600983",
+          "leader_name": "惠而浦",
+          "leader_pct": 25.28,
+          "stock_pct": -10.53,
+          "gain_ratio": -0.42,
+          "dd_ratio": 4.88,
+          "corr": 0.7,
+          "label": "劣跟风(涨少跌多)",
+          "bad_follower": true
+        },
+        "bad_follower": true
+      }
+    },
+    {
+      "code": "300733",
+      "name": "西菱动力",
+      "close": null,
+      "score": 51.88,
+      "board": "",
+      "raw": {
+        "signal": true,
+        "score": 51.88,
+        "gap_days": 30,
+        "drop_from_peak": 0.1292,
+        "dev60": 0.0306,
+        "dev_signed": -0.0306,
+        "fall_pp": 3.01,
+        "sig_vr40": 0.663,
+        "shrink_prev3": 0.978,
+        "trial_vr": 1.721,
+        "k_amp": 0.0344,
+        "k_lower": 0.455,
+        "k_c_from_low": 0.027,
+        "k_low_vs_prev": -0.0141,
+        "preprobe_date": "2026-12-08",
+        "preprobe_lower": 0.379,
+        "preprobe_pullback": 0.0207,
+        "near_ma": "MA60",
+        "trial_date": "2026-10-28",
+        "code": "300733",
+        "name": "西菱动力",
+        "entry_close": 12.94
+      },
+      "theme": {
+        "code": "300733",
+        "themes": [
+          "西部大开发",
+          "机器人概念",
+          "减速器"
+        ],
+        "best_theme": "西部大开发",
+        "is_leader": false,
+        "style": "弱势题材",
+        "strong": false,
+        "theme_pct1": 1.73,
+        "theme_pct5": -1.11,
+        "theme_rank": 105,
+        "theme_leaders": [
+          {
+            "code": "000721",
+            "name": "西安饮食",
+            "pct1": 10.07,
+            "pct5": 34.25,
+            "streak": 4
+          },
+          {
+            "code": "000888",
+            "name": "峨眉山Ａ",
+            "pct1": 9.98,
+            "pct5": 26.06,
+            "streak": 2
+          },
+          {
+            "code": "600749",
+            "name": "西藏旅游",
+            "pct1": 9.97,
+            "pct5": 20.65,
+            "streak": 2
+          }
+        ],
+        "stock_pct1": 1.17,
+        "stock_pct5": -3.07,
+        "leader": {
+          "leader_code": "000721",
+          "leader_name": "西安饮食",
+          "leader_pct": 58.29,
+          "stock_pct": 5.46,
+          "gain_ratio": 0.09,
+          "dd_ratio": 0.93,
+          "corr": 0.25,
+          "label": "不同步",
+          "bad_follower": false
+        },
+        "bad_follower": false
+      }
+    },
+    {
+      "code": "300278",
+      "name": "华昌达",
+      "close": null,
+      "score": 50.49,
+      "board": "",
+      "raw": {
+        "signal": true,
+        "score": 50.49,
+        "gap_days": 30,
+        "drop_from_peak": 0.1443,
+        "dev60": 0.0338,
+        "dev_signed": -0.0338,
+        "fall_pp": 3.74,
+        "sig_vr40": 0.787,
+        "shrink_prev3": 0.914,
+        "trial_vr": 1.995,
+        "k_amp": 0.0387,
+        "k_lower": 0.462,
+        "k_c_from_low": 0.0211,
+        "k_low_vs_prev": -0.003,
+        "preprobe_date": "2026-12-03",
+        "preprobe_lower": 0.364,
+        "preprobe_pullback": 0.0539,
+        "near_ma": "MA60",
+        "trial_date": "2026-10-28",
+        "code": "300278",
+        "name": "华昌达",
+        "entry_close": 3.38
+      },
+      "theme": {
+        "code": "300278",
+        "themes": [
+          "人民币贬值受益",
+          "数字孪生",
+          "高端装备"
+        ],
+        "best_theme": "人民币贬值受益",
+        "is_leader": false,
+        "style": "弱势题材",
+        "strong": false,
+        "theme_pct1": 1.53,
+        "theme_pct5": -1.84,
+        "theme_rank": 175,
+        "theme_leaders": [
+          {
+            "code": "603360",
+            "name": "百傲化学",
+            "pct1": 10.04,
+            "pct5": 8.99,
+            "streak": 3
+          },
+          {
+            "code": "600983",
+            "name": "惠而浦",
+            "pct1": 10.01,
+            "pct5": 20.93,
+            "streak": 1
+          },
+          {
+            "code": "603890",
+            "name": "春秋电子",
+            "pct1": 10.05,
+            "pct5": 1.11,
+            "streak": 1
+          }
+        ],
+        "stock_pct1": 0.6,
+        "stock_pct5": -3.7,
+        "leader": {
+          "leader_code": "603360",
+          "leader_name": "百傲化学",
+          "leader_pct": 11.02,
+          "stock_pct": 6.96,
+          "gain_ratio": 0.63,
+          "dd_ratio": 0.61,
+          "corr": 0.57,
+          "label": "跟风(涨少)",
+          "bad_follower": true
+        },
+        "bad_follower": true
+      }
+    },
+    {
+      "code": "002526",
+      "name": "山东矿机",
+      "close": null,
+      "score": 48.59,
+      "board": "",
+      "raw": {
+        "signal": true,
+        "score": 48.59,
+        "gap_days": 20,
+        "drop_from_peak": 0.2104,
+        "dev60": 0.0442,
+        "dev_signed": -0.0442,
+        "fall_pp": 4.27,
+        "sig_vr40": 0.343,
+        "shrink_prev3": 0.579,
+        "trial_vr": 1.923,
+        "k_amp": 0.0195,
+        "k_lower": 0.4,
+        "k_c_from_low": 0.0157,
+        "k_low_vs_prev": 0.0039,
+        "preprobe_date": "2026-12-02",
+        "preprobe_lower": 0.4,
+        "preprobe_pullback": 0.0429,
+        "near_ma": "MA60",
+        "trial_date": "2026-11-11",
+        "code": "002526",
+        "name": "山东矿机",
+        "entry_close": 2.59
+      },
+      "theme": {
+        "code": "002526",
+        "themes": [
+          "人工智能",
+          "网络游戏",
+          "可降解塑料"
+        ],
+        "best_theme": "人工智能",
+        "is_leader": false,
+        "style": "弱势题材",
+        "strong": false,
+        "theme_pct1": 1.6,
+        "theme_pct5": -1.56,
+        "theme_rank": 149,
+        "theme_leaders": [
+          {
+            "code": "002467",
+            "name": "二六三",
+            "pct1": 10.06,
+            "pct5": 27.11,
+            "streak": 3
+          },
+          {
+            "code": "603203",
+            "name": "快克智能",
+            "pct1": 10.0,
+            "pct5": 15.79,
+            "streak": 2
+          },
+          {
+            "code": "002104",
+            "name": "恒宝股份",
+            "pct1": 10.03,
+            "pct5": 18.16,
+            "streak": 1
+          }
+        ],
+        "stock_pct1": 1.17,
+        "stock_pct5": -3.36,
+        "leader": {
+          "leader_code": "002467",
+          "leader_name": "二六三",
+          "leader_pct": 43.08,
+          "stock_pct": 0.78,
+          "gain_ratio": 0.02,
+          "dd_ratio": 2.43,
+          "corr": 0.62,
+          "label": "劣跟风(涨少跌多)",
+          "bad_follower": true
+        },
+        "bad_follower": true
+      }
+    },
+    {
+      "code": "920663",
+      "name": "明阳科技",
+      "close": null,
+      "score": 37.07,
+      "board": "",
+      "raw": {
+        "signal": true,
+        "score": 37.07,
+        "gap_days": 26,
+        "drop_from_peak": 0.2604,
+        "dev60": 0.0527,
+        "dev_signed": -0.0527,
+        "fall_pp": 4.01,
+        "sig_vr40": 0.279,
+        "shrink_prev3": 0.85,
+        "trial_vr": 3.487,
+        "k_amp": 0.0276,
+        "k_lower": 0.455,
+        "k_c_from_low": 0.0126,
+        "k_low_vs_prev": 0.0008,
+        "preprobe_date": "2026-12-02",
+        "preprobe_lower": 0.521,
+        "preprobe_pullback": 0.0347,
+        "near_ma": "MA60",
+        "trial_date": "2026-11-03",
+        "code": "920663",
+        "name": "明阳科技",
+        "entry_close": 12.04
+      },
+      "theme": {
+        "code": "920663",
+        "themes": [
+          "减速器",
+          "新能源汽车",
+          "专精特新"
+        ],
+        "best_theme": "减速器",
+        "is_leader": false,
+        "style": "弱势题材",
+        "strong": false,
+        "theme_pct1": 0.72,
+        "theme_pct5": -1.65,
+        "theme_rank": 252,
+        "theme_leaders": [
+          {
+            "code": "603166",
+            "name": "福达股份",
+            "pct1": 9.97,
+            "pct5": 9.48,
+            "streak": 1
+          },
+          {
+            "code": "001306",
+            "name": "夏厦精密",
+            "pct1": 0.08,
+            "pct5": 21.72,
+            "streak": 0
+          },
+          {
+            "code": "002164",
+            "name": "宁波东力",
+            "pct1": -2.72,
+            "pct5": 15.64,
+            "streak": 0
+          }
+        ],
+        "stock_pct1": 0.75,
+        "stock_pct5": -4.22,
+        "leader": {
+          "leader_code": "603166",
+          "leader_name": "福达股份",
+          "leader_pct": 14.22,
+          "stock_pct": 9.36,
+          "gain_ratio": 0.66,
+          "dd_ratio": 0.95,
+          "corr": 0.62,
+          "label": "跟风(涨少)",
+          "bad_follower": true
+        },
+        "bad_follower": true
+      }
+    },
+    {
+      "code": "300637",
+      "name": "扬帆新材",
+      "close": null,
+      "score": 25.85,
+      "board": "",
+      "raw": {
+        "signal": true,
+        "score": 25.85,
+        "gap_days": 19,
+        "drop_from_peak": 0.2279,
+        "dev60": 0.0633,
+        "dev_signed": -0.0633,
+        "fall_pp": 7.06,
+        "sig_vr40": 0.366,
+        "shrink_prev3": 0.78,
+        "trial_vr": 3.701,
+        "k_amp": 0.0376,
+        "k_lower": 0.333,
+        "k_c_from_low": 0.0253,
+        "k_low_vs_prev": -0.0023,
+        "preprobe_date": "2026-12-02",
+        "preprobe_lower": 0.452,
+        "preprobe_pullback": 0.0245,
+        "near_ma": "MA60",
+        "trial_date": "2026-11-12",
+        "code": "300637",
+        "name": "扬帆新材",
+        "entry_close": 8.91
+      },
+      "theme": {
+        "code": "300637",
+        "themes": [
+          "磷化工",
+          "芯片概念",
+          "专精特新"
+        ],
+        "best_theme": "磷化工",
+        "is_leader": false,
+        "style": "弱势题材",
+        "strong": false,
+        "theme_pct1": 1.65,
+        "theme_pct5": -2.6,
+        "theme_rank": 226,
+        "theme_leaders": [
+          {
+            "code": "000545",
+            "name": "金浦钛业",
+            "pct1": 3.21,
+            "pct5": 12.5,
+            "streak": 0
+          },
+          {
+            "code": "688669",
+            "name": "聚石化学",
+            "pct1": 14.11,
+            "pct5": 12.37,
+            "streak": 0
+          },
+          {
+            "code": "002539",
+            "name": "云图控股",
+            "pct1": 3.73,
+            "pct5": 5.45,
+            "streak": 0
+          }
+        ],
+        "stock_pct1": 1.6,
+        "stock_pct5": -10.0,
+        "leader": {
+          "leader_code": "000545",
+          "leader_name": "金浦钛业",
+          "leader_pct": 36.36,
+          "stock_pct": 4.21,
+          "gain_ratio": 0.12,
+          "dd_ratio": 2.54,
+          "corr": 0.19,
+          "label": "不同步",
+          "bad_follower": false
+        },
+        "bad_follower": false
+      }
+    }
+  ],
+  "dropped": [],
+  "extra": {},
+  "gate": {
+    "lixin": 787,
+    "universe": 4472,
+    "dropped": 0
+  },
+  "written_at": "2026-12-10T22:05:39+08:00"
+}

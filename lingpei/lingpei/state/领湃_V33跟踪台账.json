@@ -2876,10 +2876,10 @@
         "done": true
       },
       "t10": {
-        "date": null,
-        "close": null,
-        "ret": null,
-        "done": false
+        "date": "2026-12-10",
+        "close": 7.95,
+        "ret": 0.0461,
+        "done": true
       }
     },
     {
@@ -2917,10 +2917,10 @@
         "done": true
       },
       "t10": {
-        "date": null,
-        "close": null,
-        "ret": null,
-        "done": false
+        "date": "2026-12-10",
+        "close": 8.81,
+        "ret": 0.0377,
+        "done": true
       }
     },
     {
@@ -2958,10 +2958,10 @@
         "done": true
       },
       "t10": {
-        "date": null,
-        "close": null,
-        "ret": null,
-        "done": false
+        "date": "2026-12-10",
+        "close": 8.35,
+        "ret": -0.006,
+        "done": true
       }
     },
     {
@@ -2999,10 +2999,10 @@
         "done": true
       },
       "t10": {
-        "date": null,
-        "close": null,
-        "ret": null,
-        "done": false
+        "date": "2026-12-10",
+        "close": 7.84,
+        "ret": 0.1042,
+        "done": true
       }
     },
     {
@@ -3040,10 +3040,10 @@
         "done": true
       },
       "t10": {
-        "date": null,
-        "close": null,
-        "ret": null,
-        "done": false
+        "date": "2026-12-10",
+        "close": 4.81,
+        "ret": 0.0785,
+        "done": true
       }
     },
     {
@@ -3280,10 +3280,10 @@
         "done": true
       },
       "t5": {
-        "date": null,
-        "close": null,
-        "ret": null,
-        "done": false
+        "date": "2026-12-10",
+        "close": 22.8,
+        "ret": 0.0785,
+        "done": true
       },
       "t10": {
         "date": null,
@@ -3321,10 +3321,10 @@
         "done": true
       },
       "t5": {
-        "date": null,
-        "close": null,
-        "ret": null,
-        "done": false
+        "date": "2026-12-10",
+        "close": 4.99,
+        "ret": 0.0289,
+        "done": true
       },
       "t10": {
         "date": null,
@@ -3362,10 +3362,10 @@
         "done": true
       },
       "t5": {
-        "date": null,
-        "close": null,
-        "ret": null,
-        "done": false
+        "date": "2026-12-10",
+        "close": 8.27,
+        "ret": 0.0754,
+        "done": true
       },
       "t10": {
         "date": null,
@@ -3403,10 +3403,10 @@
         "done": true
       },
       "t5": {
-        "date": null,
-        "close": null,
-        "ret": null,
-        "done": false
+        "date": "2026-12-10",
+        "close": 17.42,
+        "ret": 0.059,
+        "done": true
       },
       "t10": {
         "date": null,
@@ -3520,10 +3520,10 @@
       "entry_close": 34.33,
       "position": "深破MA60",
       "t3": {
-        "date": null,
-        "close": null,
-        "ret": null,
-        "done": false
+        "date": "2026-12-10",
+        "close": 34.98,
+        "ret": 0.0189,
+        "done": true
       },
       "t5": {
         "date": null,
@@ -3559,6 +3559,334 @@
       "k_low_vs_prev": -0.0061,
       "near_ma": "MA60",
       "entry_close": 21.41,
+      "position": "深破MA60",
+      "t3": {
+        "date": null,
+        "close": null,
+        "ret": null,
+        "done": false
+      },
+      "t5": {
+        "date": null,
+        "close": null,
+        "ret": null,
+        "done": false
+      },
+      "t10": {
+        "date": null,
+        "close": null,
+        "ret": null,
+        "done": false
+      }
+    },
+    {
+      "code": "600626",
+      "name": "申达股份",
+      "date": "2026-12-10",
+      "batch": "2026-12-10",
+      "score": 76.13,
+      "dev_signed": -0.007,
+      "dev60": 0.007,
+      "drop_from_peak": 0.0846,
+      "gap_days": 26,
+      "trial_date": "2026-11-03",
+      "fall_pp": 4.96,
+      "sig_vr40": 0.701,
+      "shrink_prev3": 0.875,
+      "trial_vr": 2.11,
+      "k_amp": 0.0323,
+      "k_lower": 0.417,
+      "k_c_from_low": 0.0138,
+      "k_low_vs_prev": -0.0055,
+      "near_ma": "MA60",
+      "entry_close": 3.68,
+      "position": "贴线/略破",
+      "t3": {
+        "date": null,
+        "close": null,
+        "ret": null,
+        "done": false
+      },
+      "t5": {
+        "date": null,
+        "close": null,
+        "ret": null,
+        "done": false
+      },
+      "t10": {
+        "date": null,
+        "close": null,
+        "ret": null,
+        "done": false
+      }
+    },
+    {
+      "code": "920873",
+      "name": "中设咨询",
+      "date": "2026-12-10",
+      "batch": "2026-12-10",
+      "score": 62.31,
+      "dev_signed": 0.0299,
+      "dev60": 0.0299,
+      "drop_from_peak": 0.1855,
+      "gap_days": 20,
+      "trial_date": "2026-11-11",
+      "fall_pp": 8.46,
+      "sig_vr40": 0.41,
+      "shrink_prev3": 0.85,
+      "trial_vr": 1.686,
+      "k_amp": 0.0381,
+      "k_lower": 0.667,
+      "k_c_from_low": 0.0258,
+      "k_low_vs_prev": 0.0026,
+      "near_ma": "MA60",
+      "entry_close": 7.95,
+      "position": "MA60上方",
+      "t3": {
+        "date": null,
+        "close": null,
+        "ret": null,
+        "done": false
+      },
+      "t5": {
+        "date": null,
+        "close": null,
+        "ret": null,
+        "done": false
+      },
+      "t10": {
+        "date": null,
+        "close": null,
+        "ret": null,
+        "done": false
+      }
+    },
+    {
+      "code": "002275",
+      "name": "桂林三金",
+      "date": "2026-12-10",
+      "batch": "2026-12-10",
+      "score": 54.2,
+      "dev_signed": -0.023,
+      "dev60": 0.023,
+      "drop_from_peak": 0.3271,
+      "gap_days": 19,
+      "trial_date": "2026-11-12",
+      "fall_pp": 8.07,
+      "sig_vr40": 0.356,
+      "shrink_prev3": 0.798,
+      "trial_vr": 4.248,
+      "k_amp": 0.0225,
+      "k_lower": 0.448,
+      "k_c_from_low": 0.018,
+      "k_low_vs_prev": -0.0008,
+      "near_ma": "MA60",
+      "entry_close": 13.0,
+      "position": "贴线/略破",
+      "t3": {
+        "date": null,
+        "close": null,
+        "ret": null,
+        "done": false
+      },
+      "t5": {
+        "date": null,
+        "close": null,
+        "ret": null,
+        "done": false
+      },
+      "t10": {
+        "date": null,
+        "close": null,
+        "ret": null,
+        "done": false
+      }
+    },
+    {
+      "code": "300733",
+      "name": "西菱动力",
+      "date": "2026-12-10",
+      "batch": "2026-12-10",
+      "score": 51.88,
+      "dev_signed": -0.0306,
+      "dev60": 0.0306,
+      "drop_from_peak": 0.1292,
+      "gap_days": 30,
+      "trial_date": "2026-10-28",
+      "fall_pp": 3.01,
+      "sig_vr40": 0.663,
+      "shrink_prev3": 0.978,
+      "trial_vr": 1.721,
+      "k_amp": 0.0344,
+      "k_lower": 0.455,
+      "k_c_from_low": 0.027,
+      "k_low_vs_prev": -0.0141,
+      "near_ma": "MA60",
+      "entry_close": 12.94,
+      "position": "深破MA60",
+      "t3": {
+        "date": null,
+        "close": null,
+        "ret": null,
+        "done": false
+      },
+      "t5": {
+        "date": null,
+        "close": null,
+        "ret": null,
+        "done": false
+      },
+      "t10": {
+        "date": null,
+        "close": null,
+        "ret": null,
+        "done": false
+      }
+    },
+    {
+      "code": "300278",
+      "name": "华昌达",
+      "date": "2026-12-10",
+      "batch": "2026-12-10",
+      "score": 50.49,
+      "dev_signed": -0.0338,
+      "dev60": 0.0338,
+      "drop_from_peak": 0.1443,
+      "gap_days": 30,
+      "trial_date": "2026-10-28",
+      "fall_pp": 3.74,
+      "sig_vr40": 0.787,
+      "shrink_prev3": 0.914,
+      "trial_vr": 1.995,
+      "k_amp": 0.0387,
+      "k_lower": 0.462,
+      "k_c_from_low": 0.0211,
+      "k_low_vs_prev": -0.003,
+      "near_ma": "MA60",
+      "entry_close": 3.38,
+      "position": "深破MA60",
+      "t3": {
+        "date": null,
+        "close": null,
+        "ret": null,
+        "done": false
+      },
+      "t5": {
+        "date": null,
+        "close": null,
+        "ret": null,
+        "done": false
+      },
+      "t10": {
+        "date": null,
+        "close": null,
+        "ret": null,
+        "done": false
+      }
+    },
+    {
+      "code": "002526",
+      "name": "山东矿机",
+      "date": "2026-12-10",
+      "batch": "2026-12-10",
+      "score": 48.59,
+      "dev_signed": -0.0442,
+      "dev60": 0.0442,
+      "drop_from_peak": 0.2104,
+      "gap_days": 20,
+      "trial_date": "2026-11-11",
+      "fall_pp": 4.27,
+      "sig_vr40": 0.343,
+      "shrink_prev3": 0.579,
+      "trial_vr": 1.923,
+      "k_amp": 0.0195,
+      "k_lower": 0.4,
+      "k_c_from_low": 0.0157,
+      "k_low_vs_prev": 0.0039,
+      "near_ma": "MA60",
+      "entry_close": 2.59,
+      "position": "深破MA60",
+      "t3": {
+        "date": null,
+        "close": null,
+        "ret": null,
+        "done": false
+      },
+      "t5": {
+        "date": null,
+        "close": null,
+        "ret": null,
+        "done": false
+      },
+      "t10": {
+        "date": null,
+        "close": null,
+        "ret": null,
+        "done": false
+      }
+    },
+    {
+      "code": "920663",
+      "name": "明阳科技",
+      "date": "2026-12-10",
+      "batch": "2026-12-10",
+      "score": 37.07,
+      "dev_signed": -0.0527,
+      "dev60": 0.0527,
+      "drop_from_peak": 0.2604,
+      "gap_days": 26,
+      "trial_date": "2026-11-03",
+      "fall_pp": 4.01,
+      "sig_vr40": 0.279,
+      "shrink_prev3": 0.85,
+      "trial_vr": 3.487,
+      "k_amp": 0.0276,
+      "k_lower": 0.455,
+      "k_c_from_low": 0.0126,
+      "k_low_vs_prev": 0.0008,
+      "near_ma": "MA60",
+      "entry_close": 12.04,
+      "position": "深破MA60",
+      "t3": {
+        "date": null,
+        "close": null,
+        "ret": null,
+        "done": false
+      },
+      "t5": {
+        "date": null,
+        "close": null,
+        "ret": null,
+        "done": false
+      },
+      "t10": {
+        "date": null,
+        "close": null,
+        "ret": null,
+        "done": false
+      }
+    },
+    {
+      "code": "300637",
+      "name": "扬帆新材",
+      "date": "2026-12-10",
+      "batch": "2026-12-10",
+      "score": 25.85,
+      "dev_signed": -0.0633,
+      "dev60": 0.0633,
+      "drop_from_peak": 0.2279,
+      "gap_days": 19,
+      "trial_date": "2026-11-12",
+      "fall_pp": 7.06,
+      "sig_vr40": 0.366,
+      "shrink_prev3": 0.78,
+      "trial_vr": 3.701,
+      "k_amp": 0.0376,
+      "k_lower": 0.333,
+      "k_c_from_low": 0.0253,
+      "k_low_vs_prev": -0.0023,
+      "near_ma": "MA60",
+      "entry_close": 8.91,
       "position": "深破MA60",
       "t3": {
         "date": null,
