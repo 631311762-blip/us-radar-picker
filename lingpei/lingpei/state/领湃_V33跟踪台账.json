@@ -3906,6 +3906,88 @@
         "ret": null,
         "done": false
       }
+    },
+    {
+      "code": "600626",
+      "name": "申达股份",
+      "date": "2026-12-11",
+      "batch": "2026-12-11",
+      "score": 75.17,
+      "dev_signed": -0.0065,
+      "dev60": 0.0065,
+      "drop_from_peak": 0.0846,
+      "gap_days": 27,
+      "trial_date": "2026-11-03",
+      "fall_pp": 4.95,
+      "sig_vr40": 0.69,
+      "shrink_prev3": 0.875,
+      "trial_vr": 2.11,
+      "k_amp": 0.0323,
+      "k_lower": 0.417,
+      "k_c_from_low": 0.0138,
+      "k_low_vs_prev": -0.0055,
+      "near_ma": "MA60",
+      "entry_close": 3.68,
+      "position": "贴线/略破",
+      "t3": {
+        "date": null,
+        "close": null,
+        "ret": null,
+        "done": false
+      },
+      "t5": {
+        "date": null,
+        "close": null,
+        "ret": null,
+        "done": false
+      },
+      "t10": {
+        "date": null,
+        "close": null,
+        "ret": null,
+        "done": false
+      }
+    },
+    {
+      "code": "300637",
+      "name": "扬帆新材",
+      "date": "2026-12-11",
+      "batch": "2026-12-11",
+      "score": 26.64,
+      "dev_signed": -0.064,
+      "dev60": 0.064,
+      "drop_from_peak": 0.2279,
+      "gap_days": 20,
+      "trial_date": "2026-11-12",
+      "fall_pp": 7.09,
+      "sig_vr40": 0.359,
+      "shrink_prev3": 0.78,
+      "trial_vr": 3.701,
+      "k_amp": 0.0376,
+      "k_lower": 0.333,
+      "k_c_from_low": 0.0253,
+      "k_low_vs_prev": -0.0023,
+      "near_ma": "MA60",
+      "entry_close": 8.91,
+      "position": "深破MA60",
+      "t3": {
+        "date": null,
+        "close": null,
+        "ret": null,
+        "done": false
+      },
+      "t5": {
+        "date": null,
+        "close": null,
+        "ret": null,
+        "done": false
+      },
+      "t10": {
+        "date": null,
+        "close": null,
+        "ret": null,
+        "done": false
+      }
     }
   ]
 }

@@ -93,5 +93,28 @@
         "trial_date": "2026-09-23"
       }
     ]
+  },
+  {
+    "date": "2026-12-11",
+    "stocks": [
+      {
+        "code": "600626",
+        "name": "申达股份",
+        "score": 75.17,
+        "gap_days": 27,
+        "drop": 0.0846,
+        "near_ma": "MA60",
+        "trial_date": "2026-11-03"
+      },
+      {
+        "code": "300637",
+        "name": "扬帆新材",
+        "score": 26.64,
+        "gap_days": 20,
+        "drop": 0.2279,
+        "near_ma": "MA60",
+        "trial_date": "2026-11-12"
+      }
+    ]
   }
 ]
