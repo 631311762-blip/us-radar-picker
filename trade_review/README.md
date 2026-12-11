@@ -12,6 +12,7 @@ trade_review/
 ├── STRATEGY_PLAYBOOK.md         # 买卖策略执行手册（实盘纪律层）
 ├── MODEL_STRATEGY_GUIDE.md      # 📊 四大模型最优买卖策略（2026全年回测·工具策略参考底座）
 ├── STRONG_STOCK_GUIDE.md        # 🐂 强势股界定与收益最大化（黄金样本+移动止盈+题材发酵+龙头）
+├── GAPDOWN_PSYCHOLOGY_GUIDE.md  # 😰 跳空低开恐慌逻辑与三段式应对（880样本+今日案例）
 └── cases/
     ├── CASE_LEDGER.md           # 案例台账（每笔一行 + 归因 + 统计 + 三关回溯）
     └── (后续按此格式追加)

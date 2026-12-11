@@ -62,7 +62,8 @@ def _is_leader(tag):
 
 def hold_hint(ret=None, hi_ret=None, theme_tag="", radar_tag="", strength="",
               days=None, model="", buy=None, last=None, peak_close=None,
-              high_water=None, max_hold=None, is_high_risk=False):
+              high_water=None, max_hold=None, is_high_risk=False,
+              gap_open=None, low_of_day=None, stop_line=None):
     """生成持仓决策提示串。纯函数，任何异常返回空串（不影响主推送）。
 
     参数：
@@ -130,6 +131,27 @@ def hold_hint(ret=None, hi_ret=None, theme_tag="", radar_tag="", strength="",
         if _is_leader(theme_tag) and "强势" in str(strength) and level == LVL_KEEP:
             reason.append("龙头+强势,拿住")
 
+        # ⑦ 跳空低开处理（2026-12-11 用户课题：低开恐慌反复割错）
+        # 核心：低开幅度不能预测走势（880样本：翻红率仅24%、深低开上涨概率37.9%），
+        # 真正分水岭是"低开高走 vs 低开低走"。低开但未破止损线 → 提示观察30分钟，别恐慌割。
+        if gap_open is not None and _num(gap_open) <= -2.0:
+            g = _num(gap_open)
+            lo = _num(low_of_day) if low_of_day is not None else g
+            broke_stop = bool(stop_line and last and _num(last) < _num(stop_line))
+            if broke_stop:
+                if level != LVL_EXIT:
+                    level = LVL_EXIT
+                    reason.append(f"低开{g:.1f}%破止损线")
+            elif lo >= g - 0.5:
+                # 最低价没比开盘低多少 → 低开即见底（东方日升/京蓝型洗盘）
+                if level == LVL_KEEP:
+                    reason.append(f"低开{g:.1f}%但守住开盘→洗盘,观察30分")
+            else:
+                # 低开后继续下探 → 真转弱（扬帆型）
+                if level == LVL_KEEP:
+                    level = LVL_TRIM
+                    reason.append(f"低开{g:.1f}%续走低,反弹减仓")
+
         if not reason:
             reason.append("未触发离场信号")
 
@@ -147,6 +169,8 @@ def main():
         dict(ret=1.0, hi_ret=3.0, theme_tag="化工·R0.6·涨少", radar_tag="⚠️炸板退潮", strength="↘弱势", days=2, model="powei", max_hold=3),
         dict(ret=-3.6, hi_ret=1.0, theme_tag="机器人·R0.7·跟涨", radar_tag="", strength="↘弱势", days=3, model="oya", max_hold=3),
         dict(ret=12.0, hi_ret=15.0, theme_tag="算力·R0.8·龙头", radar_tag="", strength="↗强势", days=4, model="yida", buy=17.0, last=18.5, peak_close=19.0, high_water=19.5, max_hold=5),
+        dict(ret=-3.8, hi_ret=-3.8, theme_tag="光伏·R0.7·领涨", radar_tag="", days=2, model="yida", gap_open=-3.82, low_of_day=-3.93, last=8.57, stop_line=8.0),  # 东方日升型：低开守住→洗盘
+        dict(ret=-3.3, hi_ret=-3.3, theme_tag="化工·R0.6·跟涨", radar_tag="", days=2, model="powei", gap_open=-3.26, low_of_day=-8.87, last=8.76, stop_line=8.0),  # 扬帆型：低开续走低→减
     ]
     for i, kw in enumerate(cases, 1):
         print(f"  {i}. {hold_hint(**kw)}")
