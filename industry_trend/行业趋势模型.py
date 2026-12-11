@@ -49,6 +49,7 @@ import os
 import json
 import sys
 import time
+import gzip
 import warnings
 from datetime import datetime
 
@@ -92,7 +93,11 @@ STRONG_MODE = "lead_and_defend"   # 领涨+抗跌 双门槛
 # ①历史强势题材的"大牛股印证"（2026-12-11 用户定稿：AND关系+按月）
 # 题材必须【既在历史季节性TOP6】AND【本月内出过牛股(月初→月内最高涨幅≥40%)】才算①命中。
 # 按月算(非按天)：看整月内该题材任一成分股的最大涨幅，捕捉西安饮食式跨月妖股。
-BULL_MONTH_RET_MIN = 40.0       # 月内成分股最大涨幅≥40%（牛股印证）
+# ①历史强势题材的"历史同月牛股印证"（2026-12-11 用户定稿：AND关系+历史同月）
+# 题材必须【既在历史季节性TOP6】AND【历史上该月(2022-2025)出过翻倍牛股(月内≥100%)】。
+# 关键：用历史年份同月牛股(与季节性统计同源)，不是2026当下实时数据。
+HIST_BULL_CACHE = "hist_bulls_2022_2025.json.gz"   # 同目录, 219票×2022-25年12月涨幅
+HIST_BULL_MIN = 100.0          # 历史同月牛股月内涨幅≥100%(翻倍)
 
 # ① 涨幅分位：近5日涨幅在题材成分股中的分位（领涨证据）
 REL_POS_STRONG  = 65         # 分位≥65 = 领涨（前35%）
@@ -443,10 +448,11 @@ def season_themes(month=None):
     """【块① 历史行业经验】当前月历史强势题材（AND口径，2026-12-11 用户定稿）。
 
     题材必须同时满足：
-      A. 历史季节性：当前月评分TOP-N 且胜率≥门槛（季节性）。
-      B. 月内牛股印证：本月内该题材任一成分股 月初→月内最高涨幅≥40%（按月，非按天）。
-    两者AND才算①命中——季节性规律 + 当月真金白银的牛股印证，双重确认。
-    返回 (themes_set, detail_dict{theme:{均值,胜率,样本,评分,牛股,牛股涨幅}})。
+      A. 历史季节性：当前月评分TOP-N 且胜率≥门槛。
+      B. 历史同月牛股印证：历史上该月(2022-2025)该题材任一成分股月内涨幅≥100%(翻倍)。
+         用历史年份同月(与季节性统计同源)，而非2026当下实时数据。
+    两者AND才算①命中——季节性规律 + 历史上这个月真出过妖股，双重确认。
+    返回 (themes_set, detail_dict{theme:{均值,胜率,样本,评分,历史牛股,牛股年份,牛股涨幅}})。
     """
     if month is None:
         month = datetime.now().month
@@ -463,37 +469,29 @@ def season_themes(month=None):
     if not seasonal:
         return set(), {}
 
-    # B. 月内牛股印证：对季节性题材，算本月内成分股 月初→月内最高涨幅
+    # B. 历史同月牛股印证：读缓存，看题材在历史该月(2022-2025)是否出过翻倍牛股
     hit, detail = set(), {}
+    cache_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), HIST_BULL_CACHE)
     try:
+        hist = {}
+        if os.path.isfile(cache_path):
+            with gzip.open(cache_path, "rt", encoding="utf-8") as _f:
+                hist = json.load(_f)
         mem = load_sector_members()
-        market = load_market_bars()
-        all_dates = sorted(set(dt for seq in market.values() for dt, _ in seq))
-        month_start = "%04d-%02d-01" % (datetime.now().year, month)
-        prev_days = [dt for dt in all_dates if dt < month_start]
-        base_date = prev_days[-1] if prev_days else (all_dates[0] if all_dates else month_start)
         for theme, dinfo in seasonal.items():
             codes = mem.get(theme, {}).get("codes", [])
-            best_up, best_code = 0.0, ""
+            bulls = []
             for c in codes:
-                seq = market.get(c, [])
-                dd = {dt: cl for dt, cl in seq}
-                if base_date not in dd:
-                    continue
-                base = dd[base_date]
-                if base <= 0:
-                    continue
-                dec_closes = [cl for dt, cl in seq if dt >= month_start]
-                if not dec_closes:
-                    continue
-                up = (max(dec_closes) / base - 1) * 100
-                if up > best_up:
-                    best_up, best_code = up, c
-            if best_up >= BULL_MONTH_RET_MIN:
-                hit.add(theme)
-                detail[theme] = {**dinfo, "牛股": best_code, "牛股月内涨幅": round(best_up, 1)}
-    except Exception:
-        pass   # 牛股扫描失败：季节性题材也不强行命中（AND口径，宁缺毋滥）
+                for y, up in (hist.get(c) or {}).items():
+                    bulls.append((up, c, y))
+            if bulls:
+                best_up, best_code, best_year = max(bulls)
+                if best_up >= HIST_BULL_MIN:
+                    hit.add(theme)
+                    detail[theme] = {**dinfo, "历史牛股": best_code,
+                                     "牛股年份": best_year, "牛股涨幅": round(best_up, 1)}
+    except Exception as e:
+        print("[season] 历史牛股扫描失败(不影响季节性): %s" % str(e)[:80], file=sys.stderr)
     return hit, detail
 
 
@@ -1121,8 +1119,8 @@ def analyze_three_blocks(resonance_list=None, model_picks=None, radar=None,
                             for w in radar.get("watchlist", [])],
             "season_month": month or datetime.now().month, "season_themes": sorted(season_set),
             # ①题材牛股印证（2026-12-11 AND口径）：每个命中题材带月内牛股+涨幅
-            "season_bulls": {t: {"牛股": d.get("牛股"), "牛股月内涨幅": d.get("牛股月内涨幅"),
-                                 "胜率": d.get("胜率")}
+            "season_bulls": {t: {"历史牛股": d.get("历史牛股"), "牛股年份": d.get("牛股年份"),
+                                 "牛股涨幅": d.get("牛股涨幅"), "胜率": d.get("胜率")}
                              for t, d in season_detail.items() if t in season_set},
             "etf_count": len(etf_set), "etf_themes": sorted(etf_set),
             "total": len(cand), "counts": counts, "rel_counts": rel_counts}
@@ -1509,12 +1507,12 @@ def build_daily_push(resonance_list=None, emphasized=None, stats=None,
             bull_txt = []
             for t in season_th[:8]:
                 bd = season_bulls.get(t, {})
-                bull_txt.append("%s(牛股%s月内%+.0f%%)" % (
-                    t, bd.get("牛股") or "-", bd.get("牛股月内涨幅") or 0))
-            lines.append("   · ①%s月历史强势(季节性+当月牛股双确认) %d 个：%s" % (
+                bull_txt.append("%s(%s年%s%+.0f%%)" % (
+                    t, bd.get("牛股年份") or "", bd.get("历史牛股") or "-", bd.get("牛股涨幅") or 0))
+            lines.append("   · ①%s月历史强势(季节性+历史牛股双确认) %d 个：%s" % (
                 meta.get("season_month", ""), len(season_th), "、".join(bull_txt)))
         else:
-            lines.append("   · ①%s月历史强势：无（季节性TOP中本月无40%%+牛股印证）" % meta.get("season_month", ""))
+            lines.append("   · ①%s月历史强势：无（季节性TOP中历史该月无翻倍牛股印证）" % meta.get("season_month", ""))
         etf_th = meta.get("etf_themes", [])
         lines.append("   · ②题材指数均线金叉/多头 %d 个%s" % (
             meta.get("etf_count", 0), ("：" + "、".join(etf_th[:8])) if etf_th else ""))
@@ -1655,7 +1653,7 @@ def build_daily_push(resonance_list=None, emphasized=None, stats=None,
             lines.append("📌 命中统计：" + "；".join(
                 "%s %d/%d" % (m, s["in_resonant"], s["total"]) for m, s in stats.items()))
     lines.append("")
-    lines.append("（①历史行业经验=季节性TOP6 AND 当月出40%%+牛股双确认(按月)；②%s=%s MA5金叉MA10；③题材启动=雷达两级确认非一日游；三块或关系；标签=最匹配题材·R数值·涨段·跌段，四模型统一口径；涨段=龙头(超题材≥10%%)/领涨(5~10%%)/跟涨持平(0~5%%)/涨少(≤0)；本推送仅展示✅强相关且涨段为龙头/领涨的票；非投资建议）" % (
+    lines.append("（①历史行业经验=季节性TOP6 AND 历史同月(2022-25)出过翻倍牛股双确认；②%s=%s MA5金叉MA10；③题材启动=雷达两级确认非一日游；三块或关系；标签=最匹配题材·R数值·涨段·跌段，四模型统一口径；涨段=龙头(超题材≥10%%)/领涨(5~10%%)/跟涨持平(0~5%%)/涨少(≤0)；本推送仅展示✅强相关且涨段为龙头/领涨的票；非投资建议）" % (
         BLOCK2_NAME, "概念指数" if CONCEPT_MODE else "题材ETF"))
     return "\n".join(lines)
 
