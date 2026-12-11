@@ -89,6 +89,11 @@ CONCEPT_GOLDEN_TOP_N = 8
 #   不再用 theme_store 的行业龙头（题材归属错配，且用户不要"行业龙头"口径）。
 STRONG_MODE = "lead_and_defend"   # 领涨+抗跌 双门槛
 
+# ①历史强势题材的"大牛股印证"补充（2026-12-11 用户定稿）
+# 题材即便不在历史季节性TOP，若当前有龙头10日涨≥60%（连续涨停级妖股），也算①命中。
+# 门槛严格：10日60%≈连续4~5板，当日无票达标则不补充（宁缺毋滥）。
+BULL_LEADER_RET10_MIN = 60.0    # 龙头10日涨幅≥60%（妖股级）
+
 # ① 涨幅分位：近5日涨幅在题材成分股中的分位（领涨证据）
 REL_POS_STRONG  = 65         # 分位≥65 = 领涨（前35%）
 REL_POS_WEAK    = 35         # 分位≤35 = 滞涨（涨少，跟风）
@@ -437,9 +442,11 @@ def load_seasonality():
 def season_themes(month=None):
     """【块① 历史行业经验】返回当前月历史上高胜率的题材集合 + 明细。
 
-    依据 etf_seasonality.json 的 season_top（每月按评分排序的题材）：
-      命中 = 当前月历史评分排名前 SEASON_TOP_N 且 胜率≥SEASON_MIN_WIN。
-    返回 (themes_set, detail_dict{theme:{均值,胜率,样本,评分}})。
+    两条来源（2026-12-11 用户定稿合并展示+标注来源）：
+      A. 历史季节性：etf_seasonality.json 当前月评分TOP-N 且胜率≥门槛。
+      B. 大牛股印证：题材当前有龙头10日涨≥60%（妖股级，≈连续4~5板），
+         即便不在季节性TOP也算①命中——妖股印证的题材才是真强势。门槛严格，宁缺毋滥。
+    返回 (themes_set, detail_dict{theme:{均值,胜率,样本,评分,来源,龙头,龙头涨幅}})。
     """
     if month is None:
         month = datetime.now().month
@@ -453,9 +460,38 @@ def season_themes(month=None):
         if not theme:
             continue
         detail[theme] = {"均值": r.get("均值", 0), "胜率": r.get("胜率", 0),
-                         "样本": r.get("样本", 0), "评分": r.get("评分", 0)}
+                         "样本": r.get("样本", 0), "评分": r.get("评分", 0),
+                         "来源": "季节性"}
         if r.get("胜率", 0) >= SEASON_MIN_WIN:
             hit.add(theme)
+        # ===== B. 大牛股印证：扫描题材龙头，找10日暴涨的妖股（2026-12-11 用户定稿）=====
+        # 10日≥60%≈连续4~5板，宁缺毋滥；当日无票达标则不补充。
+        try:
+            ts = _get_theme_store()
+            if ts is not None:
+                themes_daily = (ts.load_daily().get("themes") or {})
+                market = load_market_bars()
+                for theme, rec in themes_daily.items():
+                    leaders = rec.get("leaders") or []
+                    if not leaders:
+                        continue
+                    ld = leaders[0]  # 动态龙头（当日最强）
+                    code = str(ld.get("code", "")).lstrip("shsz")[-6:]
+                    seq = market.get(code, [])
+                    if len(seq) < 11:
+                        continue
+                    closes = [c for _, c in seq[-11:]]
+                    if closes[0] <= 0:
+                        continue
+                    ret10 = (closes[-1] / closes[0] - 1) * 100
+                    if ret10 >= BULL_LEADER_RET10_MIN:
+                        hit.add(theme)
+                        if theme not in detail:
+                            detail[theme] = {"来源": "龙头印证"}
+                        detail[theme].update({"龙头": ld.get("name", ""),
+                                              "龙头10日": round(ret10, 1)})
+        except Exception:
+            pass   # 大牛股扫描失败不影响季节性口径
     return hit, detail
 
 
@@ -1082,6 +1118,10 @@ def analyze_three_blocks(resonance_list=None, model_picks=None, radar=None,
                              "up": w.get("up"), "leader_name": w.get("leader_name")}
                             for w in radar.get("watchlist", [])],
             "season_month": month or datetime.now().month, "season_themes": sorted(season_set),
+            # ①题材来源标注（2026-12-11）：季节性 / 龙头印证
+            "season_source": {t: d.get("来源", "季节性") for t, d in season_detail.items() if t in season_set},
+            "season_bulls": {t: {"龙头": d.get("龙头"), "龙头10日": d.get("龙头10日")}
+                             for t, d in season_detail.items() if d.get("来源") == "龙头印证" and t in season_set},
             "etf_count": len(etf_set), "etf_themes": sorted(etf_set),
             "total": len(cand), "counts": counts, "rel_counts": rel_counts}
     return blocks, meta
@@ -1462,9 +1502,21 @@ def build_daily_push(resonance_list=None, emphasized=None, stats=None,
         lines.append("")
         lines.append("🎯【三块研判】①历史行业经验 ②%s ③题材启动雷达（满足任一即推荐，全中=绝佳）" % BLOCK2_NAME)
         season_th = meta.get("season_themes", [])
-        lines.append("   · ①%s月历史强势题材 %d 个%s" % (
-            meta.get("season_month", ""), len(season_th),
-            ("：" + "、".join(season_th[:8])) if season_th else ""))
+        season_src = meta.get("season_source", {})
+        season_bulls = meta.get("season_bulls", {})
+        seasonal = [t for t in season_th if season_src.get(t) == "季节性"]
+        bullish = [t for t in season_th if season_src.get(t) == "龙头印证"]
+        lines.append("   · ①%s月历史强势题材 %d 个（季节性%d/龙头印证%d）" % (
+            meta.get("season_month", ""), len(season_th), len(seasonal), len(bullish)))
+        if seasonal:
+            lines.append("      · 季节性：%s" % "、".join(seasonal[:8]))
+        if bullish:
+            bull_txt = []
+            for t in bullish[:8]:
+                bd = season_bulls.get(t, {})
+                bull_txt.append("%s(%s10日%+.0f%%)" % (
+                    t, bd.get("龙头") or "", bd.get("龙头10日") or 0))
+            lines.append("      · 🔥龙头印证：%s" % "、".join(bull_txt))
         etf_th = meta.get("etf_themes", [])
         lines.append("   · ②题材指数均线金叉/多头 %d 个%s" % (
             meta.get("etf_count", 0), ("：" + "、".join(etf_th[:8])) if etf_th else ""))
