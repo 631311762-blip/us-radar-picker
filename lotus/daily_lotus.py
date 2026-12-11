@@ -101,8 +101,13 @@ def _arrays(bars):
     dates = [b["date"] for b in bars]
     with np.errstate(divide="ignore", invalid="ignore"):
         pct = np.divide(np.diff(c, prepend=c[0]), c, out=np.zeros(n), where=c != 0) * 100
-        vma5 = np.convolve(v, np.ones(5) / 5, mode="full")[:n]
-        vma5[0:4] = np.nan
+        # V1.9：量比口径由"含当日5日均量"改为"前5日均量(不含当日)"。
+        # 旧口径 vma5=np.convolve(v,ones(5)/5)[:n] 把当日巨量算进分母、稀释突破日量比
+        # （如四川长虹11-18涨停量比旧口径1.44被1.5门槛拦、标准口径1.79达标）。
+        # 新口径 vr[i]=v[i]/mean(v[i-5:i])，业界标准，回测成功率/收益均小幅改善。
+        vma5 = np.full(n, np.nan)
+        for i in range(5, n):
+            vma5[i] = v[i - 5:i].mean()
         vr = v / vma5
     return n, c, o, h, l, v, dates, pct, vr
 
