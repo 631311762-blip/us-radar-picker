@@ -1111,6 +1111,30 @@ def analyze_three_blocks(resonance_list=None, model_picks=None, radar=None,
                      radar.get("secondary", []) + radar.get("primary", []) if r.get("leader")]
     from collections import Counter as _Counter
     rel_counts = dict(_Counter(b["rel_level"] for b in blocks))
+
+    # ===== ①历史强势题材的「本周表现」（2026-12-11 用户要求）=====
+    # 用题材指数缓存算近5交易日涨跌（≈一周，自动适配最新数据日），
+    # 龙头取 theme_store 当日动态龙头；供每日三块研判①块展示题材变动。
+    season_week = {}
+    try:
+        _idx = load_etf_cache()
+        _ts = _get_theme_store()
+        _themes_daily = (_ts.load_daily().get("themes") or {}) if _ts is not None else {}
+        for _t in season_set:
+            _bars = (_idx.get(_t) or {}).get("bars", [])
+            _wk = None
+            if len(_bars) >= 6 and _bars[-6].get("c", 0) > 0:
+                _wk = (_bars[-1]["c"] / _bars[-6]["c"] - 1) * 100
+            _lname = ""
+            _rec = _themes_daily.get(_t) or {}
+            _lds = _rec.get("leaders") or []
+            if _lds:
+                _lname = _lds[0].get("name") or ""
+            season_week[_t] = {"本周涨跌": round(_wk, 1) if _wk is not None else None,
+                               "龙头": _lname}
+    except Exception as _e:
+        print("[①块] 本周表现计算失败(不影响推送): %s" % str(_e)[:80], file=sys.stderr)
+
     meta = {"radar_ok": radar_ok, "radar_err": radar_err,
             "radar_count": len(start_themes), "radar_themes": sorted(start_themes),
             "radar_asof": radar.get("asof", ""), "radar_leaders": radar_leaders,
@@ -1126,6 +1150,7 @@ def analyze_three_blocks(resonance_list=None, model_picks=None, radar=None,
                                  "牛股涨幅": d.get("牛股涨幅"), "每年最大": d.get("每年最大", {}),
                                  "胜率": d.get("胜率")}
                              for t, d in season_detail.items() if t in season_set},
+            "season_week": season_week,   # ①历史强势题材的本周涨跌+龙头（题材变动）
             "etf_count": len(etf_set), "etf_themes": sorted(etf_set),
             "total": len(cand), "counts": counts, "rel_counts": rel_counts}
     return blocks, meta
@@ -1507,17 +1532,19 @@ def build_daily_push(resonance_list=None, emphasized=None, stats=None,
         lines.append("🎯【三块研判】①历史行业经验 ②%s ③题材启动雷达（满足任一即推荐，全中=绝佳）" % BLOCK2_NAME)
         season_th = meta.get("season_themes", [])
         season_bulls = meta.get("season_bulls", {})
+        season_week = meta.get("season_week", {})
         if season_th:
-            bull_txt = []
+            lines.append("   · ①%s月历史强势(季节性+历史牛股双确认) %d 个｜题材变动(本周/龙头)：" % (
+                meta.get("season_month", ""), len(season_th)))
             for t in season_th[:8]:
                 bd = season_bulls.get(t, {})
                 ym = bd.get("每年最大", {})
                 ys = "/".join("%s:%+.0f%%" % (y[2:], ym.get(y, 0)) for y in HIST_BULL_YEARS)
-                bull_txt.append("%s(%s)" % (t, ys))
-            lines.append("   · ①%s月历史强势(季节性+历史牛股双确认) %d 个：" % (
-                meta.get("season_month", ""), len(season_th)))
-            for bt in bull_txt:
-                lines.append("      · %s" % bt)
+                wk = season_week.get(t, {})
+                wk_pct = wk.get("本周涨跌")
+                wk_txt = ("本周%+.1f%%" % wk_pct) if wk_pct is not None else "本周-"
+                lname = wk.get("龙头") or "-"
+                lines.append("      · %s 历年[%s] | %s | 龙头%s" % (t, ys, wk_txt, lname))
         else:
             lines.append("   · ①%s月历史强势：无（季节性TOP中历史该月无翻倍牛股印证）" % meta.get("season_month", ""))
         etf_th = meta.get("etf_themes", [])
@@ -1660,7 +1687,7 @@ def build_daily_push(resonance_list=None, emphasized=None, stats=None,
             lines.append("📌 命中统计：" + "；".join(
                 "%s %d/%d" % (m, s["in_resonant"], s["total"]) for m, s in stats.items()))
     lines.append("")
-    lines.append("（①历史行业经验=季节性TOP6 AND 历史同月(2022-25)出过翻倍牛股双确认；②%s=%s MA5金叉MA10；③题材启动=雷达两级确认非一日游；三块或关系；标签=最匹配题材·R数值·涨段·跌段，四模型统一口径；涨段=龙头(超题材≥10%%)/领涨(5~10%%)/跟涨持平(0~5%%)/涨少(≤0)；本推送仅展示✅强相关且涨段为龙头/领涨的票；非投资建议）" % (
+    lines.append("（①历史行业经验=季节性TOP6 AND 历史同月(2022-25)出过翻倍牛股双确认，附历年牛股涨幅/本周涨跌/当前龙头；②%s=%s MA5金叉MA10；③题材启动=雷达两级确认非一日游；三块或关系；标签=最匹配题材·R数值·涨段·跌段，四模型统一口径；涨段=龙头(超题材≥10%%)/领涨(5~10%%)/跟涨持平(0~5%%)/涨少(≤0)；本推送仅展示✅强相关且涨段为龙头/领涨的票；非投资建议）" % (
         BLOCK2_NAME, "概念指数" if CONCEPT_MODE else "题材ETF"))
     return "\n".join(lines)
 
