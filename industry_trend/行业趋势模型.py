@@ -90,13 +90,11 @@ CONCEPT_GOLDEN_TOP_N = 8
 #   不再用 theme_store 的行业龙头（题材归属错配，且用户不要"行业龙头"口径）。
 STRONG_MODE = "lead_and_defend"   # 领涨+抗跌 双门槛
 
-# ①历史强势题材的"大牛股印证"（2026-12-11 用户定稿：AND关系+按月）
-# 题材必须【既在历史季节性TOP6】AND【本月内出过牛股(月初→月内最高涨幅≥40%)】才算①命中。
-# 按月算(非按天)：看整月内该题材任一成分股的最大涨幅，捕捉西安饮食式跨月妖股。
-# ①历史强势题材的"历史同月牛股印证"（2026-12-11 用户定稿：AND关系+历史同月）
-# 题材必须【既在历史季节性TOP6】AND【历史上该月(2022-2025)出过翻倍牛股(月内≥100%)】。
-# 关键：用历史年份同月牛股(与季节性统计同源)，不是2026当下实时数据。
-HIST_BULL_CACHE = "hist_bulls_2022_2025.json.gz"   # 同目录, 219票×2022-25年12月涨幅
+# ①历史强势题材的"历史同月牛股印证"（2026-12-11 用户定稿：AND关系+历史同月+按月）
+# 题材须【在历史季节性TOP月榜】AND【历史该月(2022-25)出过翻倍牛股(月内≥100%)】。
+# 缓存按月份组织 {month:{code:{year:涨幅}}}，覆盖全12月，模型按当前月自动读取。
+HIST_BULL_CACHE = "hist_bulls_by_month.json.gz"   # 同目录, 全12月×219票×2022-25年
+HIST_BULL_YEARS = ["2022", "2023", "2024", "2025"]
 HIST_BULL_MIN = 100.0          # 历史同月牛股月内涨幅≥100%(翻倍)
 
 # ① 涨幅分位：近5日涨幅在题材成分股中的分位（领涨证据）
@@ -469,7 +467,8 @@ def season_themes(month=None):
     if not seasonal:
         return set(), {}
 
-    # B. 历史同月牛股印证：读缓存，看题材在历史该月(2022-2025)是否出过翻倍牛股
+    # B. 历史同月牛股印证（按月自动）：读按月缓存 hist[month][code][year]，
+    #    算该题材每年最大涨幅，取四年最大值≥100%则命中；每年最大值存detail供展示。
     hit, detail = set(), {}
     cache_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), HIST_BULL_CACHE)
     try:
@@ -477,19 +476,23 @@ def season_themes(month=None):
         if os.path.isfile(cache_path):
             with gzip.open(cache_path, "rt", encoding="utf-8") as _f:
                 hist = json.load(_f)
+        month_hist = hist.get(str(month), {})   # 当前月的历史数据（按月自动识别）
         mem = load_sector_members()
         for theme, dinfo in seasonal.items():
             codes = mem.get(theme, {}).get("codes", [])
-            bulls = []
-            for c in codes:
-                for y, up in (hist.get(c) or {}).items():
-                    bulls.append((up, c, y))
-            if bulls:
-                best_up, best_code, best_year = max(bulls)
-                if best_up >= HIST_BULL_MIN:
-                    hit.add(theme)
-                    detail[theme] = {**dinfo, "历史牛股": best_code,
-                                     "牛股年份": best_year, "牛股涨幅": round(best_up, 1)}
+            # 每一年该题材的最大牛股涨幅
+            year_max = {}
+            for y in HIST_BULL_YEARS:
+                yb = [(month_hist.get(c, {}).get(y, 0), c) for c in codes]
+                year_max[y] = max(yb) if yb else (0, "")
+            # 四年取最大
+            best_year = max(HIST_BULL_YEARS, key=lambda y: year_max[y][0])
+            best_up, best_code = year_max[best_year]
+            if best_up >= HIST_BULL_MIN:
+                hit.add(theme)
+                detail[theme] = {**dinfo, "历史牛股": best_code,
+                                 "牛股年份": best_year, "牛股涨幅": round(best_up, 1),
+                                 "每年最大": {y: round(year_max[y][0], 1) for y in HIST_BULL_YEARS}}
     except Exception as e:
         print("[season] 历史牛股扫描失败(不影响季节性): %s" % str(e)[:80], file=sys.stderr)
     return hit, detail
@@ -1120,7 +1123,8 @@ def analyze_three_blocks(resonance_list=None, model_picks=None, radar=None,
             "season_month": month or datetime.now().month, "season_themes": sorted(season_set),
             # ①题材牛股印证（2026-12-11 AND口径）：每个命中题材带月内牛股+涨幅
             "season_bulls": {t: {"历史牛股": d.get("历史牛股"), "牛股年份": d.get("牛股年份"),
-                                 "牛股涨幅": d.get("牛股涨幅"), "胜率": d.get("胜率")}
+                                 "牛股涨幅": d.get("牛股涨幅"), "每年最大": d.get("每年最大", {}),
+                                 "胜率": d.get("胜率")}
                              for t, d in season_detail.items() if t in season_set},
             "etf_count": len(etf_set), "etf_themes": sorted(etf_set),
             "total": len(cand), "counts": counts, "rel_counts": rel_counts}
@@ -1507,10 +1511,13 @@ def build_daily_push(resonance_list=None, emphasized=None, stats=None,
             bull_txt = []
             for t in season_th[:8]:
                 bd = season_bulls.get(t, {})
-                bull_txt.append("%s(%s年%s%+.0f%%)" % (
-                    t, bd.get("牛股年份") or "", bd.get("历史牛股") or "-", bd.get("牛股涨幅") or 0))
-            lines.append("   · ①%s月历史强势(季节性+历史牛股双确认) %d 个：%s" % (
-                meta.get("season_month", ""), len(season_th), "、".join(bull_txt)))
+                ym = bd.get("每年最大", {})
+                ys = "/".join("%s:%+.0f%%" % (y[2:], ym.get(y, 0)) for y in HIST_BULL_YEARS)
+                bull_txt.append("%s(%s)" % (t, ys))
+            lines.append("   · ①%s月历史强势(季节性+历史牛股双确认) %d 个：" % (
+                meta.get("season_month", ""), len(season_th)))
+            for bt in bull_txt:
+                lines.append("      · %s" % bt)
         else:
             lines.append("   · ①%s月历史强势：无（季节性TOP中历史该月无翻倍牛股印证）" % meta.get("season_month", ""))
         etf_th = meta.get("etf_themes", [])
