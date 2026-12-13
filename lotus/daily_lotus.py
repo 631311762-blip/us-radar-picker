@@ -161,6 +161,7 @@ def scan_one(ctx, code, name):
                 big_day=dates[b], big_pct=round(float(pct[b]), 1), vr=round(float(vr[b]), 2),
                 gap=t - b, depth=round(float(depth), 1), body=round(float(body), 2),
                 tip_pct=round(float(tpct), 2), tip_close=round(float(c[t]), 2),
+                vr_tip=round(float(vr[t]), 2),  # V1.10 提示日量比(回溯:0.4~1.0胜率更优)
                 amp15=round(float(amp15), 1), cv15=round(float(cv15), 2),
                 shrink=round(float(shrink), 3), tip_date=dates[t],
                 level="精选池" if is_lean else "主策略",
@@ -399,6 +400,18 @@ def build_push(ctx, picks, universe_n, tip_date, retrace_hits, track_groups, tra
         st = strength.get(_c, "")
         return "｜" + (base + "·" + st if st else base)
 
+    def _qty_tag(p):
+        """V1.10 量能/间隔标识（回溯统计优势，不影响选股）：
+        提示日量比∈[0.4,1.0)→'量比X.XX优'；5~6日间隔→'间隔5/6日★'。"""
+        tags = []
+        vrt = p.get("vr_tip")
+        if vrt is not None:
+            tags.append("量比%.2f%s" % (vrt, "优" if 0.4 <= vrt < 1.0 else ""))
+        gp = p.get("gap")
+        if gp is not None and gp >= 5:
+            tags.append("间隔%d日★" % gp)
+        return ("｜" + "·".join(tags)) if tags else ""
+
     title = "莲花模型 · %s 精选池%d｜莲花重点%d" % (tip_date, len(lean), len(retrace_hits))
     lines = ["莲花模型 · %s ｜样本池 %d｜T+1开盘买" % (tip_date, universe_n), ""]
 
@@ -406,8 +419,9 @@ def build_push(ctx, picks, universe_n, tip_date, retrace_hits, track_groups, tra
     lines.append("【一、当日推送】精选池 V1.5 · %s" % tip_date)
     if lean:
         for p in lean[:6]:
-            lines.append("%s %s｜涨幅%+.2f%% 深度%.0f%% 萎缩比%.2f%s" % (
-                p["code"], p["name"], p["tip_pct"], p["depth"], p["shrink"], _theme(p["code"])))
+            lines.append("%s %s｜涨幅%+.2f%% 深度%.0f%% 萎缩比%.2f%s%s" % (
+                p["code"], p["name"], p["tip_pct"], p["depth"], p["shrink"],
+                _theme(p["code"]), _qty_tag(p)))
         if len(lean) > 6:
             lines.append("…等%d只（详见台账）" % len(lean))
     else:
@@ -500,8 +514,10 @@ def main():
         except Exception as e:
             print("[lotus] %s 二次买点扫描异常: %s" % (code, e), flush=True)
 
-    # 精选池优先，其次按下探深度
-    picks.sort(key=lambda p: (0 if p["level"] == "精选池" else 1, -p["depth"]))
+    # 精选池优先；V1.10：精选池内间隔5~6日优先（回溯成功率48.6% vs 3~4日28.3%），
+    # 但不硬剔除3~4日（城地3日/江南4日黄金样本需保留），其次按下探深度
+    picks.sort(key=lambda p: (0 if p["level"] == "精选池" else 1,
+                              0 if p.get("gap", 0) >= 5 else 1, -p["depth"]))
     retrace_hits.sort(key=lambda r: -r["up_max"])
     n_lean = sum(1 for p in picks if p["level"] == "精选池")
     print("[lotus] 原始买点命中 %d（精选池%d/主策略%d）；莲花重点1命中 %d" % (
