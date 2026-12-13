@@ -33,6 +33,52 @@ PUSH = _LSKILL if os.path.exists(_LSKILL) else os.path.join(
     os.path.dirname(os.path.abspath(__file__)), "wechat_push.py")
 
 
+def market_timing_md(base_date=None):
+    """大盘择时提示（2026-12-13 用户要求落地）：上证指数5日线【5日斜率】决定奥雅胜率。
+    回测1473个奥雅样本：斜率>0.2%胜率~42-46%、均值转正；斜率<-0.2%胜率仅35-37%、均值亏1.9-2.5%。
+    斜率=今日MA5相对5天前MA5的涨跌%，比日环比更代表趋势(日环比差异不显著)。
+    取数失败静默返回[]，绝不影响推送主流程。"""
+    try:
+        import datafetch as _DF
+        bars = _DF._kline_sina("sh000001", days=120)
+        if not bars or len(bars) < 12:
+            return []
+        cl = [b["last"] for b in bars]
+        # 以 base_date 对齐（取==基准日那根），绝不能用未来数据冒充历史：
+        # 若基准日不在K线覆盖范围内（新浪仅60根≈3个月），静默返回空。
+        if base_date:
+            idxs = [i for i, b in enumerate(bars) if b["date"] == base_date]
+            if not idxs:
+                return []
+            end = idxs[0]
+        else:
+            end = len(bars) - 1
+        if end < 10:
+            return []
+        def ma5(i):
+            return sum(cl[i - 4:i + 1]) / 5 if i >= 4 else None
+        m_now, m_ago = ma5(end), ma5(end - 5)
+        if m_now is None or m_ago is None or m_ago <= 0:
+            return []
+        slope = (m_now / m_ago - 1) * 100
+        close = cl[end]
+        d = bars[end]["date"]
+        if slope > 1.0:
+            lvl, act = "🔴急涨(胜率45.6%/均+1.75%)", "重点进攻，胜率与收益唯一双正档"
+        elif slope > 0.2:
+            lvl, act = "🟠缓涨(胜率41.7%)", "正常做，可持仓"
+        elif slope > -0.2:
+            lvl, act = "⚪走平(胜率38.9%/均-1.9%)", "谨慎，快进快出"
+        elif slope > -1.0:
+            lvl, act = "🟢缓跌(胜率35.0%/均-2.5%)", "降仓或只做超短"
+        else:
+            lvl, act = "🟢急跌(胜率37.1%/均-1.6%)", "超跌反弹可试，仍以防守为主"
+        return [f"🌡️ **大盘择时**｜上证 {d} 收{close:.0f} MA5五日斜率 **{slope:+.2f}%** → {lvl}：{act}\n"]
+    except Exception as e:
+        print("  [警告] 大盘择时提示生成失败(不影响推送):", e)
+        return []
+
+
 def _resonance_mark(code):
     """行业共振标签：读 industry_trend/state/strong_codes.json，失败静默返回空。"""
     try:
@@ -250,6 +296,12 @@ def main():
     #    旧 v3.1 参照、昨日跟踪、首日观察榜、影子假设、模型复盘、各类剔除名单
     #    一律不再进微信正文；各模块自身的计算/记账闭环照常执行，不受影响。
     md = [f"> **主升浪 V5·奥雅式突破**｜基准日 **{r['base_date']}**｜候选池 {r['universe']} 只\n"]
+
+    # ⓪ 大盘择时提示（2026-12-13 用户要求：上证MA5五日斜率决定奥雅胜率，放最前）
+    try:
+        md += market_timing_md(r.get("base_date"))
+    except Exception as _e:
+        print("  [警告] 大盘择时段异常(不影响推送):", _e)
 
     # ① 历史推荐持续表现（2026-12-10 用户要求：挪到第一点，便于先看在跟的票/买点判定）
     #    微信展示：首推后5日内、曾进Top6、跌幅≤7%仍展示；破位/单日大跌≥7%/高点回撤≥10%/放量下跌/阴包阳即停；
