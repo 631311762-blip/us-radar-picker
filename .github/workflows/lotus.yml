@@ -3,19 +3,18 @@ name: 莲花模型每日流程
 # =========================================================================
 # 2026-11-28 新增：莲花模型（lotus）独立 workflow。
 # 与其他模型（yida/kaizhong/low_shadow 等）一致：
-#   · 2026-12-14 改为独立定时：主流水线 a-share-pipeline.yml 并发跑多模型，
+#   · 2026-12-14 改为外部cron定时触发：主流水线 a-share-pipeline.yml 并发跑多模型，
 #     多次因 runner 被回收(exit 143)导致莲花子进程被杀、连续多日未推送。
-#     现改为本 workflow 每日 15:30(北京) 独立定时执行，独占 runner 不被拖累；
+#     GitHub 原生 schedule 曾因执行不准被弃用；现由 cron-job.org 每日北京15:30
+#     调用 dispatch 接口触发本 workflow，独占 runner 不被拖累，时间由用户掌控。
 #     同时 common/registry.json 里 lotus 设 enabled=false，避免主流水线重复调度。
-#   · workflow_dispatch 保留供手动调试/补发。
+#   · workflow_dispatch 供 cron-job.org 定时触发 + 手动调试/补发。
 # 独立 concurrency group=lotus，不受主流水线 group 锁约束。
 # 回写带 [skip ci] + pull --rebase，不产生循环/冲突。
 # =========================================================================
 
 on:
-  # 每日北京时间15:30（UTC 07:30）独立定时推送
-  schedule:
-    - cron: '30 7 * * *'
+  # 由 cron-job.org 每日北京15:30 POST dispatch 触发（无原生schedule，避免双重触发）
   workflow_dispatch: {}
 
 permissions:
