@@ -1,0 +1,147 @@
+{
+  "date": "2026-12-14",
+  "model": "low_shadow2",
+  "count": 2,
+  "picks": [
+    {
+      "code": "600127",
+      "name": "金健米业",
+      "close": 9.62,
+      "score": 83.6,
+      "board": "",
+      "raw": {
+        "code": "600127",
+        "name": "金健米业",
+        "close": 9.62,
+        "score": 83.6,
+        "board": ""
+      },
+      "theme": {
+        "code": "600127",
+        "themes": [
+          "乳业",
+          "预制菜",
+          "粮食概念"
+        ],
+        "best_theme": "乳业",
+        "is_leader": true,
+        "style": "龙头",
+        "strong": true,
+        "theme_pct1": 3.03,
+        "theme_pct5": 10.24,
+        "theme_rank": 2,
+        "theme_leaders": [
+          {
+            "code": "605179",
+            "name": "一鸣食品",
+            "pct1": 21.02,
+            "pct5": 45.78,
+            "streak": 2
+          },
+          {
+            "code": "300313",
+            "name": "天山生物",
+            "pct1": 20.53,
+            "pct5": 24.59,
+            "streak": 1
+          },
+          {
+            "code": "600127",
+            "name": "金健米业",
+            "pct1": 10.57,
+            "pct5": 1.58,
+            "streak": 1
+          }
+        ],
+        "stock_pct1": 10.57,
+        "stock_pct5": 1.58,
+        "leader": {
+          "leader_code": "605179",
+          "leader_name": "一鸣食品",
+          "leader_pct": 43.3,
+          "stock_pct": 5.25,
+          "gain_ratio": 0.12,
+          "dd_ratio": 1.58,
+          "corr": 0.66,
+          "label": "劣跟风(涨少跌多)",
+          "bad_follower": true
+        },
+        "bad_follower": true
+      }
+    },
+    {
+      "code": "301085",
+      "name": "亚康股份",
+      "close": 53.45,
+      "score": 80.0,
+      "board": "",
+      "raw": {
+        "code": "301085",
+        "name": "亚康股份",
+        "close": 53.45,
+        "score": 80.0,
+        "board": ""
+      },
+      "theme": {
+        "code": "301085",
+        "themes": [
+          "一带一路",
+          "京津冀一体化",
+          "数字经济"
+        ],
+        "best_theme": "一带一路",
+        "is_leader": false,
+        "style": "跟风",
+        "strong": true,
+        "theme_pct1": 1.31,
+        "theme_pct5": 3.88,
+        "theme_rank": 141,
+        "theme_leaders": [
+          {
+            "code": "002017",
+            "name": "东信和平",
+            "pct1": 10.19,
+            "pct5": 25.34,
+            "streak": 3
+          },
+          {
+            "code": "603191",
+            "name": "望变电气",
+            "pct1": 21.02,
+            "pct5": 37.36,
+            "streak": 2
+          },
+          {
+            "code": "002685",
+            "name": "华东重机",
+            "pct1": 10.05,
+            "pct5": 34.16,
+            "streak": 2
+          }
+        ],
+        "stock_pct1": -0.54,
+        "stock_pct5": -2.34,
+        "leader": {
+          "leader_code": "002017",
+          "leader_name": "东信和平",
+          "leader_pct": 54.07,
+          "stock_pct": -2.8,
+          "gain_ratio": -0.05,
+          "dd_ratio": 1.15,
+          "corr": -0.28,
+          "label": "不同步",
+          "bad_follower": false
+        },
+        "bad_follower": false
+      }
+    }
+  ],
+  "dropped": [],
+  "extra": {},
+  "gate": {
+    "lixin": 788,
+    "universe": 4474,
+    "dropped": 0
+  },
+  "written_at": "2026-12-14T23:06:26+08:00"
+}
