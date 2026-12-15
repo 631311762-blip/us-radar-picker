@@ -1,79 +1,55 @@
 {
-  "generated_at": "2026-12-10T22:07:21+08:00",
+  "generated_at": "2026-12-15T11:41:48+08:00",
   "results": [
     {
       "name": "low_shadow2",
       "label": "低位上影模型2（双栏拆分·低位栏）",
       "exit": 0,
-      "seconds": 251.8
+      "seconds": 102.3
     },
     {
       "name": "lingpei",
       "label": "领湃模型 B_V3.4.1（前置试探·回落企稳）",
       "exit": 0,
-      "seconds": 722.9
-    },
-    {
-      "name": "kaizhong",
-      "label": "反包阳线前期入选模型 RY（2026-11-21 替换缩量二次突破V3作主提示）",
-      "exit": 0,
-      "seconds": 246.0
+      "seconds": 470.1
     },
     {
       "name": "yida",
       "label": "怡达模型（阴跌+平台温和放量·D2提示）",
       "exit": 0,
-      "seconds": 329.8
-    },
-    {
-      "name": "lotus",
-      "label": "莲花模型 V1.4（下探实体一半战法·主策略V1.2+精选池四闸门）",
-      "exit": 0,
-      "seconds": 315.1
+      "seconds": 145.4
     },
     {
       "name": "powei",
       "label": "破位后上涨模型（假破位收复）",
       "exit": 0,
-      "seconds": 398.1
+      "seconds": 4.4
     }
   ],
   "settlements": [
     {
       "model": "low_shadow2",
-      "batches": 17,
-      "samples": 102,
-      "win_rate": 0.1682
+      "batches": 20,
+      "samples": 105,
+      "win_rate": 0.1433
     },
     {
       "model": "lingpei",
-      "batches": 16,
-      "samples": 60,
-      "win_rate": 0.1459
-    },
-    {
-      "model": "kaizhong",
-      "batches": 18,
-      "samples": 67,
-      "win_rate": 0.1775
+      "batches": 17,
+      "samples": 68,
+      "win_rate": 0.1971
     },
     {
       "model": "yida",
-      "batches": 11,
-      "samples": 3638,
-      "win_rate": 0.4061
-    },
-    {
-      "model": "lotus",
-      "batches": 8,
-      "samples": 197,
-      "win_rate": 0.1662
+      "batches": 14,
+      "samples": 4420,
+      "win_rate": 0.4121
     },
     {
       "model": "powei",
-      "batches": 16,
-      "samples": 279,
-      "win_rate": 0.1942
+      "batches": 17,
+      "samples": 294,
+      "win_rate": 0.2071
     }
   ]
 }
