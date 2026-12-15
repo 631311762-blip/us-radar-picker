@@ -69,6 +69,8 @@ P_BASE = dict(cv=0.09, amp=0.30, brk=10.0, vr=1.5, gap=(3, 6), vcv=0.50)
 # 精选池四闸门：V1.6 起 G1 上限 3%→4%（与 config.json / verify.py / pipeline.py 对齐）
 P_LEAN = dict(body_min=0.3, depth_lo=20, depth_hi=150, tip_lo=-2, tip_hi=4)
 P_WANE = dict(amp15=28.0, cv15=5.0, shrink=1.8)
+# V2.3 凶狠洗盘坑参数：低位启动约束（涨停前20日涨幅上限），排除连板高位见顶
+P_FIERCE = dict(pre20_max=15.0)
 # 莲花重点1：江南化工式二次买点（宽松两条件 + 缩量不跌日起算）
 # V1.7：加"趋势未破坏"双约束——距区间高点回撤≤8%、提示日以来无单日收盘跌≥8%。
 # V1.8：回撤口径由"最高收盘"改为"区间最高价"，识别冲高回落破位票
@@ -218,10 +220,16 @@ def scan_fierce(ctx, code, name):
     if not bars:
         return None
     n, c, o, h, l, v, dates, pct, vr = _arrays(bars)
-    # 坑日须为最后一日(n-1)，且坑日∈[b+2,b+5] → b∈[n-6, n-3]
-    for b in range(max(20, n - 6), n - 2):
+    # V2.3：坑日须为最后一日(n-1)，且坑日∈[b+2,b+3]（洗盘坑=涨停后2~3日快速洗盘，
+    # 拖到4~5日多是连板后见顶，如一鸣食品12-8涨停→12-15坑间隔5日被排除）
+    for b in range(max(20, n - 4), n - 2):
         # 涨停日B（V2.1板块口径）
         if not is_limit_up(c[b], c[b - 1], code):
+            continue
+        # V2.3 低位启动约束：涨停前20日累计涨幅≤15%，排除连板高位见顶票
+        # （德林海前20日-0.6%/证通+2%通过；一鸣食品连板后+37.9%被剔除）
+        pre20 = (c[b] / c[b - 20] - 1) * 100
+        if pre20 > P_FIERCE["pre20_max"]:
             continue
         j = b + 1
         if j >= n:
@@ -234,8 +242,8 @@ def scan_fierce(ctx, code, name):
             continue
         if v[j] < v[b] * 0.8:
             continue
-        # B+2~B+5 跳空低开挖坑（坑日必须是最后一日=今日，才能当日买）
-        for dip in range(b + 2, min(b + 6, n)):
+        # B+2~B+3 跳空低开挖坑（坑日必须是最后一日=今日，才能当日买）
+        for dip in range(b + 2, min(b + 4, n)):
             if dates[dip] != dates[-1]:
                 continue
             gap = (o[dip] / c[dip - 1] - 1) * 100
@@ -506,7 +514,7 @@ def build_push(ctx, picks, universe_n, tip_date, retrace_hits, track_groups, tra
     lines = ["莲花平台 · %s ｜样本池 %d" % (tip_date, universe_n), ""]
 
     # ===== 第一段：当日推送（合并一段+类型标签，最多6只）=====
-    lines.append("【一、当日推送】回调再启动 V2.2 · %s" % tip_date)
+    lines.append("【一、当日推送】回调再启动 V2.3 · %s" % tip_date)
     if lean:
         for p in lean[:6]:
             if p.get("level") == "洗盘坑":
