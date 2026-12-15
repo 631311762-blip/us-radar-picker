@@ -48,11 +48,11 @@
   "db": "shadow_db.jsonl",
   "start_from": "2026-11-06",
   "n_recorded": 27,
-  "n_settled": 52,
+  "n_settled": 58,
   "stat": {
-   "n": 52,
-   "g10": 15.04,
-   "hit": 23.1
+   "n": 58,
+   "g10": 14.82,
+   "hit": 22.4
   }
  }
 }

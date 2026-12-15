@@ -1,7 +1,7 @@
 {
  "base_date": "2026-12-14",
- "universe": 3889,
- "generated": "2026-12-15 11:44",
+ "universe": 3888,
+ "generated": "2026-12-15 12:18",
  "model": "v5-oya",
  "PICKS": [
   {
@@ -52,17 +52,17 @@
    "code": "sz300258",
    "name": "精锻科技",
    "pct": [
-    0.9015,
-    0.9588,
+    0.9017,
+    0.9591,
     0.9964,
     0.9982,
-    0.9841,
-    0.9244,
+    0.984,
+    0.9246,
     0.9925,
-    0.7595,
-    0.8979
+    0.7597,
+    0.8981
    ],
-   "score": 93.88,
+   "score": 93.89,
    "oya": 1,
    "oya_probe_date": "2026-10-28",
    "oya_pressure": 10.3,
@@ -2976,7 +2976,7 @@
     "days": 1,
     "fresh": true
    },
-   "_score": -0.876,
+   "_score": 0.661,
    "_score_detail": {
     "probe_vr": -0.01,
     "probe_rise": 0.1,
@@ -2984,26 +2984,26 @@
     "probe_gap": -0.19,
     "oya_break": -0.38,
     "vol_x": 0.01,
-    "sig_chg": -0.53,
+    "sig_chg": 0.59,
     "bd_pct": -0.02,
     "box_amp": 0.46,
-    "pos_120": -0.27,
-    "pos_in_box": -0.03
+    "pos_120": -0.05,
+    "pos_in_box": 0.16
    },
    "_features": {
     "probe_vr": 3.82,
     "probe_rise": 15.6,
     "probe_fall": 5.8,
-    "probe_gap": 31,
+    "probe_gap": 32,
     "oya_break": -0.97,
     "vol_x": 1.67,
-    "sig_chg": 0.61,
+    "sig_chg": 31.14,
     "bd_pct": -18.5,
     "box_amp": 26.9,
-    "pos_120": 0.176,
-    "pos_in_box": 0.122
+    "pos_120": 0.644,
+    "pos_in_box": 1.203
    },
-   "_pre_runup": -2.74
+   "_pre_runup": -0.24
   }
  ],
  "blocked": [],
