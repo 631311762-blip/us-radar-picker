@@ -575,6 +575,7 @@ def settle_score_ledger(ctx):
     由 workflow 的 git add yida/state 回写 GitHub，供持续优化评分。
     """
     import glob
+    cfg = load_cfg()          # v7.1 回撤止盈结算需要 dd_stop_* 参数（此前漏取，导致每天 NameError 静默跳过）
     ledger_path = os.path.join(HERE, "state", "score_ledger.json")
     os.makedirs(os.path.dirname(ledger_path), exist_ok=True)
     if os.path.exists(ledger_path):
@@ -608,6 +609,8 @@ def settle_score_ledger(ctx):
     for r in recs:
         if r.get("settled"):
             continue
+        if not str(r.get("code") or "").strip():
+            continue     # 旧台账里的空代码脏记录：跳过，避免整份结算台账每天挂起
         bars = kit.cm.load_kline(r["code"], offline=True)
         if not bars:
             continue

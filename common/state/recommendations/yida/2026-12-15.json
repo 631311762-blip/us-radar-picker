@@ -1,7 +1,7 @@
 {
   "date": "2026-12-15",
   "model": "yida",
-  "count": 145,
+  "count": 147,
   "picks": [
     {
       "code": "603175",
@@ -84,16 +84,16 @@
             "streak": 1
           }
         ],
-        "stock_pct1": -0.59,
-        "stock_pct5": -5.33,
+        "stock_pct1": -0.32,
+        "stock_pct5": -5.07,
         "leader": {
           "leader_code": "603890",
           "leader_name": "春秋电子",
-          "leader_pct": 21.79,
-          "stock_pct": -6.13,
-          "gain_ratio": -0.28,
-          "dd_ratio": 0.88,
-          "corr": 0.57,
+          "leader_pct": 19.29,
+          "stock_pct": -5.87,
+          "gain_ratio": -0.3,
+          "dd_ratio": 0.87,
+          "corr": 0.64,
           "label": "跟风(涨少)",
           "bad_follower": true
         },
@@ -181,20 +181,20 @@
             "streak": 1
           }
         ],
-        "stock_pct1": -1.15,
-        "stock_pct5": 2.13,
+        "stock_pct1": -0.44,
+        "stock_pct5": 2.86,
         "leader": {
           "leader_code": "603890",
           "leader_name": "春秋电子",
-          "leader_pct": 21.79,
-          "stock_pct": 2.82,
-          "gain_ratio": 0.13,
+          "leader_pct": 19.29,
+          "stock_pct": 3.55,
+          "gain_ratio": 0.18,
           "dd_ratio": 0.45,
-          "corr": 0.31,
-          "label": "不同步",
-          "bad_follower": false
+          "corr": 0.42,
+          "label": "跟风(涨少)",
+          "bad_follower": true
         },
-        "bad_follower": false
+        "bad_follower": true
       }
     },
     {
@@ -278,20 +278,118 @@
             "streak": 1
           }
         ],
-        "stock_pct1": 8.0,
-        "stock_pct5": 24.05,
+        "stock_pct1": 9.15,
+        "stock_pct5": 25.38,
         "leader": {
           "leader_code": "603915",
           "leader_name": "国茂股份",
-          "leader_pct": 39.21,
-          "stock_pct": 16.96,
-          "gain_ratio": 0.43,
+          "leader_pct": 38.76,
+          "stock_pct": 18.21,
+          "gain_ratio": 0.47,
           "dd_ratio": 1.53,
-          "corr": 0.74,
+          "corr": 0.78,
           "label": "劣跟风(涨少跌多)",
           "bad_follower": true
         },
         "bad_follower": true
+      }
+    },
+    {
+      "code": "603191",
+      "name": "望变电气",
+      "close": 13.45,
+      "score": 1.29,
+      "board": "沪市主板",
+      "raw": {
+        "code": "603191",
+        "pattern": "accel",
+        "d1": "2026-12-10",
+        "signal": "2026-12-15",
+        "buy": 13.45,
+        "entry_day": "",
+        "pending": true,
+        "d1_chg": 10.0,
+        "d2_vol_ratio": 6.18,
+        "decline": -36.8,
+        "vol_mult": 1.29,
+        "cv": 72.1,
+        "tier": 2,
+        "fake_break": false,
+        "d0_limit_up": false,
+        "d1_baoyin": false,
+        "plat_cv": 1.1,
+        "plat_low": 9.36,
+        "giveback": 0.0,
+        "break_line": 10.72,
+        "shrink_line": 222661,
+        "hold_days": 3,
+        "exit_reason": null,
+        "exit_day": null,
+        "held_days": 0,
+        "ret5": null,
+        "hmax": 0.0,
+        "hit": false,
+        "name": "望变电气",
+        "score": 1.29,
+        "close": 13.45,
+        "board": "沪市主板",
+        "prev1_vol": 0.29,
+        "r21": 6.18,
+        "score_p": 0.5444,
+        "rank_in_day": 2,
+        "in_top6": true
+      },
+      "theme": {
+        "code": "603191",
+        "themes": [
+          "特钢概念",
+          "风电",
+          "PPP概念"
+        ],
+        "best_theme": "特钢概念",
+        "is_leader": true,
+        "style": "龙头",
+        "strong": true,
+        "theme_pct1": 2.15,
+        "theme_pct5": 4.62,
+        "theme_rank": 12,
+        "theme_leaders": [
+          {
+            "code": "603191",
+            "name": "望变电气",
+            "pct1": 22.99,
+            "pct5": 39.59,
+            "streak": 2
+          },
+          {
+            "code": "603667",
+            "name": "五洲新春",
+            "pct1": 20.76,
+            "pct5": 24.96,
+            "streak": 1
+          },
+          {
+            "code": "600126",
+            "name": "杭钢股份",
+            "pct1": 14.87,
+            "pct5": 12.16,
+            "streak": 1
+          }
+        ],
+        "stock_pct1": 20.3,
+        "stock_pct5": 36.55,
+        "leader": {
+          "leader_code": "603191",
+          "leader_name": "望变电气",
+          "leader_pct": null,
+          "stock_pct": null,
+          "gain_ratio": null,
+          "dd_ratio": null,
+          "corr": null,
+          "label": "龙头本身",
+          "bad_follower": false
+        },
+        "bad_follower": false
       }
     },
     {
@@ -375,16 +473,16 @@
             "streak": 1
           }
         ],
-        "stock_pct1": -2.45,
-        "stock_pct5": -11.33,
+        "stock_pct1": -1.36,
+        "stock_pct5": -10.34,
         "leader": {
           "leader_code": "603370",
           "leader_name": "华新精科",
           "leader_pct": 67.49,
-          "stock_pct": -18.17,
-          "gain_ratio": -0.27,
-          "dd_ratio": 2.22,
-          "corr": 0.25,
+          "stock_pct": -17.26,
+          "gain_ratio": -0.26,
+          "dd_ratio": 2.12,
+          "corr": 0.34,
           "label": "不同步",
           "bad_follower": false
         },
@@ -472,20 +570,20 @@
             "streak": 0
           }
         ],
-        "stock_pct1": -4.21,
-        "stock_pct5": -10.86,
+        "stock_pct1": -2.94,
+        "stock_pct5": -9.69,
         "leader": {
           "leader_code": "301055",
           "leader_name": "张小泉",
-          "leader_pct": 17.01,
-          "stock_pct": -5.2,
-          "gain_ratio": -0.31,
-          "dd_ratio": 1.7,
-          "corr": 0.36,
-          "label": "不同步",
-          "bad_follower": false
+          "leader_pct": 14.74,
+          "stock_pct": -3.95,
+          "gain_ratio": -0.27,
+          "dd_ratio": 1.61,
+          "corr": 0.46,
+          "label": "劣跟风(涨少跌多)",
+          "bad_follower": true
         },
-        "bad_follower": false
+        "bad_follower": true
       }
     },
     {
@@ -569,16 +667,16 @@
             "streak": 1
           }
         ],
-        "stock_pct1": 3.02,
-        "stock_pct5": 0.52,
+        "stock_pct1": 4.77,
+        "stock_pct5": 2.23,
         "leader": {
           "leader_code": "300258",
           "leader_name": "精锻科技",
-          "leader_pct": 34.08,
-          "stock_pct": -7.64,
-          "gain_ratio": -0.22,
+          "leader_pct": 42.91,
+          "stock_pct": -6.06,
+          "gain_ratio": -0.14,
           "dd_ratio": 1.01,
-          "corr": 0.64,
+          "corr": 0.69,
           "label": "跟风(涨少)",
           "bad_follower": true
         },
@@ -666,16 +764,16 @@
             "streak": 1
           }
         ],
-        "stock_pct1": 0.16,
-        "stock_pct5": -5.1,
+        "stock_pct1": 0.82,
+        "stock_pct5": -4.48,
         "leader": {
           "leader_code": "603112",
           "leader_name": "华翔股份",
-          "leader_pct": 51.65,
-          "stock_pct": -6.69,
-          "gain_ratio": -0.13,
+          "leader_pct": 54.15,
+          "stock_pct": -6.08,
+          "gain_ratio": -0.11,
           "dd_ratio": 1.91,
-          "corr": -0.14,
+          "corr": -0.07,
           "label": "不同步",
           "bad_follower": false
         },
@@ -763,16 +861,16 @@
             "streak": 1
           }
         ],
-        "stock_pct1": -2.83,
-        "stock_pct5": -4.1,
+        "stock_pct1": -2.64,
+        "stock_pct5": -3.91,
         "leader": {
           "leader_code": "603915",
           "leader_name": "国茂股份",
-          "leader_pct": 39.21,
-          "stock_pct": -5.51,
+          "leader_pct": 38.76,
+          "stock_pct": -5.33,
           "gain_ratio": -0.14,
-          "dd_ratio": 1.0,
-          "corr": -0.0,
+          "dd_ratio": 0.98,
+          "corr": 0.02,
           "label": "不同步",
           "bad_follower": false
         },
@@ -860,16 +958,16 @@
             "streak": 0
           }
         ],
-        "stock_pct1": -5.47,
-        "stock_pct5": 0.97,
+        "stock_pct1": -3.5,
+        "stock_pct5": 3.08,
         "leader": {
           "leader_code": "000572",
           "leader_name": "海马汽车",
           "leader_pct": 18.82,
-          "stock_pct": 8.72,
-          "gain_ratio": 0.46,
+          "stock_pct": 10.98,
+          "gain_ratio": 0.58,
           "dd_ratio": 1.19,
-          "corr": -0.14,
+          "corr": -0.04,
           "label": "不同步",
           "bad_follower": false
         },
@@ -957,16 +1055,16 @@
             "streak": 1
           }
         ],
-        "stock_pct1": -4.1,
-        "stock_pct5": -8.36,
+        "stock_pct1": -2.75,
+        "stock_pct5": -7.07,
         "leader": {
           "leader_code": "603890",
           "leader_name": "春秋电子",
-          "leader_pct": 21.79,
-          "stock_pct": -6.61,
-          "gain_ratio": -0.3,
-          "dd_ratio": 1.49,
-          "corr": 0.14,
+          "leader_pct": 19.29,
+          "stock_pct": -5.3,
+          "gain_ratio": -0.27,
+          "dd_ratio": 1.39,
+          "corr": 0.26,
           "label": "不同步",
           "bad_follower": false
         },
@@ -1054,16 +1152,16 @@
             "streak": 1
           }
         ],
-        "stock_pct1": -3.07,
-        "stock_pct5": -5.45,
+        "stock_pct1": -2.79,
+        "stock_pct5": -5.18,
         "leader": {
           "leader_code": "603915",
           "leader_name": "国茂股份",
-          "leader_pct": 39.21,
-          "stock_pct": -27.41,
+          "leader_pct": 38.76,
+          "stock_pct": -27.2,
           "gain_ratio": -0.7,
-          "dd_ratio": 3.96,
-          "corr": 0.36,
+          "dd_ratio": 3.94,
+          "corr": 0.37,
           "label": "不同步",
           "bad_follower": false
         },
@@ -1151,14 +1249,14 @@
             "streak": 1
           }
         ],
-        "stock_pct1": 16.98,
-        "stock_pct5": 10.89,
+        "stock_pct1": 16.64,
+        "stock_pct5": 10.57,
         "leader": {
           "leader_code": "003013",
           "leader_name": "地铁设计",
-          "leader_pct": 44.58,
-          "stock_pct": 12.42,
-          "gain_ratio": 0.28,
+          "leader_pct": 47.16,
+          "stock_pct": 12.09,
+          "gain_ratio": 0.26,
           "dd_ratio": 7.28,
           "corr": 0.77,
           "label": "劣跟风(涨少跌多)",
@@ -1248,16 +1346,16 @@
             "streak": 0
           }
         ],
-        "stock_pct1": -3.84,
-        "stock_pct5": -2.26,
+        "stock_pct1": -3.08,
+        "stock_pct5": -1.49,
         "leader": {
           "leader_code": "603088",
           "leader_name": "宁波精达",
-          "leader_pct": 28.29,
-          "stock_pct": -7.81,
-          "gain_ratio": -0.28,
+          "leader_pct": 28.52,
+          "stock_pct": -7.08,
+          "gain_ratio": -0.25,
           "dd_ratio": 3.78,
-          "corr": 0.13,
+          "corr": 0.17,
           "label": "不同步",
           "bad_follower": false
         },
@@ -1345,16 +1443,16 @@
             "streak": 1
           }
         ],
-        "stock_pct1": -5.21,
-        "stock_pct5": -8.15,
+        "stock_pct1": -3.87,
+        "stock_pct5": -6.86,
         "leader": {
           "leader_code": "603191",
           "leader_name": "望变电气",
-          "leader_pct": 37.09,
-          "stock_pct": -5.91,
-          "gain_ratio": -0.16,
-          "dd_ratio": 2.23,
-          "corr": -0.09,
+          "leader_pct": 34.1,
+          "stock_pct": -4.59,
+          "gain_ratio": -0.13,
+          "dd_ratio": 2.04,
+          "corr": 0.03,
           "label": "不同步",
           "bad_follower": false
         },
@@ -1442,16 +1540,16 @@
             "streak": 1
           }
         ],
-        "stock_pct1": -4.27,
-        "stock_pct5": -9.69,
+        "stock_pct1": -2.25,
+        "stock_pct5": -7.78,
         "leader": {
           "leader_code": "600173",
           "leader_name": "卧龙新能",
-          "leader_pct": 39.02,
-          "stock_pct": -12.57,
-          "gain_ratio": -0.32,
-          "dd_ratio": 3.79,
-          "corr": 0.15,
+          "leader_pct": 28.74,
+          "stock_pct": -10.72,
+          "gain_ratio": -0.37,
+          "dd_ratio": 3.41,
+          "corr": 0.39,
           "label": "不同步",
           "bad_follower": false
         },
@@ -1539,16 +1637,16 @@
             "streak": 0
           }
         ],
-        "stock_pct1": -4.05,
-        "stock_pct5": -2.03,
+        "stock_pct1": -2.95,
+        "stock_pct5": -0.91,
         "leader": {
           "leader_code": "603088",
           "leader_name": "宁波精达",
-          "leader_pct": 28.29,
-          "stock_pct": -6.27,
-          "gain_ratio": -0.22,
+          "leader_pct": 28.52,
+          "stock_pct": -5.2,
+          "gain_ratio": -0.18,
           "dd_ratio": 3.7,
-          "corr": 0.05,
+          "corr": 0.1,
           "label": "不同步",
           "bad_follower": false
         },
@@ -1636,16 +1734,16 @@
             "streak": 1
           }
         ],
-        "stock_pct1": -4.22,
-        "stock_pct5": -8.29,
+        "stock_pct1": -2.11,
+        "stock_pct5": -6.27,
         "leader": {
           "leader_code": "603091",
           "leader_name": "众鑫股份",
-          "leader_pct": 19.92,
-          "stock_pct": -17.7,
-          "gain_ratio": -0.89,
-          "dd_ratio": 5.48,
-          "corr": -0.02,
+          "leader_pct": 19.05,
+          "stock_pct": -15.88,
+          "gain_ratio": -0.83,
+          "dd_ratio": 5.08,
+          "corr": 0.14,
           "label": "不同步",
           "bad_follower": false
         },
@@ -1733,16 +1831,16 @@
             "streak": 1
           }
         ],
-        "stock_pct1": 6.59,
-        "stock_pct5": 12.18,
+        "stock_pct1": 5.09,
+        "stock_pct5": 10.61,
         "leader": {
           "leader_code": "600797",
           "leader_name": "浙大网新",
-          "leader_pct": 59.66,
-          "stock_pct": -0.28,
-          "gain_ratio": -0.0,
+          "leader_pct": 54.92,
+          "stock_pct": -1.68,
+          "gain_ratio": -0.03,
           "dd_ratio": 1.77,
-          "corr": 0.75,
+          "corr": 0.73,
           "label": "劣跟风(涨少跌多)",
           "bad_follower": true
         },
@@ -1830,15 +1928,15 @@
             "streak": 1
           }
         ],
-        "stock_pct1": -5.14,
-        "stock_pct5": -8.32,
+        "stock_pct1": -4.83,
+        "stock_pct5": -8.03,
         "leader": {
           "leader_code": "000888",
           "leader_name": "峨眉山Ａ",
-          "leader_pct": 46.19,
-          "stock_pct": -27.19,
-          "gain_ratio": -0.59,
-          "dd_ratio": 5.08,
+          "leader_pct": 47.96,
+          "stock_pct": -26.96,
+          "gain_ratio": -0.56,
+          "dd_ratio": 5.05,
           "corr": 0.14,
           "label": "不同步",
           "bad_follower": false
@@ -1927,16 +2025,16 @@
             "streak": 1
           }
         ],
-        "stock_pct1": -15.87,
-        "stock_pct5": -21.43,
+        "stock_pct1": -14.85,
+        "stock_pct5": -20.48,
         "leader": {
           "leader_code": "603370",
           "leader_name": "华新精科",
           "leader_pct": 67.49,
-          "stock_pct": 1.43,
-          "gain_ratio": 0.02,
-          "dd_ratio": 2.38,
-          "corr": -0.59,
+          "stock_pct": 2.66,
+          "gain_ratio": 0.04,
+          "dd_ratio": 2.27,
+          "corr": -0.57,
           "label": "不同步",
           "bad_follower": false
         },
@@ -2069,16 +2167,16 @@
             "streak": 0
           }
         ],
-        "stock_pct1": -6.51,
-        "stock_pct5": -9.14,
+        "stock_pct1": -4.89,
+        "stock_pct5": -7.57,
         "leader": {
           "leader_code": "688669",
           "leader_name": "聚石化学",
-          "leader_pct": 14.34,
-          "stock_pct": 8.35,
+          "leader_pct": 17.6,
+          "stock_pct": 10.23,
           "gain_ratio": 0.58,
-          "dd_ratio": 0.75,
-          "corr": 0.16,
+          "dd_ratio": 0.62,
+          "corr": 0.1,
           "label": "不同步",
           "bad_follower": false
         },
@@ -2166,16 +2264,16 @@
             "streak": 1
           }
         ],
-        "stock_pct1": 0.21,
-        "stock_pct5": 1.88,
+        "stock_pct1": -1.27,
+        "stock_pct5": 0.37,
         "leader": {
           "leader_code": "600396",
           "leader_name": "华电辽能",
-          "leader_pct": 21.68,
-          "stock_pct": 13.37,
-          "gain_ratio": 0.62,
+          "leader_pct": 19.19,
+          "stock_pct": 11.7,
+          "gain_ratio": 0.61,
           "dd_ratio": 0.9,
-          "corr": 0.08,
+          "corr": 0.02,
           "label": "不同步",
           "bad_follower": false
         },
@@ -2263,16 +2361,16 @@
             "streak": 1
           }
         ],
-        "stock_pct1": -2.98,
-        "stock_pct5": -9.7,
+        "stock_pct1": -2.53,
+        "stock_pct5": -9.28,
         "leader": {
           "leader_code": "603112",
           "leader_name": "华翔股份",
-          "leader_pct": 51.65,
-          "stock_pct": 0.62,
-          "gain_ratio": 0.01,
+          "leader_pct": 54.15,
+          "stock_pct": 1.08,
+          "gain_ratio": 0.02,
           "dd_ratio": 2.23,
-          "corr": -0.18,
+          "corr": -0.17,
           "label": "不同步",
           "bad_follower": false
         },
@@ -2332,7 +2430,7 @@
         ],
         "best_theme": "高股息精选",
         "is_leader": false,
-        "style": "跟风",
+        "style": "强相关",
         "strong": true,
         "theme_pct1": 2.2,
         "theme_pct5": 4.99,
@@ -2360,16 +2458,16 @@
             "streak": 1
           }
         ],
-        "stock_pct1": 0.42,
-        "stock_pct5": 7.78,
+        "stock_pct1": 3.02,
+        "stock_pct5": 10.58,
         "leader": {
           "leader_code": "603889",
           "leader_name": "新澳股份",
-          "leader_pct": 23.9,
-          "stock_pct": 23.62,
-          "gain_ratio": 0.99,
+          "leader_pct": 23.41,
+          "stock_pct": 26.83,
+          "gain_ratio": 1.15,
           "dd_ratio": 1.39,
-          "corr": -0.1,
+          "corr": 0.09,
           "label": "不同步",
           "bad_follower": false
         },
@@ -2457,16 +2555,16 @@
             "streak": 1
           }
         ],
-        "stock_pct1": -8.41,
-        "stock_pct5": -10.51,
+        "stock_pct1": -7.67,
+        "stock_pct5": -9.79,
         "leader": {
           "leader_code": "603370",
           "leader_name": "华新精科",
           "leader_pct": 67.49,
-          "stock_pct": 18.68,
-          "gain_ratio": 0.28,
-          "dd_ratio": 1.48,
-          "corr": -0.29,
+          "stock_pct": 19.63,
+          "gain_ratio": 0.29,
+          "dd_ratio": 1.4,
+          "corr": -0.27,
           "label": "不同步",
           "bad_follower": false
         },
@@ -2554,16 +2652,16 @@
             "streak": 0
           }
         ],
-        "stock_pct1": -3.3,
-        "stock_pct5": 1.82,
+        "stock_pct1": -0.63,
+        "stock_pct5": 4.64,
         "leader": {
           "leader_code": "002623",
           "leader_name": "亚玛顿",
-          "leader_pct": 18.37,
-          "stock_pct": 10.95,
-          "gain_ratio": 0.6,
+          "leader_pct": 16.5,
+          "stock_pct": 14.02,
+          "gain_ratio": 0.85,
           "dd_ratio": 0.55,
-          "corr": 0.1,
+          "corr": 0.24,
           "label": "不同步",
           "bad_follower": false
         },
@@ -2651,16 +2749,16 @@
             "streak": 1
           }
         ],
-        "stock_pct1": -0.78,
-        "stock_pct5": -6.16,
+        "stock_pct1": -0.68,
+        "stock_pct5": -6.05,
         "leader": {
           "leader_code": "301287",
           "leader_name": "康力源",
-          "leader_pct": 67.31,
-          "stock_pct": 14.99,
-          "gain_ratio": 0.22,
+          "leader_pct": 56.49,
+          "stock_pct": 15.12,
+          "gain_ratio": 0.27,
           "dd_ratio": 10.42,
-          "corr": -0.08,
+          "corr": -0.06,
           "label": "不同步",
           "bad_follower": false
         },
@@ -2748,16 +2846,16 @@
             "streak": 1
           }
         ],
-        "stock_pct1": 11.29,
-        "stock_pct5": 16.82,
+        "stock_pct1": 11.02,
+        "stock_pct5": 16.54,
         "leader": {
           "leader_code": "603370",
           "leader_name": "华新精科",
           "leader_pct": 67.49,
-          "stock_pct": 28.16,
-          "gain_ratio": 0.42,
+          "stock_pct": 27.85,
+          "gain_ratio": 0.41,
           "dd_ratio": 0.56,
-          "corr": 0.69,
+          "corr": 0.68,
           "label": "跟风(涨少)",
           "bad_follower": true
         },
@@ -2845,14 +2943,14 @@
             "streak": 0
           }
         ],
-        "stock_pct1": -6.29,
-        "stock_pct5": 5.28,
+        "stock_pct1": -8.26,
+        "stock_pct5": 3.07,
         "leader": {
           "leader_code": "603448",
           "leader_name": "天博智能",
-          "leader_pct": 16.79,
-          "stock_pct": 29.4,
-          "gain_ratio": 1.75,
+          "leader_pct": 13.66,
+          "stock_pct": 26.69,
+          "gain_ratio": 1.95,
           "dd_ratio": 1.45,
           "corr": -0.01,
           "label": "不同步",
@@ -2942,16 +3040,16 @@
             "streak": 1
           }
         ],
-        "stock_pct1": -4.69,
-        "stock_pct5": -3.66,
+        "stock_pct1": -3.9,
+        "stock_pct5": -2.86,
         "leader": {
           "leader_code": "603370",
           "leader_name": "华新精科",
           "leader_pct": 67.49,
-          "stock_pct": 5.77,
-          "gain_ratio": 0.09,
-          "dd_ratio": 0.6,
-          "corr": -0.3,
+          "stock_pct": 6.65,
+          "gain_ratio": 0.1,
+          "dd_ratio": 0.52,
+          "corr": -0.25,
           "label": "不同步",
           "bad_follower": false
         },
@@ -3039,16 +3137,16 @@
             "streak": 1
           }
         ],
-        "stock_pct1": -0.92,
-        "stock_pct5": -1.97,
+        "stock_pct1": 0.34,
+        "stock_pct5": -0.72,
         "leader": {
           "leader_code": "603112",
           "leader_name": "华翔股份",
-          "leader_pct": 51.65,
-          "stock_pct": 8.77,
-          "gain_ratio": 0.17,
+          "leader_pct": 54.15,
+          "stock_pct": 10.16,
+          "gain_ratio": 0.19,
           "dd_ratio": 1.59,
-          "corr": -0.2,
+          "corr": -0.15,
           "label": "不同步",
           "bad_follower": false
         },
@@ -3136,16 +3234,16 @@
             "streak": 2
           }
         ],
-        "stock_pct1": 1.68,
-        "stock_pct5": 13.42,
+        "stock_pct1": 7.55,
+        "stock_pct5": 19.98,
         "leader": {
           "leader_code": "000721",
           "leader_name": "西安饮食",
-          "leader_pct": 84.13,
-          "stock_pct": 31.5,
-          "gain_ratio": 0.37,
+          "leader_pct": 83.95,
+          "stock_pct": 39.09,
+          "gain_ratio": 0.47,
           "dd_ratio": 0.71,
-          "corr": 0.02,
+          "corr": 0.2,
           "label": "不同步",
           "bad_follower": false
         },
@@ -3233,16 +3331,16 @@
             "streak": 2
           }
         ],
-        "stock_pct1": -2.14,
-        "stock_pct5": -2.28,
+        "stock_pct1": -1.47,
+        "stock_pct5": -1.62,
         "leader": {
           "leader_code": "000721",
           "leader_name": "西安饮食",
-          "leader_pct": 84.13,
-          "stock_pct": 12.74,
-          "gain_ratio": 0.15,
+          "leader_pct": 83.95,
+          "stock_pct": 13.5,
+          "gain_ratio": 0.16,
           "dd_ratio": 0.92,
-          "corr": -0.1,
+          "corr": -0.08,
           "label": "不同步",
           "bad_follower": false
         },
@@ -3330,16 +3428,16 @@
             "streak": 1
           }
         ],
-        "stock_pct1": 5.24,
-        "stock_pct5": 15.74,
+        "stock_pct1": 4.77,
+        "stock_pct5": 15.23,
         "leader": {
           "leader_code": "603370",
           "leader_name": "华新精科",
           "leader_pct": 67.49,
-          "stock_pct": 25.78,
-          "gain_ratio": 0.38,
+          "stock_pct": 25.22,
+          "gain_ratio": 0.37,
           "dd_ratio": 0.32,
-          "corr": 0.65,
+          "corr": 0.62,
           "label": "跟风(涨少)",
           "bad_follower": true
         },
@@ -3427,16 +3525,16 @@
             "streak": 1
           }
         ],
-        "stock_pct1": -2.62,
-        "stock_pct5": 13.08,
+        "stock_pct1": -4.02,
+        "stock_pct5": 11.45,
         "leader": {
           "leader_code": "600223",
           "leader_name": "福瑞达",
-          "leader_pct": 19.19,
-          "stock_pct": 11.12,
-          "gain_ratio": 0.58,
+          "leader_pct": 13.1,
+          "stock_pct": 9.52,
+          "gain_ratio": 0.73,
           "dd_ratio": 0.48,
-          "corr": -0.3,
+          "corr": -0.33,
           "label": "不同步",
           "bad_follower": false
         },
@@ -3524,16 +3622,16 @@
             "streak": 1
           }
         ],
-        "stock_pct1": -5.14,
-        "stock_pct5": -6.31,
+        "stock_pct1": -4.26,
+        "stock_pct5": -5.45,
         "leader": {
           "leader_code": "002364",
           "leader_name": "中恒电气",
           "leader_pct": 21.33,
-          "stock_pct": 2.57,
-          "gain_ratio": 0.12,
-          "dd_ratio": 0.86,
-          "corr": 0.07,
+          "stock_pct": 3.52,
+          "gain_ratio": 0.17,
+          "dd_ratio": 0.77,
+          "corr": 0.12,
           "label": "不同步",
           "bad_follower": false
         },
@@ -3621,16 +3719,16 @@
             "streak": 2
           }
         ],
-        "stock_pct1": -2.64,
-        "stock_pct5": -2.99,
+        "stock_pct1": -1.93,
+        "stock_pct5": -2.29,
         "leader": {
           "leader_code": "000721",
           "leader_name": "西安饮食",
-          "leader_pct": 84.13,
-          "stock_pct": 1.34,
+          "leader_pct": 83.95,
+          "stock_pct": 2.07,
           "gain_ratio": 0.02,
           "dd_ratio": 0.79,
-          "corr": -0.03,
+          "corr": 0.02,
           "label": "不同步",
           "bad_follower": false
         },
@@ -3718,16 +3816,16 @@
             "streak": 1
           }
         ],
-        "stock_pct1": 2.88,
-        "stock_pct5": 6.46,
+        "stock_pct1": 3.7,
+        "stock_pct5": 7.31,
         "leader": {
           "leader_code": "300258",
           "leader_name": "精锻科技",
-          "leader_pct": 34.08,
-          "stock_pct": 26.5,
-          "gain_ratio": 0.78,
+          "leader_pct": 42.91,
+          "stock_pct": 27.5,
+          "gain_ratio": 0.64,
           "dd_ratio": 0.16,
-          "corr": 0.27,
+          "corr": 0.28,
           "label": "不同步",
           "bad_follower": false
         },
@@ -3815,14 +3913,14 @@
             "streak": 1
           }
         ],
-        "stock_pct1": -0.81,
-        "stock_pct5": 0.4,
+        "stock_pct1": -1.51,
+        "stock_pct5": -0.3,
         "leader": {
           "leader_code": "600223",
           "leader_name": "福瑞达",
-          "leader_pct": 19.19,
-          "stock_pct": -0.21,
-          "gain_ratio": -0.01,
+          "leader_pct": 13.1,
+          "stock_pct": -0.92,
+          "gain_ratio": -0.07,
           "dd_ratio": 0.59,
           "corr": 0.08,
           "label": "不同步",
@@ -3912,16 +4010,16 @@
             "streak": 1
           }
         ],
-        "stock_pct1": -3.09,
-        "stock_pct5": -9.48,
+        "stock_pct1": -2.0,
+        "stock_pct5": -8.47,
         "leader": {
           "leader_code": "603890",
           "leader_name": "春秋电子",
-          "leader_pct": 21.79,
-          "stock_pct": -8.41,
-          "gain_ratio": -0.39,
-          "dd_ratio": 1.42,
-          "corr": 0.28,
+          "leader_pct": 19.29,
+          "stock_pct": -7.38,
+          "gain_ratio": -0.38,
+          "dd_ratio": 1.33,
+          "corr": 0.38,
           "label": "不同步",
           "bad_follower": false
         },
@@ -4009,16 +4107,16 @@
             "streak": 1
           }
         ],
-        "stock_pct1": 6.13,
-        "stock_pct5": 18.77,
+        "stock_pct1": 5.92,
+        "stock_pct5": 18.54,
         "leader": {
           "leader_code": "002364",
           "leader_name": "中恒电气",
           "leader_pct": 21.33,
-          "stock_pct": 8.66,
-          "gain_ratio": 0.41,
+          "stock_pct": 8.45,
+          "gain_ratio": 0.4,
           "dd_ratio": 1.0,
-          "corr": 0.47,
+          "corr": 0.46,
           "label": "跟风(涨少)",
           "bad_follower": true
         },
@@ -4106,16 +4204,16 @@
             "streak": 2
           }
         ],
-        "stock_pct1": -4.93,
-        "stock_pct5": -7.03,
+        "stock_pct1": -4.26,
+        "stock_pct5": -6.38,
         "leader": {
           "leader_code": "002467",
           "leader_name": "二六三",
-          "leader_pct": 52.66,
-          "stock_pct": -1.61,
-          "gain_ratio": -0.03,
-          "dd_ratio": 2.06,
-          "corr": -0.04,
+          "leader_pct": 48.55,
+          "stock_pct": -0.92,
+          "gain_ratio": -0.02,
+          "dd_ratio": 1.92,
+          "corr": 0.05,
           "label": "不同步",
           "bad_follower": false
         },
@@ -4203,14 +4301,14 @@
             "streak": 0
           }
         ],
-        "stock_pct1": 0.03,
-        "stock_pct5": 0.64,
+        "stock_pct1": 0.24,
+        "stock_pct5": 0.85,
         "leader": {
           "leader_code": "002099",
           "leader_name": "海翔药业",
-          "leader_pct": 24.07,
-          "stock_pct": 1.75,
-          "gain_ratio": 0.07,
+          "leader_pct": 25.0,
+          "stock_pct": 1.97,
+          "gain_ratio": 0.08,
           "dd_ratio": 3.01,
           "corr": 0.34,
           "label": "不同步",
@@ -4300,20 +4398,20 @@
             "streak": 1
           }
         ],
-        "stock_pct1": -0.06,
-        "stock_pct5": 2.71,
+        "stock_pct1": -0.13,
+        "stock_pct5": 2.65,
         "leader": {
           "leader_code": "603890",
           "leader_name": "春秋电子",
-          "leader_pct": 21.79,
-          "stock_pct": 5.93,
-          "gain_ratio": 0.27,
+          "leader_pct": 19.29,
+          "stock_pct": 5.87,
+          "gain_ratio": 0.3,
           "dd_ratio": 0.26,
-          "corr": 0.39,
-          "label": "不同步",
-          "bad_follower": false
+          "corr": 0.43,
+          "label": "跟风(涨少)",
+          "bad_follower": true
         },
-        "bad_follower": false
+        "bad_follower": true
       }
     },
     {
@@ -4397,16 +4495,16 @@
             "streak": 0
           }
         ],
-        "stock_pct1": 7.27,
-        "stock_pct5": 16.75,
+        "stock_pct1": 7.34,
+        "stock_pct5": 16.82,
         "leader": {
           "leader_code": "600356",
           "leader_name": "恒丰纸业",
-          "leader_pct": 48.33,
-          "stock_pct": 19.52,
-          "gain_ratio": 0.4,
+          "leader_pct": 42.62,
+          "stock_pct": 19.59,
+          "gain_ratio": 0.46,
           "dd_ratio": 0.56,
-          "corr": 0.61,
+          "corr": 0.54,
           "label": "跟风(涨少)",
           "bad_follower": true
         },
@@ -4494,16 +4592,16 @@
             "streak": 1
           }
         ],
-        "stock_pct1": -2.53,
-        "stock_pct5": -0.48,
+        "stock_pct1": -1.55,
+        "stock_pct5": 0.53,
         "leader": {
           "leader_code": "603370",
           "leader_name": "华新精科",
           "leader_pct": 67.49,
-          "stock_pct": 3.28,
-          "gain_ratio": 0.05,
+          "stock_pct": 4.32,
+          "gain_ratio": 0.06,
           "dd_ratio": 0.82,
-          "corr": 0.06,
+          "corr": 0.13,
           "label": "不同步",
           "bad_follower": false
         },
@@ -4590,16 +4688,16 @@
             "streak": 0
           }
         ],
-        "stock_pct1": 0.0,
-        "stock_pct5": 1.57,
+        "stock_pct1": 0.58,
+        "stock_pct5": 2.16,
         "leader": {
           "leader_code": "603980",
           "leader_name": "吉华集团",
-          "leader_pct": 16.04,
-          "stock_pct": 1.97,
-          "gain_ratio": 0.12,
+          "leader_pct": 16.64,
+          "stock_pct": 2.56,
+          "gain_ratio": 0.15,
           "dd_ratio": 1.29,
-          "corr": 0.74,
+          "corr": 0.77,
           "label": "劣跟风(涨少跌多)",
           "bad_follower": true
         },
@@ -4687,16 +4785,16 @@
             "streak": 1
           }
         ],
-        "stock_pct1": 0.99,
-        "stock_pct5": 0.03,
+        "stock_pct1": 0.92,
+        "stock_pct5": -0.04,
         "leader": {
           "leader_code": "603370",
           "leader_name": "华新精科",
           "leader_pct": 67.49,
-          "stock_pct": -7.65,
+          "stock_pct": -7.72,
           "gain_ratio": -0.11,
           "dd_ratio": 1.11,
-          "corr": 0.44,
+          "corr": 0.43,
           "label": "跟风(涨少)",
           "bad_follower": true
         },
@@ -4784,16 +4882,16 @@
             "streak": 0
           }
         ],
-        "stock_pct1": -4.6,
-        "stock_pct5": -2.97,
+        "stock_pct1": -2.88,
+        "stock_pct5": -1.23,
         "leader": {
           "leader_code": "603286",
           "leader_name": "日盈电子",
-          "leader_pct": 17.37,
-          "stock_pct": -1.61,
-          "gain_ratio": -0.09,
+          "leader_pct": 16.72,
+          "stock_pct": 0.16,
+          "gain_ratio": 0.01,
           "dd_ratio": 0.83,
-          "corr": 0.5,
+          "corr": 0.61,
           "label": "跟风(涨少)",
           "bad_follower": true
         },
@@ -4853,7 +4951,7 @@
         ],
         "best_theme": "人形机器人",
         "is_leader": false,
-        "style": "跟风",
+        "style": "强相关",
         "strong": true,
         "theme_pct1": 1.47,
         "theme_pct5": 3.83,
@@ -4881,20 +4979,20 @@
             "streak": 1
           }
         ],
-        "stock_pct1": 0.98,
-        "stock_pct5": -10.89,
+        "stock_pct1": 3.79,
+        "stock_pct5": -8.41,
         "leader": {
           "leader_code": "603370",
           "leader_name": "华新精科",
           "leader_pct": 67.49,
-          "stock_pct": -11.77,
-          "gain_ratio": -0.17,
+          "stock_pct": -9.31,
+          "gain_ratio": -0.14,
           "dd_ratio": 1.98,
-          "corr": 0.25,
-          "label": "不同步",
-          "bad_follower": false
+          "corr": 0.42,
+          "label": "劣跟风(涨少跌多)",
+          "bad_follower": true
         },
-        "bad_follower": false
+        "bad_follower": true
       }
     },
     {
@@ -4929,9 +5027,9 @@
         "exit_reason": null,
         "exit_day": null,
         "held_days": 1,
-        "ret5": 2.7,
-        "hmax": 2.7,
-        "hit": false,
+        "ret5": 5.6,
+        "hmax": 5.6,
+        "hit": true,
         "name": "骄成超声",
         "score": 2.45,
         "close": 131.22,
@@ -4950,7 +5048,7 @@
         ],
         "best_theme": "人形机器人",
         "is_leader": false,
-        "style": "跟风",
+        "style": "强相关",
         "strong": true,
         "theme_pct1": 1.47,
         "theme_pct5": 3.83,
@@ -4978,16 +5076,16 @@
             "streak": 1
           }
         ],
-        "stock_pct1": -1.33,
-        "stock_pct5": 8.13,
+        "stock_pct1": 1.68,
+        "stock_pct5": 11.43,
         "leader": {
           "leader_code": "603370",
           "leader_name": "华新精科",
           "leader_pct": 67.49,
-          "stock_pct": 23.71,
-          "gain_ratio": 0.35,
+          "stock_pct": 27.48,
+          "gain_ratio": 0.41,
           "dd_ratio": 0.44,
-          "corr": -0.09,
+          "corr": 0.09,
           "label": "不同步",
           "bad_follower": false
         },
@@ -5075,16 +5173,16 @@
             "streak": 1
           }
         ],
-        "stock_pct1": -7.86,
-        "stock_pct5": -7.31,
+        "stock_pct1": -4.63,
+        "stock_pct5": -4.07,
         "leader": {
           "leader_code": "603915",
           "leader_name": "国茂股份",
-          "leader_pct": 39.21,
-          "stock_pct": 15.57,
-          "gain_ratio": 0.4,
-          "dd_ratio": 1.32,
-          "corr": -0.17,
+          "leader_pct": 38.76,
+          "stock_pct": 19.61,
+          "gain_ratio": 0.51,
+          "dd_ratio": 0.93,
+          "corr": -0.05,
           "label": "不同步",
           "bad_follower": false
         },
@@ -5172,16 +5270,16 @@
             "streak": 1
           }
         ],
-        "stock_pct1": -4.49,
-        "stock_pct5": -0.44,
+        "stock_pct1": -4.16,
+        "stock_pct5": -0.1,
         "leader": {
           "leader_code": "603915",
           "leader_name": "国茂股份",
-          "leader_pct": 39.21,
-          "stock_pct": 15.35,
-          "gain_ratio": 0.39,
+          "leader_pct": 38.76,
+          "stock_pct": 15.75,
+          "gain_ratio": 0.41,
           "dd_ratio": 0.79,
-          "corr": 0.01,
+          "corr": 0.03,
           "label": "不同步",
           "bad_follower": false
         },
@@ -5269,16 +5367,16 @@
             "streak": 1
           }
         ],
-        "stock_pct1": -6.14,
-        "stock_pct5": -7.28,
+        "stock_pct1": -4.91,
+        "stock_pct5": -6.07,
         "leader": {
           "leader_code": "301120",
           "leader_name": "新特电气",
-          "leader_pct": 35.67,
-          "stock_pct": 0.1,
-          "gain_ratio": 0.0,
-          "dd_ratio": 1.37,
-          "corr": -0.11,
+          "leader_pct": 30.37,
+          "stock_pct": 1.41,
+          "gain_ratio": 0.05,
+          "dd_ratio": 1.22,
+          "corr": 0.05,
           "label": "不同步",
           "bad_follower": false
         },
@@ -5366,16 +5464,16 @@
             "streak": 2
           }
         ],
-        "stock_pct1": -9.53,
-        "stock_pct5": -1.12,
+        "stock_pct1": -9.27,
+        "stock_pct5": -0.83,
         "leader": {
           "leader_code": "002467",
           "leader_name": "二六三",
-          "leader_pct": 52.66,
-          "stock_pct": 11.85,
-          "gain_ratio": 0.23,
-          "dd_ratio": 2.3,
-          "corr": -0.06,
+          "leader_pct": 48.55,
+          "stock_pct": 12.17,
+          "gain_ratio": 0.25,
+          "dd_ratio": 2.25,
+          "corr": 0.03,
           "label": "不同步",
           "bad_follower": false
         },
@@ -5463,16 +5561,16 @@
             "streak": 1
           }
         ],
-        "stock_pct1": -1.92,
-        "stock_pct5": -0.45,
+        "stock_pct1": -1.62,
+        "stock_pct5": -0.15,
         "leader": {
           "leader_code": "600797",
           "leader_name": "浙大网新",
-          "leader_pct": 59.66,
-          "stock_pct": 3.1,
-          "gain_ratio": 0.05,
+          "leader_pct": 54.92,
+          "stock_pct": 3.41,
+          "gain_ratio": 0.06,
           "dd_ratio": 1.04,
-          "corr": 0.23,
+          "corr": 0.32,
           "label": "不同步",
           "bad_follower": false
         },
@@ -5560,16 +5658,16 @@
             "streak": 1
           }
         ],
-        "stock_pct1": 9.94,
-        "stock_pct5": 18.86,
+        "stock_pct1": 9.5,
+        "stock_pct5": 18.38,
         "leader": {
           "leader_code": "603091",
           "leader_name": "众鑫股份",
-          "leader_pct": 19.92,
-          "stock_pct": 14.71,
-          "gain_ratio": 0.74,
+          "leader_pct": 19.05,
+          "stock_pct": 14.24,
+          "gain_ratio": 0.75,
           "dd_ratio": 1.44,
-          "corr": 0.85,
+          "corr": 0.84,
           "label": "跟风(跌多)",
           "bad_follower": true
         },
@@ -5657,13 +5755,13 @@
             "streak": 1
           }
         ],
-        "stock_pct1": 0.06,
-        "stock_pct5": 6.38,
+        "stock_pct1": 0.62,
+        "stock_pct5": 6.98,
         "leader": {
           "leader_code": "603112",
           "leader_name": "华翔股份",
-          "leader_pct": 51.65,
-          "stock_pct": 10.46,
+          "leader_pct": 54.15,
+          "stock_pct": 11.08,
           "gain_ratio": 0.2,
           "dd_ratio": 1.75,
           "corr": 0.14,
@@ -5754,20 +5852,20 @@
             "streak": 2
           }
         ],
-        "stock_pct1": -4.76,
-        "stock_pct5": -4.2,
+        "stock_pct1": -3.96,
+        "stock_pct5": -3.4,
         "leader": {
           "leader_code": "002467",
           "leader_name": "二六三",
-          "leader_pct": 52.66,
-          "stock_pct": -8.33,
+          "leader_pct": 48.55,
+          "stock_pct": -7.56,
           "gain_ratio": -0.16,
-          "dd_ratio": 2.2,
-          "corr": 0.28,
-          "label": "不同步",
-          "bad_follower": false
+          "dd_ratio": 2.03,
+          "corr": 0.42,
+          "label": "劣跟风(涨少跌多)",
+          "bad_follower": true
         },
-        "bad_follower": false
+        "bad_follower": true
       }
     },
     {
@@ -5851,16 +5949,16 @@
             "streak": 1
           }
         ],
-        "stock_pct1": -9.91,
-        "stock_pct5": -4.53,
+        "stock_pct1": -9.43,
+        "stock_pct5": -4.03,
         "leader": {
           "leader_code": "603191",
           "leader_name": "望变电气",
-          "leader_pct": 37.09,
-          "stock_pct": 21.89,
-          "gain_ratio": 0.59,
+          "leader_pct": 34.1,
+          "stock_pct": 22.53,
+          "gain_ratio": 0.66,
           "dd_ratio": 1.88,
-          "corr": -0.3,
+          "corr": -0.26,
           "label": "不同步",
           "bad_follower": false
         },
@@ -5948,20 +6046,20 @@
             "streak": 1
           }
         ],
-        "stock_pct1": 0.61,
-        "stock_pct5": 6.4,
+        "stock_pct1": 1.12,
+        "stock_pct5": 6.95,
         "leader": {
           "leader_code": "603370",
           "leader_name": "华新精科",
           "leader_pct": 67.49,
-          "stock_pct": 6.89,
-          "gain_ratio": 0.1,
+          "stock_pct": 7.44,
+          "gain_ratio": 0.11,
           "dd_ratio": 1.05,
-          "corr": 0.36,
-          "label": "不同步",
-          "bad_follower": false
+          "corr": 0.4,
+          "label": "跟风(涨少)",
+          "bad_follower": true
         },
-        "bad_follower": false
+        "bad_follower": true
       }
     },
     {
@@ -6045,16 +6143,16 @@
             "streak": 0
           }
         ],
-        "stock_pct1": -2.14,
-        "stock_pct5": -1.55,
+        "stock_pct1": -1.38,
+        "stock_pct5": -0.79,
         "leader": {
           "leader_code": "002010",
           "leader_name": "传化智联",
-          "leader_pct": 14.98,
-          "stock_pct": -1.43,
-          "gain_ratio": -0.1,
+          "leader_pct": 13.53,
+          "stock_pct": -0.67,
+          "gain_ratio": -0.05,
           "dd_ratio": 6.77,
-          "corr": 0.07,
+          "corr": 0.12,
           "label": "不同步",
           "bad_follower": false
         },
@@ -6142,16 +6240,16 @@
             "streak": 0
           }
         ],
-        "stock_pct1": -4.33,
-        "stock_pct5": -6.45,
+        "stock_pct1": -3.4,
+        "stock_pct5": -5.54,
         "leader": {
           "leader_code": "002992",
           "leader_name": "宝明科技",
-          "leader_pct": 20.55,
-          "stock_pct": -4.62,
-          "gain_ratio": -0.22,
-          "dd_ratio": 0.87,
-          "corr": -0.11,
+          "leader_pct": 19.31,
+          "stock_pct": -3.7,
+          "gain_ratio": -0.19,
+          "dd_ratio": 0.8,
+          "corr": -0.04,
           "label": "不同步",
           "bad_follower": false
         },
@@ -6239,16 +6337,16 @@
             "streak": 0
           }
         ],
-        "stock_pct1": -6.28,
-        "stock_pct5": -6.5,
+        "stock_pct1": -5.68,
+        "stock_pct5": -5.9,
         "leader": {
           "leader_code": "002870",
           "leader_name": "香山股份",
-          "leader_pct": 18.71,
-          "stock_pct": -1.31,
-          "gain_ratio": -0.07,
-          "dd_ratio": 1.64,
-          "corr": 0.23,
+          "leader_pct": 19.74,
+          "stock_pct": -0.68,
+          "gain_ratio": -0.03,
+          "dd_ratio": 1.56,
+          "corr": 0.2,
           "label": "不同步",
           "bad_follower": false
         },
@@ -6336,16 +6434,16 @@
             "streak": 1
           }
         ],
-        "stock_pct1": -7.48,
-        "stock_pct5": -6.49,
+        "stock_pct1": -6.76,
+        "stock_pct5": -5.76,
         "leader": {
           "leader_code": "603370",
           "leader_name": "华新精科",
           "leader_pct": 67.49,
-          "stock_pct": -6.02,
-          "gain_ratio": -0.09,
-          "dd_ratio": 1.55,
-          "corr": -0.15,
+          "stock_pct": -5.29,
+          "gain_ratio": -0.08,
+          "dd_ratio": 1.48,
+          "corr": -0.12,
           "label": "不同步",
           "bad_follower": false
         },
@@ -6433,20 +6531,20 @@
             "streak": 1
           }
         ],
-        "stock_pct1": -1.37,
-        "stock_pct5": -6.34,
+        "stock_pct1": 0.27,
+        "stock_pct5": -4.79,
         "leader": {
           "leader_code": "603915",
           "leader_name": "国茂股份",
-          "leader_pct": 39.21,
-          "stock_pct": -4.56,
-          "gain_ratio": -0.12,
+          "leader_pct": 38.76,
+          "stock_pct": -2.98,
+          "gain_ratio": -0.08,
           "dd_ratio": 2.21,
-          "corr": 0.34,
-          "label": "不同步",
-          "bad_follower": false
+          "corr": 0.41,
+          "label": "劣跟风(涨少跌多)",
+          "bad_follower": true
         },
-        "bad_follower": false
+        "bad_follower": true
       }
     },
     {
@@ -6530,16 +6628,16 @@
             "streak": 1
           }
         ],
-        "stock_pct1": 0.0,
-        "stock_pct5": 1.17,
+        "stock_pct1": 0.62,
+        "stock_pct5": 1.8,
         "leader": {
           "leader_code": "603191",
           "leader_name": "望变电气",
-          "leader_pct": 37.09,
-          "stock_pct": 3.97,
-          "gain_ratio": 0.11,
+          "leader_pct": 34.1,
+          "stock_pct": 4.62,
+          "gain_ratio": 0.14,
           "dd_ratio": 1.32,
-          "corr": 0.24,
+          "corr": 0.32,
           "label": "不同步",
           "bad_follower": false
         },
@@ -6627,16 +6725,16 @@
             "streak": 1
           }
         ],
-        "stock_pct1": 2.68,
-        "stock_pct5": 4.29,
+        "stock_pct1": 3.01,
+        "stock_pct5": 4.63,
         "leader": {
           "leader_code": "300258",
           "leader_name": "精锻科技",
-          "leader_pct": 34.08,
-          "stock_pct": 7.58,
-          "gain_ratio": 0.22,
+          "leader_pct": 42.91,
+          "stock_pct": 7.93,
+          "gain_ratio": 0.18,
           "dd_ratio": 0.67,
-          "corr": 0.51,
+          "corr": 0.47,
           "label": "跟风(涨少)",
           "bad_follower": true
         },
@@ -6724,16 +6822,16 @@
             "streak": 1
           }
         ],
-        "stock_pct1": -5.07,
-        "stock_pct5": -7.68,
+        "stock_pct1": -1.37,
+        "stock_pct5": -4.09,
         "leader": {
           "leader_code": "300258",
           "leader_name": "精锻科技",
-          "leader_pct": 34.08,
-          "stock_pct": -2.69,
-          "gain_ratio": -0.08,
-          "dd_ratio": 0.9,
-          "corr": -0.03,
+          "leader_pct": 42.91,
+          "stock_pct": 1.1,
+          "gain_ratio": 0.03,
+          "dd_ratio": 0.68,
+          "corr": 0.14,
           "label": "不同步",
           "bad_follower": false
         },
@@ -6821,16 +6919,16 @@
             "streak": 2
           }
         ],
-        "stock_pct1": 0.0,
-        "stock_pct5": 4.41,
+        "stock_pct1": 0.47,
+        "stock_pct5": 4.9,
         "leader": {
           "leader_code": "000721",
           "leader_name": "西安饮食",
-          "leader_pct": 84.13,
-          "stock_pct": 3.9,
+          "leader_pct": 83.95,
+          "stock_pct": 4.39,
           "gain_ratio": 0.05,
           "dd_ratio": 0.85,
-          "corr": 0.36,
+          "corr": 0.39,
           "label": "不同步",
           "bad_follower": false
         },
@@ -6918,16 +7016,16 @@
             "streak": 1
           }
         ],
-        "stock_pct1": -6.53,
-        "stock_pct5": -3.7,
+        "stock_pct1": -5.59,
+        "stock_pct5": -2.73,
         "leader": {
           "leader_code": "600797",
           "leader_name": "浙大网新",
-          "leader_pct": 59.66,
-          "stock_pct": 27.19,
-          "gain_ratio": 0.46,
+          "leader_pct": 54.92,
+          "stock_pct": 28.47,
+          "gain_ratio": 0.52,
           "dd_ratio": 1.86,
-          "corr": -0.0,
+          "corr": 0.08,
           "label": "不同步",
           "bad_follower": false
         },
@@ -7015,16 +7113,16 @@
             "streak": 1
           }
         ],
-        "stock_pct1": -2.7,
-        "stock_pct5": -2.56,
+        "stock_pct1": -2.0,
+        "stock_pct5": -1.86,
         "leader": {
           "leader_code": "603370",
           "leader_name": "华新精科",
           "leader_pct": 67.49,
-          "stock_pct": -2.01,
-          "gain_ratio": -0.03,
+          "stock_pct": -1.31,
+          "gain_ratio": -0.02,
           "dd_ratio": 1.22,
-          "corr": 0.13,
+          "corr": 0.18,
           "label": "不同步",
           "bad_follower": false
         },
@@ -7112,16 +7210,16 @@
             "streak": 1
           }
         ],
-        "stock_pct1": 2.11,
-        "stock_pct5": 2.93,
+        "stock_pct1": 2.58,
+        "stock_pct5": 3.41,
         "leader": {
           "leader_code": "300258",
           "leader_name": "精锻科技",
-          "leader_pct": 34.08,
-          "stock_pct": 4.85,
-          "gain_ratio": 0.14,
+          "leader_pct": 42.91,
+          "stock_pct": 5.33,
+          "gain_ratio": 0.12,
           "dd_ratio": 0.7,
-          "corr": 0.47,
+          "corr": 0.45,
           "label": "跟风(涨少)",
           "bad_follower": true
         },
@@ -7209,16 +7307,16 @@
             "streak": 2
           }
         ],
-        "stock_pct1": 0.36,
-        "stock_pct5": -2.11,
+        "stock_pct1": 0.9,
+        "stock_pct5": -1.58,
         "leader": {
           "leader_code": "002467",
           "leader_name": "二六三",
-          "leader_pct": 52.66,
-          "stock_pct": -4.34,
+          "leader_pct": 48.55,
+          "stock_pct": -3.82,
           "gain_ratio": -0.08,
           "dd_ratio": 1.84,
-          "corr": 0.28,
+          "corr": 0.31,
           "label": "不同步",
           "bad_follower": false
         },
@@ -7306,16 +7404,16 @@
             "streak": 1
           }
         ],
-        "stock_pct1": -3.59,
-        "stock_pct5": -5.7,
+        "stock_pct1": -2.29,
+        "stock_pct5": -4.42,
         "leader": {
           "leader_code": "603370",
           "leader_name": "华新精科",
           "leader_pct": 67.49,
-          "stock_pct": -2.15,
-          "gain_ratio": -0.03,
+          "stock_pct": -0.83,
+          "gain_ratio": -0.01,
           "dd_ratio": 1.17,
-          "corr": 0.04,
+          "corr": 0.11,
           "label": "不同步",
           "bad_follower": false
         },
@@ -7403,16 +7501,16 @@
             "streak": 1
           }
         ],
-        "stock_pct1": 17.33,
-        "stock_pct5": 28.22,
+        "stock_pct1": 16.62,
+        "stock_pct5": 27.45,
         "leader": {
           "leader_code": "603370",
           "leader_name": "华新精科",
           "leader_pct": 67.49,
-          "stock_pct": 26.58,
-          "gain_ratio": 0.39,
+          "stock_pct": 25.82,
+          "gain_ratio": 0.38,
           "dd_ratio": 1.21,
-          "corr": 0.73,
+          "corr": 0.72,
           "label": "劣跟风(涨少跌多)",
           "bad_follower": true
         },
@@ -7500,16 +7598,16 @@
             "streak": 1
           }
         ],
-        "stock_pct1": -4.43,
-        "stock_pct5": -5.91,
+        "stock_pct1": -3.6,
+        "stock_pct5": -5.1,
         "leader": {
           "leader_code": "603370",
           "leader_name": "华新精科",
           "leader_pct": 67.49,
-          "stock_pct": -2.53,
-          "gain_ratio": -0.04,
-          "dd_ratio": 1.19,
-          "corr": -0.03,
+          "stock_pct": -1.69,
+          "gain_ratio": -0.02,
+          "dd_ratio": 1.17,
+          "corr": 0.02,
           "label": "不同步",
           "bad_follower": false
         },
@@ -7569,7 +7667,7 @@
         ],
         "best_theme": "绿色电力",
         "is_leader": false,
-        "style": "跟风",
+        "style": "强相关",
         "strong": true,
         "theme_pct1": 1.76,
         "theme_pct5": 3.99,
@@ -7597,16 +7695,16 @@
             "streak": 1
           }
         ],
-        "stock_pct1": 1.68,
-        "stock_pct5": 5.92,
+        "stock_pct1": 2.74,
+        "stock_pct5": 7.03,
         "leader": {
           "leader_code": "603112",
           "leader_name": "华翔股份",
-          "leader_pct": 51.65,
-          "stock_pct": 7.2,
-          "gain_ratio": 0.14,
+          "leader_pct": 54.15,
+          "stock_pct": 8.32,
+          "gain_ratio": 0.15,
           "dd_ratio": 1.44,
-          "corr": 0.01,
+          "corr": 0.09,
           "label": "不同步",
           "bad_follower": false
         },
@@ -7694,16 +7792,114 @@
             "streak": 1
           }
         ],
-        "stock_pct1": -10.88,
-        "stock_pct5": -13.81,
+        "stock_pct1": -8.68,
+        "stock_pct5": -11.68,
         "leader": {
           "leader_code": "603370",
           "leader_name": "华新精科",
           "leader_pct": 67.49,
-          "stock_pct": -5.4,
-          "gain_ratio": -0.08,
-          "dd_ratio": 2.28,
-          "corr": -0.24,
+          "stock_pct": -3.07,
+          "gain_ratio": -0.05,
+          "dd_ratio": 2.06,
+          "corr": -0.18,
+          "label": "不同步",
+          "bad_follower": false
+        },
+        "bad_follower": false
+      }
+    },
+    {
+      "code": "688797",
+      "name": "臻宝科技",
+      "close": 192.8,
+      "score": 3.31,
+      "board": "科创板",
+      "raw": {
+        "code": "688797",
+        "pattern": "platform",
+        "d1": "2026-12-10",
+        "signal": "2026-12-15",
+        "buy": 192.8,
+        "entry_day": "",
+        "pending": true,
+        "d1_chg": 20.0,
+        "d2_vol_ratio": 0.5,
+        "decline": -41.6,
+        "vol_mult": 3.31,
+        "cv": 33.7,
+        "tier": 1,
+        "fake_break": true,
+        "d0_limit_up": false,
+        "d1_baoyin": false,
+        "plat_cv": 2.0,
+        "plat_low": 175.22,
+        "giveback": 0.0,
+        "break_line": 196.97,
+        "shrink_line": 3209721,
+        "hold_days": 3,
+        "exit_reason": null,
+        "exit_day": null,
+        "held_days": 0,
+        "ret5": null,
+        "hmax": 0.0,
+        "hit": false,
+        "name": "臻宝科技",
+        "score": 3.31,
+        "close": 192.8,
+        "board": "科创板",
+        "prev1_vol": 0.92,
+        "r21": 0.5,
+        "score_p": 0.5873,
+        "rank_in_day": 1,
+        "in_top6": true
+      },
+      "theme": {
+        "code": "688797",
+        "themes": [
+          "高端装备",
+          "注册制次新股",
+          "西部大开发"
+        ],
+        "best_theme": "高端装备",
+        "is_leader": false,
+        "style": "中性",
+        "strong": false,
+        "theme_pct1": 0.72,
+        "theme_pct5": 2.98,
+        "theme_rank": 108,
+        "theme_leaders": [
+          {
+            "code": "603915",
+            "name": "国茂股份",
+            "pct1": 22.21,
+            "pct5": 39.84,
+            "streak": 1
+          },
+          {
+            "code": "603088",
+            "name": "宁波精达",
+            "pct1": 11.54,
+            "pct5": 26.23,
+            "streak": 1
+          },
+          {
+            "code": "300278",
+            "name": "华昌达",
+            "pct1": 22.19,
+            "pct5": 25.53,
+            "streak": 1
+          }
+        ],
+        "stock_pct1": -9.13,
+        "stock_pct5": 7.25,
+        "leader": {
+          "leader_code": "603915",
+          "leader_name": "国茂股份",
+          "leader_pct": 38.76,
+          "stock_pct": 11.8,
+          "gain_ratio": 0.3,
+          "dd_ratio": 1.19,
+          "corr": -0.16,
           "label": "不同步",
           "bad_follower": false
         },
@@ -7791,16 +7987,16 @@
             "streak": 2
           }
         ],
-        "stock_pct1": -1.57,
-        "stock_pct5": -0.75,
+        "stock_pct1": -0.42,
+        "stock_pct5": 0.42,
         "leader": {
           "leader_code": "000721",
           "leader_name": "西安饮食",
-          "leader_pct": 84.13,
-          "stock_pct": 3.35,
-          "gain_ratio": 0.04,
+          "leader_pct": 83.95,
+          "stock_pct": 4.57,
+          "gain_ratio": 0.05,
           "dd_ratio": 1.18,
-          "corr": 0.17,
+          "corr": 0.24,
           "label": "不同步",
           "bad_follower": false
         },
@@ -7893,11 +8089,11 @@
         "leader": {
           "leader_code": "600223",
           "leader_name": "福瑞达",
-          "leader_pct": 19.19,
+          "leader_pct": 13.1,
           "stock_pct": 4.49,
-          "gain_ratio": 0.23,
+          "gain_ratio": 0.34,
           "dd_ratio": 0.77,
-          "corr": 0.44,
+          "corr": 0.52,
           "label": "跟风(涨少)",
           "bad_follower": true
         },
@@ -7985,16 +8181,16 @@
             "streak": 1
           }
         ],
-        "stock_pct1": 0.24,
-        "stock_pct5": 2.44,
+        "stock_pct1": 0.37,
+        "stock_pct5": 2.57,
         "leader": {
           "leader_code": "301287",
           "leader_name": "康力源",
-          "leader_pct": 67.31,
-          "stock_pct": 3.65,
-          "gain_ratio": 0.05,
+          "leader_pct": 56.49,
+          "stock_pct": 3.78,
+          "gain_ratio": 0.07,
           "dd_ratio": 6.27,
-          "corr": 0.1,
+          "corr": 0.14,
           "label": "不同步",
           "bad_follower": false
         },
@@ -8082,16 +8278,16 @@
             "streak": 1
           }
         ],
-        "stock_pct1": -1.17,
-        "stock_pct5": -2.89,
+        "stock_pct1": 1.27,
+        "stock_pct5": -0.49,
         "leader": {
           "leader_code": "603370",
           "leader_name": "华新精科",
           "leader_pct": 67.49,
-          "stock_pct": -3.25,
-          "gain_ratio": -0.05,
-          "dd_ratio": 1.19,
-          "corr": 0.15,
+          "stock_pct": -0.86,
+          "gain_ratio": -0.01,
+          "dd_ratio": 1.11,
+          "corr": 0.3,
           "label": "不同步",
           "bad_follower": false
         },
@@ -8179,16 +8375,16 @@
             "streak": 1
           }
         ],
-        "stock_pct1": -0.99,
-        "stock_pct5": -1.69,
+        "stock_pct1": -0.35,
+        "stock_pct5": -1.06,
         "leader": {
           "leader_code": "603915",
           "leader_name": "国茂股份",
-          "leader_pct": 39.21,
-          "stock_pct": -5.57,
-          "gain_ratio": -0.14,
+          "leader_pct": 38.76,
+          "stock_pct": -4.95,
+          "gain_ratio": -0.13,
           "dd_ratio": 1.28,
-          "corr": 0.31,
+          "corr": 0.38,
           "label": "不同步",
           "bad_follower": false
         },
@@ -8276,16 +8472,16 @@
             "streak": 0
           }
         ],
-        "stock_pct1": -5.89,
-        "stock_pct5": -10.44,
+        "stock_pct1": -3.89,
+        "stock_pct5": -8.54,
         "leader": {
           "leader_code": "600223",
           "leader_name": "福瑞达",
-          "leader_pct": 19.19,
-          "stock_pct": 6.22,
-          "gain_ratio": 0.32,
-          "dd_ratio": 1.59,
-          "corr": -0.07,
+          "leader_pct": 13.1,
+          "stock_pct": 8.48,
+          "gain_ratio": 0.65,
+          "dd_ratio": 1.4,
+          "corr": 0.07,
           "label": "不同步",
           "bad_follower": false
         },
@@ -8373,16 +8569,16 @@
             "streak": 1
           }
         ],
-        "stock_pct1": 2.06,
-        "stock_pct5": 4.5,
+        "stock_pct1": 2.2,
+        "stock_pct5": 4.64,
         "leader": {
           "leader_code": "603915",
           "leader_name": "国茂股份",
-          "leader_pct": 39.21,
-          "stock_pct": -3.88,
+          "leader_pct": 38.76,
+          "stock_pct": -3.76,
           "gain_ratio": -0.1,
           "dd_ratio": 1.25,
-          "corr": 0.53,
+          "corr": 0.54,
           "label": "劣跟风(涨少跌多)",
           "bad_follower": true
         },
@@ -8470,16 +8666,16 @@
             "streak": 1
           }
         ],
-        "stock_pct1": -3.25,
-        "stock_pct5": -0.87,
+        "stock_pct1": -2.24,
+        "stock_pct5": 0.17,
         "leader": {
           "leader_code": "603915",
           "leader_name": "国茂股份",
-          "leader_pct": 39.21,
-          "stock_pct": 16.83,
-          "gain_ratio": 0.43,
+          "leader_pct": 38.76,
+          "stock_pct": 18.05,
+          "gain_ratio": 0.47,
           "dd_ratio": 1.26,
-          "corr": 0.1,
+          "corr": 0.14,
           "label": "不同步",
           "bad_follower": false
         },
@@ -8567,16 +8763,16 @@
             "streak": 0
           }
         ],
-        "stock_pct1": 0.28,
-        "stock_pct5": 6.6,
+        "stock_pct1": -0.1,
+        "stock_pct5": 6.19,
         "leader": {
           "leader_code": "603980",
           "leader_name": "吉华集团",
-          "leader_pct": 16.04,
-          "stock_pct": -4.71,
-          "gain_ratio": -0.29,
+          "leader_pct": 16.64,
+          "stock_pct": -5.08,
+          "gain_ratio": -0.31,
           "dd_ratio": 3.62,
-          "corr": 0.52,
+          "corr": 0.49,
           "label": "劣跟风(涨少跌多)",
           "bad_follower": true
         },
@@ -8664,16 +8860,16 @@
             "streak": 1
           }
         ],
-        "stock_pct1": -6.42,
-        "stock_pct5": -5.4,
+        "stock_pct1": -4.44,
+        "stock_pct5": -3.41,
         "leader": {
           "leader_code": "603890",
           "leader_name": "春秋电子",
-          "leader_pct": 21.79,
-          "stock_pct": -4.74,
-          "gain_ratio": -0.22,
-          "dd_ratio": 1.19,
-          "corr": 0.18,
+          "leader_pct": 19.29,
+          "stock_pct": -2.73,
+          "gain_ratio": -0.14,
+          "dd_ratio": 1.03,
+          "corr": 0.33,
           "label": "不同步",
           "bad_follower": false
         },
@@ -8761,16 +8957,16 @@
             "streak": 1
           }
         ],
-        "stock_pct1": -4.63,
-        "stock_pct5": -1.39,
+        "stock_pct1": -3.42,
+        "stock_pct5": -0.14,
         "leader": {
           "leader_code": "603112",
           "leader_name": "华翔股份",
-          "leader_pct": 51.65,
-          "stock_pct": -3.51,
-          "gain_ratio": -0.07,
+          "leader_pct": 54.15,
+          "stock_pct": -2.29,
+          "gain_ratio": -0.04,
           "dd_ratio": 2.22,
-          "corr": -0.31,
+          "corr": -0.26,
           "label": "不同步",
           "bad_follower": false
         },
@@ -8858,16 +9054,16 @@
             "streak": 1
           }
         ],
-        "stock_pct1": -8.19,
-        "stock_pct5": -8.39,
+        "stock_pct1": -7.1,
+        "stock_pct5": -7.3,
         "leader": {
           "leader_code": "603370",
           "leader_name": "华新精科",
           "leader_pct": 67.49,
-          "stock_pct": -2.94,
-          "gain_ratio": -0.04,
-          "dd_ratio": 1.65,
-          "corr": -0.15,
+          "stock_pct": -1.79,
+          "gain_ratio": -0.03,
+          "dd_ratio": 1.54,
+          "corr": -0.1,
           "label": "不同步",
           "bad_follower": false
         },
@@ -8955,16 +9151,16 @@
             "streak": 1
           }
         ],
-        "stock_pct1": -4.85,
-        "stock_pct5": -4.89,
+        "stock_pct1": -3.4,
+        "stock_pct5": -3.44,
         "leader": {
           "leader_code": "301120",
           "leader_name": "新特电气",
-          "leader_pct": 35.67,
-          "stock_pct": -11.48,
-          "gain_ratio": -0.32,
-          "dd_ratio": 1.71,
-          "corr": -0.03,
+          "leader_pct": 30.37,
+          "stock_pct": -10.14,
+          "gain_ratio": -0.33,
+          "dd_ratio": 1.55,
+          "corr": 0.19,
           "label": "不同步",
           "bad_follower": false
         },
@@ -9052,16 +9248,16 @@
             "streak": 1
           }
         ],
-        "stock_pct1": -3.73,
-        "stock_pct5": 2.56,
+        "stock_pct1": -2.85,
+        "stock_pct5": 3.49,
         "leader": {
           "leader_code": "600173",
           "leader_name": "卧龙新能",
-          "leader_pct": 39.02,
-          "stock_pct": 6.88,
-          "gain_ratio": 0.18,
+          "leader_pct": 28.74,
+          "stock_pct": 7.85,
+          "gain_ratio": 0.27,
           "dd_ratio": 2.53,
-          "corr": 0.11,
+          "corr": 0.3,
           "label": "不同步",
           "bad_follower": false
         },
@@ -9149,20 +9345,20 @@
             "streak": 1
           }
         ],
-        "stock_pct1": 1.45,
-        "stock_pct5": 2.82,
+        "stock_pct1": 3.2,
+        "stock_pct5": 4.59,
         "leader": {
           "leader_code": "603915",
           "leader_name": "国茂股份",
-          "leader_pct": 39.21,
-          "stock_pct": 3.26,
-          "gain_ratio": 0.08,
+          "leader_pct": 38.76,
+          "stock_pct": 5.04,
+          "gain_ratio": 0.13,
           "dd_ratio": 1.13,
-          "corr": 0.39,
-          "label": "不同步",
-          "bad_follower": false
+          "corr": 0.51,
+          "label": "跟风(涨少)",
+          "bad_follower": true
         },
-        "bad_follower": false
+        "bad_follower": true
       }
     },
     {
@@ -9197,8 +9393,8 @@
         "exit_reason": null,
         "exit_day": null,
         "held_days": 2,
-        "ret5": 7.2,
-        "hmax": 7.2,
+        "ret5": 7.8,
+        "hmax": 7.8,
         "hit": true,
         "name": "峰岹科技",
         "score": 2.73,
@@ -9246,16 +9442,16 @@
             "streak": 1
           }
         ],
-        "stock_pct1": 4.69,
-        "stock_pct5": 32.4,
+        "stock_pct1": 5.79,
+        "stock_pct5": 33.79,
         "leader": {
           "leader_code": "603370",
           "leader_name": "华新精科",
           "leader_pct": 67.49,
-          "stock_pct": 19.15,
-          "gain_ratio": 0.28,
+          "stock_pct": 20.41,
+          "gain_ratio": 0.3,
           "dd_ratio": 1.84,
-          "corr": 0.43,
+          "corr": 0.47,
           "label": "劣跟风(涨少跌多)",
           "bad_follower": true
         },
@@ -9343,16 +9539,16 @@
             "streak": 1
           }
         ],
-        "stock_pct1": -3.4,
-        "stock_pct5": -6.57,
+        "stock_pct1": -1.44,
+        "stock_pct5": -4.67,
         "leader": {
           "leader_code": "603370",
           "leader_name": "华新精科",
           "leader_pct": 67.49,
-          "stock_pct": -4.61,
-          "gain_ratio": -0.07,
-          "dd_ratio": 1.39,
-          "corr": 0.08,
+          "stock_pct": -2.67,
+          "gain_ratio": -0.04,
+          "dd_ratio": 1.36,
+          "corr": 0.21,
           "label": "不同步",
           "bad_follower": false
         },
@@ -9440,16 +9636,16 @@
             "streak": 1
           }
         ],
-        "stock_pct1": 0.33,
-        "stock_pct5": 2.48,
+        "stock_pct1": 0.23,
+        "stock_pct5": 2.38,
         "leader": {
           "leader_code": "603370",
           "leader_name": "华新精科",
           "leader_pct": 67.49,
-          "stock_pct": 5.75,
-          "gain_ratio": 0.09,
+          "stock_pct": 5.65,
+          "gain_ratio": 0.08,
           "dd_ratio": 1.12,
-          "corr": 0.31,
+          "corr": 0.3,
           "label": "不同步",
           "bad_follower": false
         },
@@ -9537,16 +9733,16 @@
             "streak": 1
           }
         ],
-        "stock_pct1": -3.35,
-        "stock_pct5": 0.37,
+        "stock_pct1": -2.92,
+        "stock_pct5": 0.81,
         "leader": {
           "leader_code": "603370",
           "leader_name": "华新精科",
           "leader_pct": 67.49,
-          "stock_pct": 2.18,
-          "gain_ratio": 0.03,
+          "stock_pct": 2.64,
+          "gain_ratio": 0.04,
           "dd_ratio": 1.18,
-          "corr": 0.08,
+          "corr": 0.11,
           "label": "不同步",
           "bad_follower": false
         },
@@ -9634,16 +9830,16 @@
             "streak": 1
           }
         ],
-        "stock_pct1": -1.99,
-        "stock_pct5": -0.14,
+        "stock_pct1": -1.16,
+        "stock_pct5": 0.71,
         "leader": {
           "leader_code": "603370",
           "leader_name": "华新精科",
           "leader_pct": 67.49,
-          "stock_pct": 5.64,
-          "gain_ratio": 0.08,
+          "stock_pct": 6.54,
+          "gain_ratio": 0.1,
           "dd_ratio": 1.96,
-          "corr": -0.02,
+          "corr": 0.01,
           "label": "不同步",
           "bad_follower": false
         },
@@ -9731,16 +9927,16 @@
             "streak": 1
           }
         ],
-        "stock_pct1": 2.18,
-        "stock_pct5": -2.2,
+        "stock_pct1": 3.55,
+        "stock_pct5": -0.89,
         "leader": {
           "leader_code": "603890",
           "leader_name": "春秋电子",
-          "leader_pct": 21.79,
-          "stock_pct": -1.14,
-          "gain_ratio": -0.05,
+          "leader_pct": 19.29,
+          "stock_pct": 0.19,
+          "gain_ratio": 0.01,
           "dd_ratio": 1.11,
-          "corr": 0.68,
+          "corr": 0.75,
           "label": "跟风(涨少)",
           "bad_follower": true
         },
@@ -9828,20 +10024,20 @@
             "streak": 1
           }
         ],
-        "stock_pct1": 0.48,
-        "stock_pct5": -4.67,
+        "stock_pct1": 2.24,
+        "stock_pct5": -3.0,
         "leader": {
           "leader_code": "603088",
           "leader_name": "宁波精达",
-          "leader_pct": 28.29,
-          "stock_pct": 1.86,
-          "gain_ratio": 0.07,
+          "leader_pct": 28.52,
+          "stock_pct": 3.64,
+          "gain_ratio": 0.13,
           "dd_ratio": 2.66,
-          "corr": 0.36,
-          "label": "不同步",
-          "bad_follower": false
+          "corr": 0.45,
+          "label": "劣跟风(涨少跌多)",
+          "bad_follower": true
         },
-        "bad_follower": false
+        "bad_follower": true
       }
     },
     {
@@ -9925,16 +10121,16 @@
             "streak": 1
           }
         ],
-        "stock_pct1": -9.3,
-        "stock_pct5": 1.46,
+        "stock_pct1": -7.16,
+        "stock_pct5": 3.85,
         "leader": {
           "leader_code": "605208",
           "leader_name": "永茂泰",
-          "leader_pct": 30.51,
-          "stock_pct": 1.84,
-          "gain_ratio": 0.06,
+          "leader_pct": 31.67,
+          "stock_pct": 4.25,
+          "gain_ratio": 0.13,
           "dd_ratio": 2.14,
-          "corr": 0.09,
+          "corr": 0.13,
           "label": "不同步",
           "bad_follower": false
         },
@@ -10022,13 +10218,13 @@
             "streak": 1
           }
         ],
-        "stock_pct1": -3.55,
-        "stock_pct5": 10.67,
+        "stock_pct1": -3.51,
+        "stock_pct5": 10.71,
         "leader": {
           "leader_code": "603200",
           "leader_name": "上海洗霸",
           "leader_pct": 13.42,
-          "stock_pct": 13.09,
+          "stock_pct": 13.14,
           "gain_ratio": 0.98,
           "dd_ratio": 1.08,
           "corr": 0.2,
@@ -10091,7 +10287,7 @@
         ],
         "best_theme": "眼科医疗",
         "is_leader": false,
-        "style": "强相关",
+        "style": "跟风",
         "strong": true,
         "theme_pct1": 0.68,
         "theme_pct5": 3.83,
@@ -10119,20 +10315,20 @@
             "streak": 0
           }
         ],
-        "stock_pct1": 1.17,
-        "stock_pct5": 5.77,
+        "stock_pct1": 0.25,
+        "stock_pct5": 4.81,
         "leader": {
           "leader_code": "600223",
           "leader_name": "福瑞达",
-          "leader_pct": 19.19,
-          "stock_pct": -7.57,
-          "gain_ratio": -0.39,
+          "leader_pct": 13.1,
+          "stock_pct": -8.41,
+          "gain_ratio": -0.64,
           "dd_ratio": 1.65,
-          "corr": 0.37,
-          "label": "不同步",
-          "bad_follower": false
+          "corr": 0.4,
+          "label": "劣跟风(涨少跌多)",
+          "bad_follower": true
         },
-        "bad_follower": false
+        "bad_follower": true
       }
     },
     {
@@ -10167,8 +10363,8 @@
         "exit_reason": null,
         "exit_day": null,
         "held_days": 1,
-        "ret5": 10.9,
-        "hmax": 10.9,
+        "ret5": 13.5,
+        "hmax": 13.5,
         "hit": true,
         "name": "伟创电气",
         "score": 3.82,
@@ -10216,16 +10412,16 @@
             "streak": 1
           }
         ],
-        "stock_pct1": 10.31,
-        "stock_pct5": 32.69,
+        "stock_pct1": 9.59,
+        "stock_pct5": 31.82,
         "leader": {
           "leader_code": "603370",
           "leader_name": "华新精科",
           "leader_pct": 67.49,
-          "stock_pct": 31.4,
-          "gain_ratio": 0.47,
+          "stock_pct": 30.54,
+          "gain_ratio": 0.45,
           "dd_ratio": 1.9,
-          "corr": 0.58,
+          "corr": 0.56,
           "label": "劣跟风(涨少跌多)",
           "bad_follower": true
         },
@@ -10313,13 +10509,13 @@
             "streak": 1
           }
         ],
-        "stock_pct1": 5.54,
-        "stock_pct5": 30.63,
+        "stock_pct1": 5.5,
+        "stock_pct5": 30.57,
         "leader": {
           "leader_code": "603370",
           "leader_name": "华新精科",
           "leader_pct": 67.49,
-          "stock_pct": 29.98,
+          "stock_pct": 29.92,
           "gain_ratio": 0.44,
           "dd_ratio": 1.48,
           "corr": 0.57,
@@ -10410,16 +10606,16 @@
             "streak": 1
           }
         ],
-        "stock_pct1": -3.7,
-        "stock_pct5": 0.45,
+        "stock_pct1": -4.28,
+        "stock_pct5": -0.15,
         "leader": {
           "leader_code": "603370",
           "leader_name": "华新精科",
           "leader_pct": 67.49,
-          "stock_pct": 6.21,
-          "gain_ratio": 0.09,
+          "stock_pct": 5.57,
+          "gain_ratio": 0.08,
           "dd_ratio": 1.5,
-          "corr": 0.08,
+          "corr": 0.05,
           "label": "不同步",
           "bad_follower": false
         },
@@ -10507,20 +10703,20 @@
             "streak": 1
           }
         ],
-        "stock_pct1": -4.79,
-        "stock_pct5": -5.12,
+        "stock_pct1": -3.47,
+        "stock_pct5": -3.8,
         "leader": {
           "leader_code": "603890",
           "leader_name": "春秋电子",
-          "leader_pct": 21.79,
-          "stock_pct": -4.92,
-          "gain_ratio": -0.23,
+          "leader_pct": 19.29,
+          "stock_pct": -3.6,
+          "gain_ratio": -0.19,
           "dd_ratio": 1.21,
-          "corr": 0.38,
-          "label": "不同步",
-          "bad_follower": false
+          "corr": 0.49,
+          "label": "劣跟风(涨少跌多)",
+          "bad_follower": true
         },
-        "bad_follower": false
+        "bad_follower": true
       }
     },
     {
@@ -10604,16 +10800,16 @@
             "streak": 1
           }
         ],
-        "stock_pct1": -5.22,
-        "stock_pct5": -13.14,
+        "stock_pct1": -4.45,
+        "stock_pct5": -12.44,
         "leader": {
           "leader_code": "603191",
           "leader_name": "望变电气",
-          "leader_pct": 37.09,
-          "stock_pct": -24.81,
-          "gain_ratio": -0.67,
-          "dd_ratio": 4.21,
-          "corr": 0.14,
+          "leader_pct": 34.1,
+          "stock_pct": -24.2,
+          "gain_ratio": -0.71,
+          "dd_ratio": 4.12,
+          "corr": 0.23,
           "label": "不同步",
           "bad_follower": false
         },
@@ -10701,16 +10897,16 @@
             "streak": 1
           }
         ],
-        "stock_pct1": -2.39,
-        "stock_pct5": 2.44,
+        "stock_pct1": -1.18,
+        "stock_pct5": 3.7,
         "leader": {
           "leader_code": "301120",
           "leader_name": "新特电气",
-          "leader_pct": 35.67,
-          "stock_pct": 5.99,
-          "gain_ratio": 0.17,
+          "leader_pct": 30.37,
+          "stock_pct": 7.31,
+          "gain_ratio": 0.24,
           "dd_ratio": 0.88,
-          "corr": 0.11,
+          "corr": 0.24,
           "label": "不同步",
           "bad_follower": false
         },
@@ -10798,16 +10994,16 @@
             "streak": 1
           }
         ],
-        "stock_pct1": -5.0,
-        "stock_pct5": -7.01,
+        "stock_pct1": -4.58,
+        "stock_pct5": -6.6,
         "leader": {
           "leader_code": "603191",
           "leader_name": "望变电气",
-          "leader_pct": 37.09,
-          "stock_pct": -6.4,
-          "gain_ratio": -0.17,
-          "dd_ratio": 2.12,
-          "corr": -0.01,
+          "leader_pct": 34.1,
+          "stock_pct": -5.98,
+          "gain_ratio": -0.18,
+          "dd_ratio": 2.07,
+          "corr": 0.05,
           "label": "不同步",
           "bad_follower": false
         },
@@ -10895,16 +11091,16 @@
             "streak": 1
           }
         ],
-        "stock_pct1": -0.4,
-        "stock_pct5": 2.06,
+        "stock_pct1": 0.4,
+        "stock_pct5": 2.88,
         "leader": {
           "leader_code": "603191",
           "leader_name": "望变电气",
-          "leader_pct": 37.09,
-          "stock_pct": 2.18,
-          "gain_ratio": 0.06,
+          "leader_pct": 34.1,
+          "stock_pct": 3.0,
+          "gain_ratio": 0.09,
           "dd_ratio": 2.0,
-          "corr": 0.24,
+          "corr": 0.31,
           "label": "不同步",
           "bad_follower": false
         },
@@ -10992,16 +11188,16 @@
             "streak": 1
           }
         ],
-        "stock_pct1": -1.65,
-        "stock_pct5": -2.81,
+        "stock_pct1": -0.04,
+        "stock_pct5": -1.22,
         "leader": {
           "leader_code": "603370",
           "leader_name": "华新精科",
           "leader_pct": 67.49,
-          "stock_pct": -3.17,
-          "gain_ratio": -0.05,
+          "stock_pct": -1.58,
+          "gain_ratio": -0.02,
           "dd_ratio": 1.59,
-          "corr": 0.24,
+          "corr": 0.33,
           "label": "不同步",
           "bad_follower": false
         },
@@ -11089,20 +11285,20 @@
             "streak": 1
           }
         ],
-        "stock_pct1": 0.36,
-        "stock_pct5": -0.4,
+        "stock_pct1": 2.11,
+        "stock_pct5": 1.33,
         "leader": {
           "leader_code": "603370",
           "leader_name": "华新精科",
           "leader_pct": 67.49,
-          "stock_pct": -1.47,
-          "gain_ratio": -0.02,
+          "stock_pct": 0.24,
+          "gain_ratio": 0.0,
           "dd_ratio": 1.39,
-          "corr": 0.38,
-          "label": "不同步",
-          "bad_follower": false
+          "corr": 0.49,
+          "label": "劣跟风(涨少跌多)",
+          "bad_follower": true
         },
-        "bad_follower": false
+        "bad_follower": true
       }
     },
     {
@@ -11186,20 +11382,20 @@
             "streak": 1
           }
         ],
-        "stock_pct1": 1.15,
-        "stock_pct5": 2.61,
+        "stock_pct1": 2.23,
+        "stock_pct5": 3.71,
         "leader": {
           "leader_code": "603191",
           "leader_name": "望变电气",
-          "leader_pct": 37.09,
-          "stock_pct": 3.6,
-          "gain_ratio": 0.1,
+          "leader_pct": 34.1,
+          "stock_pct": 4.71,
+          "gain_ratio": 0.14,
           "dd_ratio": 1.87,
-          "corr": 0.35,
-          "label": "不同步",
-          "bad_follower": false
+          "corr": 0.44,
+          "label": "劣跟风(涨少跌多)",
+          "bad_follower": true
         },
-        "bad_follower": false
+        "bad_follower": true
       }
     },
     {
@@ -11283,16 +11479,16 @@
             "streak": 1
           }
         ],
-        "stock_pct1": -5.21,
-        "stock_pct5": -1.22,
+        "stock_pct1": -3.55,
+        "stock_pct5": 0.52,
         "leader": {
           "leader_code": "603191",
           "leader_name": "望变电气",
-          "leader_pct": 37.09,
-          "stock_pct": -2.92,
-          "gain_ratio": -0.08,
+          "leader_pct": 34.1,
+          "stock_pct": -1.22,
+          "gain_ratio": -0.04,
           "dd_ratio": 2.18,
-          "corr": 0.08,
+          "corr": 0.22,
           "label": "不同步",
           "bad_follower": false
         },
@@ -11380,16 +11576,16 @@
             "streak": 1
           }
         ],
-        "stock_pct1": -2.6,
-        "stock_pct5": 2.41,
+        "stock_pct1": -0.04,
+        "stock_pct5": 5.1,
         "leader": {
           "leader_code": "603370",
           "leader_name": "华新精科",
           "leader_pct": 67.49,
-          "stock_pct": 0.96,
-          "gain_ratio": 0.01,
+          "stock_pct": 3.61,
+          "gain_ratio": 0.05,
           "dd_ratio": 1.43,
-          "corr": 0.2,
+          "corr": 0.34,
           "label": "不同步",
           "bad_follower": false
         },
@@ -11477,20 +11673,20 @@
             "streak": 2
           }
         ],
-        "stock_pct1": -0.38,
-        "stock_pct5": 0.11,
+        "stock_pct1": 1.48,
+        "stock_pct5": 1.99,
         "leader": {
           "leader_code": "000721",
           "leader_name": "西安饮食",
-          "leader_pct": 84.13,
-          "stock_pct": -2.78,
-          "gain_ratio": -0.03,
+          "leader_pct": 83.95,
+          "stock_pct": -0.96,
+          "gain_ratio": -0.01,
           "dd_ratio": 1.58,
-          "corr": 0.4,
-          "label": "不同步",
-          "bad_follower": false
+          "corr": 0.48,
+          "label": "劣跟风(涨少跌多)",
+          "bad_follower": true
         },
-        "bad_follower": false
+        "bad_follower": true
       }
     },
     {
@@ -11574,16 +11770,16 @@
             "streak": 1
           }
         ],
-        "stock_pct1": -0.49,
-        "stock_pct5": -4.43,
+        "stock_pct1": 0.44,
+        "stock_pct5": -3.54,
         "leader": {
           "leader_code": "603890",
           "leader_name": "春秋电子",
-          "leader_pct": 21.79,
-          "stock_pct": -9.16,
-          "gain_ratio": -0.42,
+          "leader_pct": 19.29,
+          "stock_pct": -8.32,
+          "gain_ratio": -0.43,
           "dd_ratio": 1.37,
-          "corr": 0.59,
+          "corr": 0.68,
           "label": "劣跟风(涨少跌多)",
           "bad_follower": true
         },
@@ -11671,16 +11867,16 @@
             "streak": 1
           }
         ],
-        "stock_pct1": -4.92,
-        "stock_pct5": -11.74,
+        "stock_pct1": -3.46,
+        "stock_pct5": -10.38,
         "leader": {
           "leader_code": "603370",
           "leader_name": "华新精科",
           "leader_pct": 67.49,
-          "stock_pct": 4.07,
-          "gain_ratio": 0.06,
-          "dd_ratio": 2.05,
-          "corr": -0.21,
+          "stock_pct": 5.68,
+          "gain_ratio": 0.08,
+          "dd_ratio": 1.91,
+          "corr": -0.15,
           "label": "不同步",
           "bad_follower": false
         },
@@ -11768,16 +11964,16 @@
             "streak": 1
           }
         ],
-        "stock_pct1": -1.31,
-        "stock_pct5": -2.53,
+        "stock_pct1": 1.13,
+        "stock_pct5": -0.12,
         "leader": {
           "leader_code": "603915",
           "leader_name": "国茂股份",
-          "leader_pct": 39.21,
-          "stock_pct": 0.88,
-          "gain_ratio": 0.02,
+          "leader_pct": 38.76,
+          "stock_pct": 3.38,
+          "gain_ratio": 0.09,
           "dd_ratio": 1.57,
-          "corr": 0.24,
+          "corr": 0.39,
           "label": "不同步",
           "bad_follower": false
         },
@@ -11865,16 +12061,16 @@
             "streak": 1
           }
         ],
-        "stock_pct1": -2.34,
-        "stock_pct5": 0.3,
+        "stock_pct1": -0.97,
+        "stock_pct5": 1.7,
         "leader": {
           "leader_code": "603370",
           "leader_name": "华新精科",
           "leader_pct": 67.49,
-          "stock_pct": 0.0,
-          "gain_ratio": 0.0,
+          "stock_pct": 1.4,
+          "gain_ratio": 0.02,
           "dd_ratio": 1.33,
-          "corr": 0.19,
+          "corr": 0.27,
           "label": "不同步",
           "bad_follower": false
         },
@@ -11962,16 +12158,16 @@
             "streak": 1
           }
         ],
-        "stock_pct1": -4.46,
-        "stock_pct5": -7.57,
+        "stock_pct1": -2.78,
+        "stock_pct5": -5.94,
         "leader": {
           "leader_code": "300258",
           "leader_name": "精锻科技",
-          "leader_pct": 34.08,
-          "stock_pct": -8.54,
-          "gain_ratio": -0.25,
-          "dd_ratio": 1.11,
-          "corr": 0.04,
+          "leader_pct": 42.91,
+          "stock_pct": -6.92,
+          "gain_ratio": -0.16,
+          "dd_ratio": 0.99,
+          "corr": 0.09,
           "label": "不同步",
           "bad_follower": false
         },
@@ -12059,16 +12255,16 @@
             "streak": 1
           }
         ],
-        "stock_pct1": -4.7,
-        "stock_pct5": -11.92,
+        "stock_pct1": -2.56,
+        "stock_pct5": -9.95,
         "leader": {
           "leader_code": "000572",
           "leader_name": "海马汽车",
           "leader_pct": 18.82,
-          "stock_pct": 1.14,
-          "gain_ratio": 0.06,
-          "dd_ratio": 2.75,
-          "corr": -0.1,
+          "stock_pct": 3.41,
+          "gain_ratio": 0.18,
+          "dd_ratio": 2.54,
+          "corr": -0.01,
           "label": "不同步",
           "bad_follower": false
         },
@@ -12156,16 +12352,16 @@
             "streak": 1
           }
         ],
-        "stock_pct1": -5.72,
-        "stock_pct5": -8.05,
+        "stock_pct1": -3.81,
+        "stock_pct5": -6.2,
         "leader": {
           "leader_code": "603370",
           "leader_name": "华新精科",
           "leader_pct": 67.49,
-          "stock_pct": -6.41,
-          "gain_ratio": -0.09,
-          "dd_ratio": 1.73,
-          "corr": -0.02,
+          "stock_pct": -4.52,
+          "gain_ratio": -0.07,
+          "dd_ratio": 1.55,
+          "corr": 0.08,
           "label": "不同步",
           "bad_follower": false
         },
@@ -12253,16 +12449,16 @@
             "streak": 1
           }
         ],
-        "stock_pct1": 0.96,
-        "stock_pct5": -2.73,
+        "stock_pct1": 2.02,
+        "stock_pct5": -1.71,
         "leader": {
           "leader_code": "603370",
           "leader_name": "华新精科",
           "leader_pct": 67.49,
-          "stock_pct": 9.26,
-          "gain_ratio": 0.14,
+          "stock_pct": 10.4,
+          "gain_ratio": 0.15,
           "dd_ratio": 1.7,
-          "corr": 0.17,
+          "corr": 0.21,
           "label": "不同步",
           "bad_follower": false
         },
@@ -12350,16 +12546,16 @@
             "streak": 1
           }
         ],
-        "stock_pct1": -2.99,
-        "stock_pct5": -4.89,
+        "stock_pct1": -0.99,
+        "stock_pct5": -2.93,
         "leader": {
           "leader_code": "603088",
           "leader_name": "宁波精达",
-          "leader_pct": 28.29,
-          "stock_pct": -5.64,
-          "gain_ratio": -0.2,
+          "leader_pct": 28.52,
+          "stock_pct": -3.7,
+          "gain_ratio": -0.13,
           "dd_ratio": 3.46,
-          "corr": 0.43,
+          "corr": 0.52,
           "label": "劣跟风(涨少跌多)",
           "bad_follower": true
         },
@@ -12447,16 +12643,16 @@
             "streak": 1
           }
         ],
-        "stock_pct1": -3.99,
-        "stock_pct5": -5.47,
+        "stock_pct1": -2.78,
+        "stock_pct5": -4.28,
         "leader": {
           "leader_code": "603191",
           "leader_name": "望变电气",
-          "leader_pct": 37.09,
-          "stock_pct": -5.07,
-          "gain_ratio": -0.14,
+          "leader_pct": 34.1,
+          "stock_pct": -3.88,
+          "gain_ratio": -0.11,
           "dd_ratio": 2.31,
-          "corr": 0.09,
+          "corr": 0.19,
           "label": "不同步",
           "bad_follower": false
         },
@@ -12544,16 +12740,16 @@
             "streak": 1
           }
         ],
-        "stock_pct1": -1.19,
-        "stock_pct5": -2.13,
+        "stock_pct1": -0.26,
+        "stock_pct5": -1.22,
         "leader": {
           "leader_code": "603890",
           "leader_name": "春秋电子",
-          "leader_pct": 21.79,
-          "stock_pct": -7.19,
+          "leader_pct": 19.29,
+          "stock_pct": -6.33,
           "gain_ratio": -0.33,
           "dd_ratio": 1.62,
-          "corr": 0.59,
+          "corr": 0.67,
           "label": "劣跟风(涨少跌多)",
           "bad_follower": true
         },
@@ -12641,16 +12837,16 @@
             "streak": 1
           }
         ],
-        "stock_pct1": -4.3,
-        "stock_pct5": -0.82,
+        "stock_pct1": -2.02,
+        "stock_pct5": 1.54,
         "leader": {
           "leader_code": "603370",
           "leader_name": "华新精科",
           "leader_pct": 67.49,
-          "stock_pct": -4.17,
-          "gain_ratio": -0.06,
+          "stock_pct": -1.89,
+          "gain_ratio": -0.03,
           "dd_ratio": 1.64,
-          "corr": 0.13,
+          "corr": 0.25,
           "label": "不同步",
           "bad_follower": false
         },
@@ -12738,16 +12934,16 @@
             "streak": 1
           }
         ],
-        "stock_pct1": -6.07,
-        "stock_pct5": 2.54,
+        "stock_pct1": -5.11,
+        "stock_pct5": 3.59,
         "leader": {
           "leader_code": "603370",
           "leader_name": "华新精科",
           "leader_pct": 67.49,
-          "stock_pct": 20.61,
-          "gain_ratio": 0.31,
+          "stock_pct": 21.84,
+          "gain_ratio": 0.32,
           "dd_ratio": 1.57,
-          "corr": -0.05,
+          "corr": -0.02,
           "label": "不同步",
           "bad_follower": false
         },
@@ -12835,16 +13031,16 @@
             "streak": 1
           }
         ],
-        "stock_pct1": -4.43,
-        "stock_pct5": -8.95,
+        "stock_pct1": -1.72,
+        "stock_pct5": -6.37,
         "leader": {
           "leader_code": "300258",
           "leader_name": "精锻科技",
-          "leader_pct": 34.08,
-          "stock_pct": -6.57,
-          "gain_ratio": -0.19,
-          "dd_ratio": 1.31,
-          "corr": 0.12,
+          "leader_pct": 42.91,
+          "stock_pct": -3.92,
+          "gain_ratio": -0.09,
+          "dd_ratio": 1.14,
+          "corr": 0.19,
           "label": "不同步",
           "bad_follower": false
         },
@@ -12932,16 +13128,16 @@
             "streak": 1
           }
         ],
-        "stock_pct1": -2.52,
-        "stock_pct5": -3.24,
+        "stock_pct1": -0.83,
+        "stock_pct5": -1.55,
         "leader": {
           "leader_code": "300258",
           "leader_name": "精锻科技",
-          "leader_pct": 34.08,
-          "stock_pct": -3.98,
-          "gain_ratio": -0.12,
+          "leader_pct": 42.91,
+          "stock_pct": -2.31,
+          "gain_ratio": -0.05,
           "dd_ratio": 1.05,
-          "corr": 0.16,
+          "corr": 0.2,
           "label": "不同步",
           "bad_follower": false
         },
@@ -13029,16 +13225,16 @@
             "streak": 1
           }
         ],
-        "stock_pct1": 6.22,
-        "stock_pct5": 26.57,
+        "stock_pct1": 4.25,
+        "stock_pct5": 24.22,
         "leader": {
           "leader_code": "603370",
           "leader_name": "华新精科",
           "leader_pct": 67.49,
-          "stock_pct": 18.81,
-          "gain_ratio": 0.28,
+          "stock_pct": 16.61,
+          "gain_ratio": 0.25,
           "dd_ratio": 1.97,
-          "corr": 0.51,
+          "corr": 0.45,
           "label": "劣跟风(涨少跌多)",
           "bad_follower": true
         },
@@ -13126,16 +13322,16 @@
             "streak": 0
           }
         ],
-        "stock_pct1": 0.79,
-        "stock_pct5": 2.8,
+        "stock_pct1": 2.49,
+        "stock_pct5": 4.54,
         "leader": {
           "leader_code": "688290",
           "leader_name": "景业智能",
-          "leader_pct": 26.58,
-          "stock_pct": 6.75,
-          "gain_ratio": 0.25,
+          "leader_pct": 25.82,
+          "stock_pct": 8.55,
+          "gain_ratio": 0.33,
           "dd_ratio": 1.17,
-          "corr": 0.48,
+          "corr": 0.54,
           "label": "劣跟风(涨少跌多)",
           "bad_follower": true
         },
@@ -13223,16 +13419,16 @@
             "streak": 1
           }
         ],
-        "stock_pct1": -4.51,
-        "stock_pct5": -6.92,
+        "stock_pct1": -3.1,
+        "stock_pct5": -5.54,
         "leader": {
           "leader_code": "603191",
           "leader_name": "望变电气",
-          "leader_pct": 37.09,
-          "stock_pct": -6.03,
-          "gain_ratio": -0.16,
+          "leader_pct": 34.1,
+          "stock_pct": -4.64,
+          "gain_ratio": -0.14,
           "dd_ratio": 2.62,
-          "corr": 0.1,
+          "corr": 0.21,
           "label": "不同步",
           "bad_follower": false
         },
@@ -13320,16 +13516,16 @@
             "streak": 1
           }
         ],
-        "stock_pct1": -6.54,
-        "stock_pct5": -2.98,
+        "stock_pct1": -4.01,
+        "stock_pct5": -0.35,
         "leader": {
           "leader_code": "603370",
           "leader_name": "华新精科",
           "leader_pct": 67.49,
-          "stock_pct": -2.6,
-          "gain_ratio": -0.04,
+          "stock_pct": 0.04,
+          "gain_ratio": 0.0,
           "dd_ratio": 1.59,
-          "corr": -0.01,
+          "corr": 0.1,
           "label": "不同步",
           "bad_follower": false
         },
@@ -13417,16 +13613,16 @@
             "streak": 1
           }
         ],
-        "stock_pct1": -8.41,
-        "stock_pct5": -3.41,
+        "stock_pct1": -7.25,
+        "stock_pct5": -2.19,
         "leader": {
           "leader_code": "000572",
           "leader_name": "海马汽车",
           "leader_pct": 18.82,
-          "stock_pct": -0.59,
-          "gain_ratio": -0.03,
+          "stock_pct": 0.67,
+          "gain_ratio": 0.04,
           "dd_ratio": 2.16,
-          "corr": -0.23,
+          "corr": -0.18,
           "label": "不同步",
           "bad_follower": false
         },
@@ -13514,16 +13710,16 @@
             "streak": 0
           }
         ],
-        "stock_pct1": -3.37,
-        "stock_pct5": 1.5,
+        "stock_pct1": -2.23,
+        "stock_pct5": 2.7,
         "leader": {
           "leader_code": "603379",
           "leader_name": "三美股份",
-          "leader_pct": 16.45,
-          "stock_pct": 5.69,
-          "gain_ratio": 0.35,
+          "leader_pct": 15.85,
+          "stock_pct": 6.94,
+          "gain_ratio": 0.44,
           "dd_ratio": 2.59,
-          "corr": 0.29,
+          "corr": 0.35,
           "label": "不同步",
           "bad_follower": false
         },
@@ -13611,16 +13807,16 @@
             "streak": 1
           }
         ],
-        "stock_pct1": -3.01,
-        "stock_pct5": -1.4,
+        "stock_pct1": -1.77,
+        "stock_pct5": -0.14,
         "leader": {
           "leader_code": "605208",
           "leader_name": "永茂泰",
-          "leader_pct": 30.51,
-          "stock_pct": 3.91,
-          "gain_ratio": 0.13,
+          "leader_pct": 31.67,
+          "stock_pct": 5.24,
+          "gain_ratio": 0.17,
           "dd_ratio": 3.85,
-          "corr": 0.4,
+          "corr": 0.42,
           "label": "劣跟风(涨少跌多)",
           "bad_follower": true
         },
@@ -13708,16 +13904,16 @@
             "streak": 1
           }
         ],
-        "stock_pct1": -7.24,
-        "stock_pct5": -11.71,
+        "stock_pct1": -5.17,
+        "stock_pct5": -9.75,
         "leader": {
           "leader_code": "301662",
           "leader_name": "宏工科技",
-          "leader_pct": 21.6,
-          "stock_pct": -6.69,
-          "gain_ratio": -0.31,
-          "dd_ratio": 3.06,
-          "corr": 0.09,
+          "leader_pct": 20.8,
+          "stock_pct": -4.61,
+          "gain_ratio": -0.22,
+          "dd_ratio": 2.86,
+          "corr": 0.17,
           "label": "不同步",
           "bad_follower": false
         },
@@ -13805,16 +14001,16 @@
             "streak": 1
           }
         ],
-        "stock_pct1": -3.93,
-        "stock_pct5": -6.07,
+        "stock_pct1": -1.23,
+        "stock_pct5": -3.43,
         "leader": {
           "leader_code": "300258",
           "leader_name": "精锻科技",
-          "leader_pct": 34.08,
-          "stock_pct": -2.19,
-          "gain_ratio": -0.06,
+          "leader_pct": 42.91,
+          "stock_pct": 0.55,
+          "gain_ratio": 0.01,
           "dd_ratio": 1.92,
-          "corr": 0.08,
+          "corr": 0.12,
           "label": "不同步",
           "bad_follower": false
         },
@@ -13902,16 +14098,16 @@
             "streak": 1
           }
         ],
-        "stock_pct1": -0.92,
-        "stock_pct5": -2.97,
+        "stock_pct1": -0.64,
+        "stock_pct5": -2.7,
         "leader": {
           "leader_code": "603191",
           "leader_name": "望变电气",
-          "leader_pct": 37.09,
-          "stock_pct": 14.57,
-          "gain_ratio": 0.39,
+          "leader_pct": 34.1,
+          "stock_pct": 14.89,
+          "gain_ratio": 0.44,
           "dd_ratio": 2.2,
-          "corr": 0.08,
+          "corr": 0.11,
           "label": "不同步",
           "bad_follower": false
         },
@@ -13999,16 +14195,16 @@
             "streak": 1
           }
         ],
-        "stock_pct1": -2.01,
-        "stock_pct5": -2.88,
+        "stock_pct1": -2.6,
+        "stock_pct5": -3.47,
         "leader": {
           "leader_code": "000888",
           "leader_name": "峨眉山Ａ",
-          "leader_pct": 46.19,
-          "stock_pct": -7.77,
+          "leader_pct": 47.96,
+          "stock_pct": -8.33,
           "gain_ratio": -0.17,
           "dd_ratio": 1.83,
-          "corr": -0.03,
+          "corr": -0.07,
           "label": "不同步",
           "bad_follower": false
         },
@@ -14023,5 +14219,5 @@
     "universe": 4474,
     "dropped": 0
   },
-  "written_at": "2026-12-15T15:45:03+08:00"
+  "written_at": "2026-12-15T21:01:34+08:00"
 }

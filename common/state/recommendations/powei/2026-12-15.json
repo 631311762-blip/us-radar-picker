@@ -1,7 +1,7 @@
 {
   "date": "2026-12-15",
   "model": "powei",
-  "count": 21,
+  "count": 20,
   "picks": [
     {
       "code": "600315",
@@ -24,10 +24,10 @@
         "sig_chg": 6.21,
         "excess": 5.13,
         "sector_follow": false,
-        "r5": 0.09242761692650325,
-        "r10": 0.09242761692650325,
-        "r20": 0.09242761692650325,
-        "hold3_ret": 0.1315,
+        "r5": 0.08908685968819596,
+        "r10": 0.08908685968819596,
+        "r20": 0.08908685968819596,
+        "hold3_ret": 0.128,
         "model": "powei"
       },
       "theme": {
@@ -67,16 +67,16 @@
             "streak": 1
           }
         ],
-        "stock_pct1": 6.69,
-        "stock_pct5": 20.0,
+        "stock_pct1": 6.36,
+        "stock_pct5": 19.63,
         "leader": {
           "leader_code": "600223",
           "leader_name": "福瑞达",
-          "leader_pct": 19.19,
-          "stock_pct": 21.49,
-          "gain_ratio": 1.12,
+          "leader_pct": 13.1,
+          "stock_pct": 21.11,
+          "gain_ratio": 1.61,
           "dd_ratio": 0.38,
-          "corr": 0.66,
+          "corr": 0.68,
           "label": "同步",
           "bad_follower": false
         },
@@ -104,10 +104,10 @@
         "sig_chg": 3.38,
         "excess": 2.3,
         "sector_follow": false,
-        "r5": 0.027233115468409563,
-        "r10": 0.027233115468409563,
-        "r20": 0.027233115468409563,
-        "hold3_ret": 0.0351,
+        "r5": 0.019607843137254832,
+        "r10": 0.019607843137254832,
+        "r20": 0.019607843137254832,
+        "hold3_ret": 0.0274,
         "model": "powei"
       },
       "theme": {
@@ -147,16 +147,16 @@
             "streak": 1
           }
         ],
-        "stock_pct1": 0.43,
-        "stock_pct5": 8.64,
+        "stock_pct1": -0.32,
+        "stock_pct5": 7.83,
         "leader": {
           "leader_code": "603080",
           "leader_name": "新疆火炬",
-          "leader_pct": 59.8,
-          "stock_pct": 10.94,
-          "gain_ratio": 0.18,
+          "leader_pct": 62.81,
+          "stock_pct": 10.12,
+          "gain_ratio": 0.16,
           "dd_ratio": 0.26,
-          "corr": 0.3,
+          "corr": 0.19,
           "label": "不同步",
           "bad_follower": false
         },
@@ -184,10 +184,10 @@
         "sig_chg": 4.85,
         "excess": 3.77,
         "sector_follow": false,
-        "r5": 0.1611009174311926,
-        "r10": 0.1611009174311926,
-        "r20": 0.1611009174311926,
-        "hold3_ret": 0.1819,
+        "r5": 0.15229357798165122,
+        "r10": 0.15229357798165122,
+        "r20": 0.15229357798165122,
+        "hold3_ret": 0.173,
         "model": "powei"
       },
       "theme": {
@@ -227,14 +227,14 @@
             "streak": 0
           }
         ],
-        "stock_pct1": 15.47,
-        "stock_pct5": 25.76,
+        "stock_pct1": 14.6,
+        "stock_pct5": 24.8,
         "leader": {
           "leader_code": "301287",
           "leader_name": "康力源",
-          "leader_pct": 67.31,
-          "stock_pct": 23.11,
-          "gain_ratio": 0.34,
+          "leader_pct": 56.49,
+          "stock_pct": 22.18,
+          "gain_ratio": 0.39,
           "dd_ratio": 2.87,
           "corr": 0.94,
           "label": "劣跟风(涨少跌多)",
@@ -264,10 +264,10 @@
         "sig_chg": 3.86,
         "excess": 2.78,
         "sector_follow": false,
-        "r5": 0.040513166779203136,
-        "r10": 0.040513166779203136,
-        "r20": 0.040513166779203136,
-        "hold3_ret": 0.0497,
+        "r5": 0.044564483457123494,
+        "r10": 0.044564483457123494,
+        "r20": 0.044564483457123494,
+        "hold3_ret": 0.0538,
         "model": "powei"
       },
       "theme": {
@@ -306,16 +306,16 @@
             "streak": 0
           }
         ],
-        "stock_pct1": 4.83,
-        "stock_pct5": 11.51,
+        "stock_pct1": 5.24,
+        "stock_pct5": 11.94,
         "leader": {
           "leader_code": "600712",
           "leader_name": "南宁百货",
-          "leader_pct": 22.74,
-          "stock_pct": 11.91,
-          "gain_ratio": 0.52,
+          "leader_pct": 28.07,
+          "stock_pct": 12.35,
+          "gain_ratio": 0.44,
           "dd_ratio": 0.26,
-          "corr": 0.72,
+          "corr": 0.76,
           "label": "跟风(涨少)",
           "bad_follower": true
         },
@@ -343,10 +343,10 @@
         "sig_chg": 5.05,
         "excess": 3.97,
         "sector_follow": false,
-        "r5": 0.01967213114754096,
-        "r10": 0.01967213114754096,
-        "r20": 0.01967213114754096,
-        "hold3_ret": 0.0436,
+        "r5": 0.016393442622950838,
+        "r10": 0.016393442622950838,
+        "r20": 0.016393442622950838,
+        "hold3_ret": 0.0403,
         "model": "powei"
       },
       "theme": {
@@ -358,7 +358,7 @@
         ],
         "best_theme": "乳业",
         "is_leader": false,
-        "style": "强相关",
+        "style": "跟风",
         "strong": true,
         "theme_pct1": -0.03,
         "theme_pct5": 6.98,
@@ -386,16 +386,16 @@
             "streak": 0
           }
         ],
-        "stock_pct1": 0.11,
-        "stock_pct5": 9.0,
+        "stock_pct1": -0.21,
+        "stock_pct5": 8.64,
         "leader": {
           "leader_code": "605179",
           "leader_name": "一鸣食品",
           "leader_pct": 28.96,
-          "stock_pct": 8.49,
-          "gain_ratio": 0.29,
+          "stock_pct": 8.14,
+          "gain_ratio": 0.28,
           "dd_ratio": 0.43,
-          "corr": 0.74,
+          "corr": 0.73,
           "label": "跟风(涨少)",
           "bad_follower": true
         },
@@ -423,10 +423,10 @@
         "sig_chg": 7.74,
         "excess": 6.66,
         "sector_follow": false,
-        "r5": 0.023959646910466592,
-        "r10": 0.023959646910466592,
-        "r20": 0.023959646910466592,
-        "hold3_ret": -0.0362,
+        "r5": 0.047919293820933184,
+        "r10": 0.047919293820933184,
+        "r20": 0.047919293820933184,
+        "hold3_ret": -0.0136,
         "model": "powei"
       },
       "theme": {
@@ -466,16 +466,16 @@
             "streak": 1
           }
         ],
-        "stock_pct1": -1.87,
-        "stock_pct5": 9.43,
+        "stock_pct1": 0.42,
+        "stock_pct5": 11.99,
         "leader": {
           "leader_code": "603191",
           "leader_name": "望变电气",
-          "leader_pct": 37.09,
-          "stock_pct": 9.14,
-          "gain_ratio": 0.25,
+          "leader_pct": 34.1,
+          "stock_pct": 11.69,
+          "gain_ratio": 0.34,
           "dd_ratio": 0.61,
-          "corr": -0.11,
+          "corr": 0.08,
           "label": "不同步",
           "bad_follower": false
         },
@@ -503,10 +503,10 @@
         "sig_chg": 7.57,
         "excess": 6.49,
         "sector_follow": false,
-        "r5": -0.029382716049382696,
-        "r10": -0.029382716049382696,
-        "r20": -0.029382716049382696,
-        "hold3_ret": -0.0221,
+        "r5": -0.032098765432098664,
+        "r10": -0.032098765432098664,
+        "r20": -0.032098765432098664,
+        "hold3_ret": -0.0249,
         "model": "powei"
       },
       "theme": {
@@ -546,16 +546,16 @@
             "streak": 1
           }
         ],
-        "stock_pct1": -4.82,
-        "stock_pct5": 8.29,
+        "stock_pct1": -5.08,
+        "stock_pct5": 7.99,
         "leader": {
           "leader_code": "603890",
           "leader_name": "春秋电子",
-          "leader_pct": 21.79,
-          "stock_pct": 4.55,
-          "gain_ratio": 0.21,
-          "dd_ratio": 0.43,
-          "corr": -0.06,
+          "leader_pct": 19.29,
+          "stock_pct": 4.26,
+          "gain_ratio": 0.22,
+          "dd_ratio": 0.46,
+          "corr": -0.02,
           "label": "不同步",
           "bad_follower": false
         },
@@ -583,10 +583,10 @@
         "sig_chg": 4.15,
         "excess": 3.07,
         "sector_follow": false,
-        "r5": 0.16117850953206259,
-        "r10": 0.16117850953206259,
-        "r20": 0.16117850953206259,
-        "hold3_ret": 0.1552,
+        "r5": 0.16984402079722716,
+        "r10": 0.16984402079722716,
+        "r20": 0.16984402079722716,
+        "hold3_ret": 0.1638,
         "model": "powei"
       },
       "theme": {
@@ -626,16 +626,16 @@
             "streak": 0
           }
         ],
-        "stock_pct1": 11.67,
-        "stock_pct5": 21.38,
+        "stock_pct1": 12.5,
+        "stock_pct5": 22.28,
         "leader": {
           "leader_code": "600223",
           "leader_name": "福瑞达",
-          "leader_pct": 19.19,
-          "stock_pct": 24.07,
-          "gain_ratio": 1.25,
+          "leader_pct": 13.1,
+          "stock_pct": 25.0,
+          "gain_ratio": 1.91,
           "dd_ratio": 0.22,
-          "corr": 0.87,
+          "corr": 0.8,
           "label": "同步",
           "bad_follower": false
         },
@@ -663,10 +663,10 @@
         "sig_chg": 2.85,
         "excess": 1.77,
         "sector_follow": false,
-        "r5": -0.004127358490566002,
-        "r10": -0.004127358490566002,
-        "r20": -0.004127358490566002,
-        "hold3_ret": 0.0212,
+        "r5": -0.006485849056603765,
+        "r10": -0.006485849056603765,
+        "r20": -0.006485849056603765,
+        "hold3_ret": 0.0187,
         "model": "powei"
       },
       "theme": {
@@ -706,16 +706,16 @@
             "streak": 0
           }
         ],
-        "stock_pct1": -0.35,
-        "stock_pct5": 4.71,
+        "stock_pct1": -0.59,
+        "stock_pct5": 4.46,
         "leader": {
           "leader_code": "301055",
           "leader_name": "张小泉",
-          "leader_pct": 17.01,
-          "stock_pct": 7.44,
-          "gain_ratio": 0.44,
+          "leader_pct": 14.74,
+          "stock_pct": 7.19,
+          "gain_ratio": 0.49,
           "dd_ratio": 0.2,
-          "corr": 0.07,
+          "corr": 0.08,
           "label": "不同步",
           "bad_follower": false
         },
@@ -726,14 +726,14 @@
       "code": "002705",
       "name": "新宝股份",
       "close": 11.34,
-      "score": 15,
+      "score": 30,
       "board": "深市主板",
       "raw": {
         "code": "002705",
         "name": "新宝股份",
         "board": "深市主板",
         "close": 11.34,
-        "score": 15,
+        "score": 30,
         "support": 11.1,
         "break_day": "2026-11-25",
         "sig_day": "2026-12-08",
@@ -743,10 +743,10 @@
         "sig_chg": 3.09,
         "excess": 2.01,
         "sector_follow": false,
-        "r5": 0.043209876543209846,
-        "r10": 0.043209876543209846,
-        "r20": 0.043209876543209846,
-        "hold3_ret": 0.0784,
+        "r5": 0.03439153439153442,
+        "r10": 0.03439153439153442,
+        "r20": 0.03439153439153442,
+        "hold3_ret": 0.0693,
         "model": "powei"
       },
       "theme": {
@@ -786,16 +786,16 @@
             "streak": 1
           }
         ],
-        "stock_pct1": 5.63,
-        "stock_pct5": 11.92,
+        "stock_pct1": 4.73,
+        "stock_pct5": 10.97,
         "leader": {
           "leader_code": "600223",
           "leader_name": "福瑞达",
-          "leader_pct": 19.19,
-          "stock_pct": 8.43,
-          "gain_ratio": 0.44,
+          "leader_pct": 13.1,
+          "stock_pct": 7.52,
+          "gain_ratio": 0.57,
           "dd_ratio": 0.48,
-          "corr": 0.83,
+          "corr": 0.84,
           "label": "跟风(涨少)",
           "bad_follower": true
         },
@@ -823,10 +823,10 @@
         "sig_chg": 8.73,
         "excess": 7.65,
         "sector_follow": false,
-        "r5": -0.09316154608523286,
-        "r10": -0.09316154608523286,
-        "r20": -0.09316154608523286,
-        "hold3_ret": -0.0654,
+        "r5": -0.09613478691774036,
+        "r10": -0.09613478691774036,
+        "r20": -0.09613478691774036,
+        "hold3_ret": -0.0684,
         "model": "powei"
       },
       "theme": {
@@ -866,16 +866,16 @@
             "streak": 1
           }
         ],
-        "stock_pct1": -4.69,
-        "stock_pct5": 1.1,
+        "stock_pct1": -5.0,
+        "stock_pct5": 0.77,
         "leader": {
           "leader_code": "002467",
           "leader_name": "二六三",
-          "leader_pct": 52.66,
-          "stock_pct": 0.22,
-          "gain_ratio": 0.0,
-          "dd_ratio": 2.04,
-          "corr": -0.07,
+          "leader_pct": 48.55,
+          "stock_pct": -0.11,
+          "gain_ratio": -0.0,
+          "dd_ratio": 2.11,
+          "corr": -0.01,
           "label": "不同步",
           "bad_follower": false
         },
@@ -903,10 +903,10 @@
         "sig_chg": 3.69,
         "excess": 2.61,
         "sector_follow": false,
-        "r5": 0.019982623805386623,
-        "r10": 0.019982623805386623,
-        "r20": 0.019982623805386623,
-        "hold3_ret": 0.0218,
+        "r5": 0.026064291920069538,
+        "r10": 0.026064291920069538,
+        "r20": 0.026064291920069538,
+        "hold3_ret": 0.0279,
         "model": "powei"
       },
       "theme": {
@@ -946,16 +946,16 @@
             "streak": 0
           }
         ],
-        "stock_pct1": 1.56,
-        "stock_pct5": 6.05,
+        "stock_pct1": 2.16,
+        "stock_pct5": 6.68,
         "leader": {
           "leader_code": "600223",
           "leader_name": "福瑞达",
-          "leader_pct": 19.19,
-          "stock_pct": 7.41,
-          "gain_ratio": 0.39,
+          "leader_pct": 13.1,
+          "stock_pct": 8.05,
+          "gain_ratio": 0.61,
           "dd_ratio": 0.06,
-          "corr": 0.42,
+          "corr": 0.55,
           "label": "跟风(涨少)",
           "bad_follower": true
         },
@@ -983,10 +983,10 @@
         "sig_chg": 7.56,
         "excess": 6.48,
         "sector_follow": false,
-        "r5": 0.022455632017384985,
-        "r10": 0.022455632017384985,
-        "r20": 0.022455632017384985,
-        "hold3_ret": 0.0265,
+        "r5": 0.019195943498732326,
+        "r10": 0.019195943498732326,
+        "r20": 0.019195943498732326,
+        "hold3_ret": 0.0233,
         "model": "powei"
       },
       "theme": {
@@ -1026,98 +1026,20 @@
             "streak": 1
           }
         ],
-        "stock_pct1": -2.39,
-        "stock_pct5": 11.54,
+        "stock_pct1": -2.7,
+        "stock_pct5": 11.18,
         "leader": {
           "leader_code": "600223",
           "leader_name": "福瑞达",
-          "leader_pct": 19.19,
-          "stock_pct": 7.79,
-          "gain_ratio": 0.41,
+          "leader_pct": 13.1,
+          "stock_pct": 7.45,
+          "gain_ratio": 0.57,
           "dd_ratio": 0.48,
-          "corr": 0.08,
+          "corr": 0.21,
           "label": "不同步",
           "bad_follower": false
         },
         "bad_follower": false
-      }
-    },
-    {
-      "code": "688029",
-      "name": "南微医学",
-      "close": 82.12,
-      "score": 28,
-      "board": "科创板",
-      "raw": {
-        "code": "688029",
-        "name": "南微医学",
-        "board": "科创板",
-        "close": 82.12,
-        "score": 28,
-        "support": 81.48,
-        "break_day": "2026-12-04",
-        "sig_day": "2026-12-15",
-        "age": 0,
-        "break_to_sig": 5,
-        "vol_ratio": 35.16,
-        "sig_chg": 2.13,
-        "excess": 2.27,
-        "sector_follow": false,
-        "r5": null,
-        "r10": null,
-        "r20": null,
-        "hold3_ret": null,
-        "model": "powei"
-      },
-      "theme": {
-        "code": "688029",
-        "themes": [
-          "医疗器械概念"
-        ],
-        "best_theme": "医疗器械概念",
-        "is_leader": false,
-        "style": "中性",
-        "strong": false,
-        "theme_pct1": 0.22,
-        "theme_pct5": 2.75,
-        "theme_rank": 159,
-        "theme_leaders": [
-          {
-            "code": "600223",
-            "name": "福瑞达",
-            "pct1": 18.1,
-            "pct5": 26.67,
-            "streak": 1
-          },
-          {
-            "code": "002723",
-            "name": "小崧股份",
-            "pct1": 10.98,
-            "pct5": 20.65,
-            "streak": 1
-          },
-          {
-            "code": "002432",
-            "name": "九安医疗",
-            "pct1": 13.98,
-            "pct5": 11.48,
-            "streak": 1
-          }
-        ],
-        "stock_pct1": 2.13,
-        "stock_pct5": 7.8,
-        "leader": {
-          "leader_code": "600223",
-          "leader_name": "福瑞达",
-          "leader_pct": 19.19,
-          "stock_pct": 1.13,
-          "gain_ratio": 0.06,
-          "dd_ratio": 0.64,
-          "corr": 0.57,
-          "label": "跟风(涨少)",
-          "bad_follower": true
-        },
-        "bad_follower": true
       }
     },
     {
@@ -1141,10 +1063,10 @@
         "sig_chg": 10.0,
         "excess": 8.92,
         "sector_follow": false,
-        "r5": 0.0881302104009527,
-        "r10": 0.0881302104009527,
-        "r20": 0.0881302104009527,
-        "hold3_ret": 0.0942,
+        "r5": 0.11234616911472806,
+        "r10": 0.11234616911472806,
+        "r20": 0.11234616911472806,
+        "hold3_ret": 0.1186,
         "model": "powei"
       },
       "theme": {
@@ -1184,16 +1106,16 @@
             "streak": 1
           }
         ],
-        "stock_pct1": 10.08,
-        "stock_pct5": 19.07,
+        "stock_pct1": 12.53,
+        "stock_pct5": 21.72,
         "leader": {
           "leader_code": "603889",
           "leader_name": "新澳股份",
-          "leader_pct": 23.9,
-          "stock_pct": 17.99,
-          "gain_ratio": 0.75,
+          "leader_pct": 23.41,
+          "stock_pct": 20.62,
+          "gain_ratio": 0.88,
           "dd_ratio": 2.38,
-          "corr": 0.58,
+          "corr": 0.65,
           "label": "跟风(跌多)",
           "bad_follower": true
         },
@@ -1221,10 +1143,10 @@
         "sig_chg": 9.98,
         "excess": 8.9,
         "sector_follow": false,
-        "r5": 0.07889546351084809,
-        "r10": 0.07889546351084809,
-        "r20": 0.07889546351084809,
-        "hold3_ret": 0.0046,
+        "r5": 0.07100591715976323,
+        "r10": 0.07100591715976323,
+        "r20": 0.07100591715976323,
+        "hold3_ret": -0.0028,
         "model": "powei"
       },
       "theme": {
@@ -1264,16 +1186,16 @@
             "streak": 1
           }
         ],
-        "stock_pct1": -2.76,
-        "stock_pct5": 17.76,
+        "stock_pct1": -3.47,
+        "stock_pct5": 16.9,
         "leader": {
           "leader_code": "603112",
           "leader_name": "华翔股份",
-          "leader_pct": 51.65,
-          "stock_pct": 15.04,
-          "gain_ratio": 0.29,
+          "leader_pct": 54.15,
+          "stock_pct": 14.2,
+          "gain_ratio": 0.26,
           "dd_ratio": 1.02,
-          "corr": -0.06,
+          "corr": -0.12,
           "label": "不同步",
           "bad_follower": false
         },
@@ -1301,10 +1223,10 @@
         "sig_chg": 10.0,
         "excess": 8.92,
         "sector_follow": false,
-        "r5": 0.07080419580419584,
-        "r10": 0.07080419580419584,
-        "r20": 0.07080419580419584,
-        "hold3_ret": 0.0311,
+        "r5": 0.04807692307692313,
+        "r10": 0.04807692307692313,
+        "r20": 0.04807692307692313,
+        "hold3_ret": 0.0093,
         "model": "powei"
       },
       "theme": {
@@ -1344,16 +1266,16 @@
             "streak": 1
           }
         ],
-        "stock_pct1": 0.66,
-        "stock_pct5": 24.87,
+        "stock_pct1": -1.48,
+        "stock_pct5": 22.22,
         "leader": {
           "leader_code": "003013",
           "leader_name": "地铁设计",
-          "leader_pct": 44.58,
-          "stock_pct": 27.87,
-          "gain_ratio": 0.63,
+          "leader_pct": 47.16,
+          "stock_pct": 25.16,
+          "gain_ratio": 0.53,
           "dd_ratio": 2.08,
-          "corr": 0.01,
+          "corr": -0.15,
           "label": "不同步",
           "bad_follower": false
         },
@@ -1381,10 +1303,10 @@
         "sig_chg": 10.06,
         "excess": 8.98,
         "sector_follow": false,
-        "r5": -0.017574692442882345,
-        "r10": -0.017574692442882345,
-        "r20": -0.017574692442882345,
-        "hold3_ret": -0.0071,
+        "r5": -0.012302284710017597,
+        "r10": -0.012302284710017597,
+        "r20": -0.012302284710017597,
+        "hold3_ret": -0.0018,
         "model": "powei"
       },
       "theme": {
@@ -1424,16 +1346,16 @@
             "streak": 1
           }
         ],
-        "stock_pct1": 2.19,
-        "stock_pct5": 11.58,
+        "stock_pct1": 2.74,
+        "stock_pct5": 12.18,
         "leader": {
           "leader_code": "002162",
           "leader_name": "悦心健康",
-          "leader_pct": 21.86,
-          "stock_pct": 19.96,
-          "gain_ratio": 0.91,
+          "leader_pct": 19.76,
+          "stock_pct": 20.6,
+          "gain_ratio": 1.04,
           "dd_ratio": 1.49,
-          "corr": 0.1,
+          "corr": 0.15,
           "label": "不同步",
           "bad_follower": false
         },
@@ -1461,10 +1383,10 @@
         "sig_chg": 10.02,
         "excess": 8.94,
         "sector_follow": false,
-        "r5": 0.3709327548806942,
-        "r10": 0.3709327548806942,
-        "r20": 0.3709327548806942,
-        "hold3_ret": 0.2465,
+        "r5": 0.3340563991323211,
+        "r10": 0.3340563991323211,
+        "r20": 0.3340563991323211,
+        "hold3_ret": 0.213,
         "model": "powei"
       },
       "theme": {
@@ -1504,8 +1426,8 @@
             "streak": 1
           }
         ],
-        "stock_pct1": 13.26,
-        "stock_pct5": 48.36,
+        "stock_pct1": 10.22,
+        "stock_pct5": 44.37,
         "leader": {
           "leader_code": "002467",
           "leader_name": "二六三",
@@ -1589,11 +1511,11 @@
         "leader": {
           "leader_code": "600223",
           "leader_name": "福瑞达",
-          "leader_pct": 19.19,
+          "leader_pct": 13.1,
           "stock_pct": 9.43,
-          "gain_ratio": 0.49,
+          "gain_ratio": 0.72,
           "dd_ratio": 0.88,
-          "corr": -0.2,
+          "corr": -0.06,
           "label": "不同步",
           "bad_follower": false
         },
@@ -1621,10 +1543,10 @@
         "sig_chg": 9.99,
         "excess": 8.91,
         "sector_follow": false,
-        "r5": 0.0016825574873808868,
-        "r10": 0.0016825574873808868,
-        "r20": 0.0016825574873808868,
-        "hold3_ret": -0.0377,
+        "r5": -0.0028042624789679227,
+        "r10": -0.0028042624789679227,
+        "r20": -0.0028042624789679227,
+        "hold3_ret": -0.042,
         "model": "powei"
       },
       "theme": {
@@ -1664,16 +1586,16 @@
             "streak": 0
           }
         ],
-        "stock_pct1": -1.33,
-        "stock_pct5": 11.76,
+        "stock_pct1": -1.77,
+        "stock_pct5": 11.26,
         "leader": {
           "leader_code": "301287",
           "leader_name": "康力源",
-          "leader_pct": 67.31,
-          "stock_pct": 7.79,
-          "gain_ratio": 0.12,
+          "leader_pct": 56.49,
+          "stock_pct": 7.3,
+          "gain_ratio": 0.13,
           "dd_ratio": 3.32,
-          "corr": -0.1,
+          "corr": -0.12,
           "label": "不同步",
           "bad_follower": false
         },
@@ -1688,5 +1610,5 @@
     "universe": 4474,
     "dropped": 0
   },
-  "written_at": "2026-12-15T15:46:36+08:00"
+  "written_at": "2026-12-15T21:04:25+08:00"
 }

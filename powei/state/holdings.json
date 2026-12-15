@@ -1275,7 +1275,7 @@
    "status": "持有中",
    "exit_date": null,
    "exit_price": null,
-   "final_ret": 16.12,
+   "final_ret": 16.98,
    "path": [
     {
      "date": "2026-12-08",
@@ -1294,8 +1294,8 @@
     },
     {
      "date": "2026-12-15",
-     "close": 6.7,
-     "ret_pct": 16.12
+     "close": 6.75,
+     "ret_pct": 16.98
     }
    ]
   },
@@ -1331,7 +1331,7 @@
    "status": "持有中",
    "exit_date": null,
    "exit_price": null,
-   "final_ret": 4.05,
+   "final_ret": 4.46,
    "path": [
     {
      "date": "2026-12-08",
@@ -1350,26 +1350,8 @@
     },
     {
      "date": "2026-12-15",
-     "close": 15.41,
-     "ret_pct": 4.05
-    }
-   ]
-  },
-  {
-   "code": "688029",
-   "name": "南微医学",
-   "entry": 82.12,
-   "stop": 81.48,
-   "start_date": "2026-12-15",
-   "status": "持有中",
-   "exit_date": null,
-   "exit_price": null,
-   "final_ret": null,
-   "path": [
-    {
-     "date": "2026-12-15",
-     "close": 82.12,
-     "ret_pct": 0.0
+     "close": 15.47,
+     "ret_pct": 4.46
     }
    ]
   }
