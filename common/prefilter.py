@@ -175,21 +175,40 @@ def main():
     # 因此绕开「非交易日直接返回」的硬闸门；其余非交易日（周日/节假日）照旧跳过。
     if not is_td and not weekly_refresh:
         reason = "quote_unavailable" if not quote_date else "non_trading_day"
-        meta["model_gate"] = {"ready": False, "reason": reason}
-        print("[prefilter] 非交易日 / 行情未更新（最新日 %s ≠ 当日 %s），"
-              "整体跳过，仅产出 meta。" % (quote_date, today))
-        # 节假日仍会返回上一交易日，正常跳过；工作日连样本行情都取不到则是
-        # 数据源故障，必须明确失败并告警，不能静默当成休市。
-        if weekday < 5 and not quote_date:
-            meta["degraded"] = True
-            meta["error"] = "quote_unavailable"
-            _alert("交易日行情检测失败，已停跑全部模型",
-                   "多个行情源均无法取得样本股票最新交易日，本次不运行任何模型，"
-                   "也不会使用旧行情推送选股结果。请检查行情源与网络。")
-            cm.save_meta(meta)
-            return 1
+        # ★2026-12-15 断供加固：工作日被判"非交易日"绝不再静默跳过。
+        # 先用本地行情库末日二次确认——样本股联网探测偶发拿到旧日期会误判休市，
+        # 若本地库末日已是当日则纠正为交易日继续，否则显式告警（区分节假日/真断供）。
+        local_last = None
+        try:
+            local_last = cm.MARKET_STORE.coverage().get("last_date")
+        except Exception:
+            pass
+        meta["local_last_date"] = local_last
+        if weekday < 5 and local_last == today:
+            print("[prefilter] 交易日判定纠正：样本股探测落后，但本地行情库末日已是 %s，按交易日继续。" % today)
+            is_td, quote_date = True, today
+            meta["quote_date"] = quote_date
+            meta["trading_day"] = True
+            meta["gate_corrected"] = "local_store_fresh"
+        else:
+            print("[prefilter] 非交易日 / 行情未更新（样本最新日 %s ≠ 当日 %s，本地库末日 %s），"
+                  "整体跳过，仅产出 meta。" % (quote_date, today, local_last))
+            meta["model_gate"] = {"ready": False, "reason": reason}
+            # 工作日（周一~周五）被判非交易日：无论是否拿到 quote_date 都要告警。
+            # 真节假日会在告警里注明"可能为节假日"，宁可多报也绝不静默断供。
+            if weekday < 5:
+                meta["degraded"] = True
+                meta["error"] = reason
+                _alert("交易日行情未就绪，已停跑全部模型",
+                       "工作日 %s 被判定为非交易日（样本最新日 %s，本地行情库末日 %s）。"
+                       "若今日为法定节假日可忽略；否则为上游抓数故障，请检查行情源与网络，"
+                       "并确认 15:00 后流水线是否正常运行。本次不运行任何模型、不使用旧行情推送。"
+                       % (today, quote_date, local_last))
+                cm.save_meta(meta)
+                return 1
         cm.save_meta(meta)
-        return 0
+        if not is_td:
+            return 0
 
     # ---- 基础股票池快照健康校验（降级兜底的数据源必须先可信）----
     snap_ok, snap_reason, snap_rows = cm.check_base_universe_health()
