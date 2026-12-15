@@ -5,6 +5,8 @@
 ================================================================
 源自怡达股份(300721) 2026-08~11 走势提炼，全A股回溯验证。
 
+【版本】v7.2 行情断供校验版（2026-12-15）—— 历史沿革见下
+  · v7.2：工作日行情库末日<系统当日时，推送醒目警告"数据断供"，杜绝静默推空(12-11/12-14断供加固)。
 【版本】v7.1 高危区回撤止盈版（2026-11-30）—— 历史沿革见下
   · v7.1：新增条件化移动回撤止盈——仅当D3收盘涨幅≥dd_stop_trigger(6%)时,启用
     "持仓期收盘峰值回撤dd_stop_drawdown(2%)即离场"(收盘价判定,不用盘中最低,与破D1半口径一致,
@@ -719,6 +721,16 @@ def _push_two_section(ctx, picks, universe, cfg):
             latest_date = str(b[-1]["date"])
             break
 
+    # ★v7.2 行情库末日校验（2026-12-15 断供加固）：
+    #   工作日若行情库末日 < 系统当日，说明上游抓数失败(如12-11/12-14静默断供)，
+    #   此时 detect 取不到当日新信号，必须在推送里醒目提示，绝不静默推空。
+    try:
+        _wd = datetime.date.fromisoformat(today_full).weekday()  # 0=周一..4=周五
+    except Exception:
+        _wd = 0
+    stale_data = bool(latest_date and latest_date < today_full and _wd < 5
+                      and cfg.get("stale_guard", True))
+
     # 3) 逐信号跟踪并分流：破位/缩量一律剔除，不进任何段落
     seg1, seg2 = [], []
     dropped = []
@@ -811,6 +823,12 @@ def _push_two_section(ctx, picks, universe, cfg):
     entry_open = cfg.get("entry_rule", "d3_open") == "d3_open"
     ver = str(cfg.get("_version", "v6.4")).split()[0]
     lines = [f"**怡达{ver} · {today}提示** ｜ 样本{len(universe)} ｜ D2当天实时预判", ""]
+    if stale_data:
+        lines += [
+            f"> 🚨 **行情数据断供警告**：行情库最新日 **{latest_date}**，未更新到今日 **{today_full}**（工作日）。",
+            f"> 上游抓数失败，今日新信号无法识别；下方若有「当天提示」为历史信号残留，**请勿据此买入**。请等待数据补齐后的补推。",
+            "",
+        ]
 
     _top6_note = " · 评分Top6" if use_top6_flag else ""
     lines.append(f"【当天提示 {sig_mmdd} · {len(seg1)}只（★假破位{n_tier1}）{_top6_note}】")
