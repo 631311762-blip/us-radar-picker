@@ -95,5 +95,7 @@
   "push_model_spec": false,
   "push_history_top6_only": true,
   "score_today_only": true,
-  "push_theme_tag": true
+  "push_theme_tag": true,
+  "stale_guard": true,
+  "_stale_guard_note": "v7.2 行情库末日<系统当日(工作日)时推送醒目断供警告,false关闭"
 }
