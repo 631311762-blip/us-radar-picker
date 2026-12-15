@@ -452,6 +452,12 @@ def select_from_build(r, topn=6, write_control=True):
         y["_score"] = s
         y["_score_detail"] = detail
         y["_features"] = ft
+        # 📈试盘长上影标记（2026-12-14 用户要求落地）：试盘日上影回落>=10%是强前兆信号
+        #   回测1473命中：fall>=10%的14只平均g5+13.66%、胜率57.1%(基准26%)、大涨率14.3%(基准4.2%)；
+        #   叠加上证MA5斜率向上7只平均+20.1%。fall=(试盘日最高-收盘)/最高，试盘当天收盘即可算，无未来函数。
+        #   fall在6~10%档胜率仅24%，>=10%跃迁到57%，阈值干净。仅打标提示，不改评分/排序。
+        if ft.get("probe_fall", 0) >= 10:
+            y["_long_upper"] = True
         # 时效性：提示日前 N 日累计涨幅（已透支越多，追高风险越大）
         if idx - TIMELINESS_DAYS >= 0:
             y["_pre_runup"] = round((b[idx - 1]["last"] / b[idx - 1 - TIMELINESS_DAYS]["last"] - 1) * 100, 2)

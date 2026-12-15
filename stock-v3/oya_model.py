@@ -666,14 +666,18 @@ def render_oya_md(r, theme_tags=None):
         # 🌱低位启动保送位（2026-12-10）：评分垫底但符低位启动形态，单独醒目标注供重点观察
         if x.get("_lowstart"):
             tags.insert(0, "🌱低位启动")
+        # 📈试盘长上影（2026-12-14）：试盘日上影回落>=10%强前兆，胜率57%vs基准26%
+        if x.get("_long_upper"):
+            tags.append("📈试盘长上影")
         tag = f" [{'/'.join(tags)}]" if tags else ""
         _sc = f" 评分{x['_score']}" if x.get("_score") is not None else ""
         _c = "".join(ch for ch in str(x["code"]) if ch.isdigit())[-6:]
         _theme = ("｜" + theme_tags[_c]) if theme_tags.get(_c) else ""
         _ls = " ←慧博式苗子,重点盯" if x.get("_lowstart") else ""
+        _lu = " ←长上影试盘,重点盯" if x.get("_long_upper") else ""
         md.append(
             f"{i}. **{x['name']}** `{x['code']}` 收{x['close']} ({x['day_chg']:+.1f}%) "
-            f"试盘{probe[5:]} 破+{x.get('oya_break', 0):.0f}% 量{x.get('oya_vol_x')}×{tag}{_sc}{_theme}{_ls}")
+            f"试盘{probe[5:]} 破+{x.get('oya_break', 0):.0f}% 量{x.get('oya_vol_x')}×{tag}{_sc}{_theme}{_ls}{_lu}")
     md.append("")
     return md
 
