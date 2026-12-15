@@ -353,3 +353,14 @@ jobs:
               echo "行情数据已在本地提交，但未能推送到 GitHub。请检查 Actions 日志并手动重试。"
             } >> "$GITHUB_STEP_SUMMARY"
           fi
+
+      # 2026-12-15 用户要求：①行情库每天都要落地当日真实收盘 ②四大模型当天都要落盘最新。
+      # 本步骤在收盘后（15:45 起）自检；缺哪一环就告警并让 job 变红（由失败通知聚合成一条）。
+      - name: 每日落盘自检（行情库当日 + 四模型当日台账）
+        if: always()
+        env:
+          PUSHPLUS_TOKEN: ${{ secrets.PUSHPLUS_TOKEN }}
+          SERVERCHAN_SENDKEY: ${{ secrets.SERVERCHAN_SENDKEY }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+        run: python3 common/daily_guard.py

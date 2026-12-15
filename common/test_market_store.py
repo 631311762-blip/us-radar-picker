@@ -65,6 +65,19 @@ class MarketStoreTest(unittest.TestCase):
         self.assertTrue(self.store.is_backfilled("000001"))
         self.assertEqual(self.store.coverage()["stocks"], 2)
 
+    def test_overwrite_replaces_same_day_bar_only(self):
+        """2026-12-15：收盘后必须能用真实收盘覆盖盘中误写的半日快照。"""
+        self.store.save_bars([make_bar("000001", "2024-01-02", 10),
+                              make_bar("000001", "2024-01-03", 11)])
+        result = self.store.save_bars([make_bar("000001", "2024-01-03", 999)],
+                                      overwrite=True)
+        self.assertEqual(result["inserted"], 0)
+        self.assertEqual(result["updated"], 1)
+        self.assertEqual(self.store.load_bars("000001", count=1)[0]["close"], 999)
+        # 非 overwrite 仍保持「已有不覆盖」的历史语义
+        self.store.save_bars([make_bar("000001", "2024-01-02", 888)])
+        self.assertEqual(self.store.load_bars("000001")[0]["close"], 10)
+
     def test_materialize_and_required_missing(self):
         self.store.save_bars([make_bar("000001", "2024-01-02")])
         dest = os.path.join(self.tmp.name, "klines")

@@ -161,9 +161,12 @@ class MarketStore:
         payload = json.dumps(data, ensure_ascii=False, indent=2, sort_keys=True) + "\n"
         _atomic_bytes(self.manifest_path, payload.encode("utf-8"))
 
-    def save_bars(self, bars, complete_codes=None):
-        """合并一批行情；已有 code+date 保持不变，仅插入缺失记录。
+    def save_bars(self, bars, complete_codes=None, overwrite=False):
+        """合并一批行情；默认「已有 code+date 保持不变，仅插入缺失记录」。
 
+        overwrite=True 时用传入值覆盖同 code+date 的旧行（2026-12-15 新增）：
+        盘中跑出的半日快照会先落库，收盘后必须用真实收盘 OHLCV 覆盖它，
+        否则行情库里的当日收盘价永久错误。
         complete_codes 表示这些代码已成功执行过从 2024 年开始的全量抓取，
         后续 update 可以安全地只抓增量。返回新增行数、分片数与无效行数。
         """
@@ -181,20 +184,21 @@ class MarketStore:
         manifest = self._manifest()
         codes = set(manifest["codes"])
         last_by_code = dict(manifest["last_by_code"])
-        inserted = shards = 0
+        inserted = updated = shards = 0
         for date in sorted(grouped):
             incoming = grouped[date]
             existing = self._read_shard(date)
             new_codes = sorted(set(incoming) - set(existing))
-            if not new_codes:
+            upd_codes = sorted(set(incoming) & set(existing)) if overwrite else []
+            if not new_codes and not upd_codes:
                 continue
-            # 已存在记录不覆盖；只追加当前分片里缺失的股票。
             merged = dict(existing)
-            for code in new_codes:
+            for code in new_codes + upd_codes:
                 merged[code] = incoming[code]
             payload = _gzip_csv([merged[c] for c in sorted(merged)])
             _atomic_bytes(self.shard_path(date), payload)
             inserted += len(new_codes)
+            updated += len(upd_codes)
             shards += 1
 
         for date, rows in grouped.items():
@@ -217,8 +221,8 @@ class MarketStore:
         self._write_manifest(manifest)
         self._index_cache = None  # 数据已变，索引缓存失效
         self._index_sig = None
-        return {"inserted": inserted, "shards_written": shards, "invalid": invalid,
-                "backfilled": len(complete)}
+        return {"inserted": inserted, "updated": updated, "shards_written": shards,
+                "invalid": invalid, "backfilled": len(complete)}
 
     def last_date(self, code):
         code = _code(code)

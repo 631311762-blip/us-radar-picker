@@ -49,7 +49,14 @@ jobs:
         run: |
           git config user.name "lotus-bot"
           git config user.email "lotus-bot@users.noreply.github.com"
-          git add lotus/state common/state/recommendations/lotus common/state/review/lotus common/state/params/lotus.json 2>/dev/null || true
+          # 2026-12-15 修复：原先 `git add 多个路径 2>/dev/null || true` 里只要有一个
+          # 路径不存在（lotus/state、common/state/review/lotus 等），git add 会整体
+          # 报 pathspec 错误 → 一个文件都没暂存 → 每天都是「无状态变更」，
+          # 莲花当日台账自 12-10 起从未入库。改为逐个存在才 add。
+          for p in lotus/state common/state/recommendations/lotus \
+                   common/state/review/lotus common/state/params/lotus.json; do
+            [ -e "$p" ] && git add "$p"
+          done
           git commit -m "lotus state: $(date -u +%F) [skip ci]" || echo "无状态变更"
           git pull --rebase origin main || true
           git push || echo "推送状态失败（不影响选股）"

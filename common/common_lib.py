@@ -143,18 +143,14 @@ def _session():
         _SESSION_TLS.session = s
     return s
 
-EM_KLINE_HOSTS = [
-    "push2his.eastmoney.com", "88.push2his.eastmoney.com", "22.push2his.eastmoney.com",
-    "33.push2his.eastmoney.com", "48.push2his.eastmoney.com", "72.push2his.eastmoney.com",
-    "1.push2his.eastmoney.com", "7.push2his.eastmoney.com",
-]
+# 2026-12-15 用户定：K 线不再使用东财（云 IP 长期被限流/阻断，逐日探测失败）。
+# 主源改为新浪，腾讯仅作兜底；下面的东财列表常量只服务于「全市场样本池列表」。
 EM_LIST_HOSTS = [
     "push2.eastmoney.com", "82.push2.eastmoney.com", "22.push2.eastmoney.com",
     "1.push2.eastmoney.com", "7.push2.eastmoney.com", "15.push2.eastmoney.com",
     "112.push2.eastmoney.com",
 ]
 EM_UT = "bd1d9ddb04089700cf9c27f6f7426281"   # 列表接口专用 ut（已验证有效）
-EM_KUT = "fa5fd1943c7b386f172d6893dbfba10b"  # K线接口 ut
 
 # 腾讯财经兜底源：东财对云 IP 偶发整体阻断/限流时，K 线（历史+实时行情）改走腾讯。
 # 已验证腾讯可从云环境直连（HTTP 200，<0.1s），历史 K 线字段顺序与东财一致
@@ -203,10 +199,9 @@ KLINE_BATCH_BUDGET = _env_int("KLINE_BATCH_BUDGET", 900)
 # 300s：东财被云 IP 阻断时每页都要烧满超时，600s 会让前置层白等 10 分钟；
 # 且已有带富字段的基础快照可回退（见 get_universe），早回退反而更准更快。
 LIST_FETCH_DEADLINE = _env_int("LIST_FETCH_DEADLINE", 300)
-# K 线源熔断：东财探测能通过但批量被限流/持续 502 时，连续失败达此数即整体
-# 切兜底，避免 4000+ 只逐只烧满「3 host × 超时 × 重试」把流水线拖成几小时。
-# 2026-11-13：15 -> 5，网关类错误快速失败后尽早熔断，别在已拒绝的链路上加压。
-EM_KLINE_CIRCUIT_THRESHOLD = 5
+# 当日 K 线定稿门槛（2026-12-15 用户定）：北京 15:00 收盘后才把「当日」这根写入
+# 行情库；盘中写进来的只是半日快照，会把收盘价永久写错（save 不覆盖旧值）。
+RECORD_AFTER = (15, 0)
 
 # 最近一次抓取的可观测状态（供 prefilter.py 写 meta.json / 触发降级告警）。
 # 2026-11-13 新增：此前 K 线「成功 297 / 失败 4309」只有一行日志，下游模型
@@ -227,13 +222,25 @@ def kline_stats(which="shared"):
 
 
 def kline_source_status():
-    """当前 K 线数据源状态：是否已熔断切兜底、腾讯 WAF 是否拦截。"""
+    """当前 K 线数据源状态（2026-12-15 起：新浪主源、腾讯兜底，不再使用东财）。"""
     return {
-        "em_available": bool(_EM_AVAILABLE),
-        "em_fail_streak": int(_em_fail_streak),
+        "primary": "sina",
+        "fallback": "tencent",
         "tx_waf_blocked": bool(_TX_WAF_BLOCKED),
-        "em_circuit_threshold": EM_KLINE_CIRCUIT_THRESHOLD,
     }
+
+
+def kline_day_final(now=None):
+    """当日 K 线是否已收盘定稿（北京 15:00 及以后）。
+
+    用于行情库写入守门：收盘前不写当日这根（半日快照会把当天收盘价写错），
+    收盘后允许覆盖当日那根，确保落地的是真实收盘 OHLCV。
+    """
+    n = now or datetime.now(BJT)
+    if n.tzinfo is None:
+        n = n.replace(tzinfo=BJT)
+    n = n.astimezone(BJT)
+    return (n.hour, n.minute) >= RECORD_AFTER
 
 
 def universe_status():
@@ -713,72 +720,9 @@ def tx_secid_of(code):
     return "sz" + code
 
 
-# 东财可用性探针（进程内只探一次）：东财对云 IP 偶发整体阻断，一旦探测失败则后续
-# K 线直接走腾讯兜底，避免在 4000+ 只上每只都烧东财超时（无底洞卡死）。
-_EM_PROBED = False
-_EM_AVAILABLE = True
-_em_fail_streak = 0      # 东财连续失败计数（批量熔断用，受 _lock 保护）
+# 2026-12-15 用户定：删掉东财 K 线链路（云 IP 上长期探测失败/被限流，只剩噪音和耗时）。
+# 现在 _fetch_one_kline 直接走新浪，腾讯仅在新浪失败时兜底。
 _TX_WAF_BLOCKED = False  # 腾讯 WAF 拦截熔断（云 IP 常见 501）
-
-
-def _em_kline_available():
-    global _EM_PROBED, _EM_AVAILABLE
-    if _EM_PROBED:
-        return _EM_AVAILABLE
-    _EM_PROBED = True
-    for host in (EM_KLINE_HOSTS[0], EM_KLINE_HOSTS[1]):
-        j = http_json("https://%s/api/qt/stock/kline/get" % host,
-                      params={"secid": secid_of("600519"), "ut": EM_KUT,
-                              "fields1": "f1", "fields2": "f51",
-                              "klt": 101, "fqt": 1, "end": "20500101", "lmt": 1},
-                      timeout=5, retry=0)
-        if ((j or {}).get("data") or {}).get("klines"):
-            _EM_AVAILABLE = True
-            return True
-    _EM_AVAILABLE = False
-    print("[common] 东财 K 线探测失败，后续 K 线自动回退新浪/腾讯兜底")
-    return False
-
-
-def _fetch_one_kline_em(code, count=KLINE_CACHE_COUNT, fqt=1, start=None):
-    """从东财抓取单只 K 线，返回规范 bars 或 None。
-
-    fqt=1 前复权（共享主缓存，供 善水/低位上影/易点/领湃）；
-    fqt=0 不复权（供凯众：与新浪日线逐日一致，成交量单位为「手」）。
-    """
-    beg = (start.replace("-", "") if start else
-           (datetime.now(BJT).date() - timedelta(days=count * 3)).strftime("%Y%m%d"))
-    params = {
-        "secid": secid_of(code), "ut": EM_KUT,
-        "fields1": "f1,f2,f3,f4,f5,f6",
-        "fields2": "f51,f52,f53,f54,f55,f56,f57,f58,f59,f60,f61",
-        "klt": 101, "fqt": fqt, "beg": beg, "end": "20500101", "lmt": count,
-    }
-    hosts = EM_KLINE_HOSTS[:]
-    random.shuffle(hosts)
-    for host in hosts[:3]:
-        j = http_json("https://%s/api/qt/stock/kline/get" % host, params=params,
-                      timeout=BULK_TIMEOUT, retry=BULK_RETRY)
-        rows = ((j or {}).get("data") or {}).get("klines") or []
-        bars = []
-        for s in rows:
-            p = s.split(",")
-            if len(p) < 11:
-                continue
-            try:
-                bars.append({
-                    "date": p[0],
-                    "open": float(p[1]), "close": float(p[2]),
-                    "high": float(p[3]), "low": float(p[4]),
-                    "volume": float(p[5]),
-                    "turnover": _to_float(p[10]),
-                })
-            except ValueError:
-                continue
-        if bars:
-            return bars
-        time.sleep(0.12)
-    return None
 
 
 def _fetch_one_kline_tx(code, count=KLINE_CACHE_COUNT, fqt=1, start=None):
@@ -909,27 +853,11 @@ def _fetch_one_kline_sina(code, count=KLINE_CACHE_COUNT, fqt=1, start=None):
 
 
 def _fetch_one_kline(code, count=KLINE_CACHE_COUNT, fqt=1, start=None):
-    """单只 K 线：优先东财；东财不可用时自动回退新浪→腾讯兜底（字段口径一致）。
+    """单只 K 线：新浪主源，失败才退腾讯兜底（2026-12-15 用户定，不再使用东财）。
 
-    兜底顺序 新浪→腾讯：新浪固定返回不复权日线；腾讯按 fqt 返回前复权或
-    不复权数据。新浪与东财 fqt=1 前复权在「无近期除权」时等价；除权股在
-    降级日略有偏差，属可接受的兜底近似（远优于无数据导致整条流水线崩溃）。
+    新浪固定返回不复权日线；腾讯按 fqt 返回前复权或不复权。行情库以「最新一天
+    不调整」为基准，当日与历史衔接一致，故不复权不影响当日收盘口径。
     """
-    global _em_fail_streak, _EM_AVAILABLE
-    if _em_kline_available():
-        bars = _fetch_one_kline_em(code, count=count, fqt=fqt, start=start)
-        if bars:
-            with _lock:
-                _em_fail_streak = 0
-            return bars
-        # 探测能过但批量被限流是东财对云 IP 的典型症状：此时逐只重试只会把
-        # 4000+ 只 × 超时叠加成几小时。连续失败到阈值即整体熔断，后续直接兜底。
-        with _lock:
-            _em_fail_streak += 1
-            if _em_fail_streak >= EM_KLINE_CIRCUIT_THRESHOLD and _EM_AVAILABLE:
-                _EM_AVAILABLE = False
-                print("[common] 东财 K 线连续失败 %d 次，熔断切新浪/腾讯兜底"
-                      % _em_fail_streak)
     bars = _fetch_one_kline_sina(code, count=count, start=start)
     if bars:
         return bars
@@ -1072,7 +1000,7 @@ def _parse_tx_snapshot_line(line):
     }
 
 
-def update_today_bars(universe, quote_date, batch=80, verbose=True):
+def update_today_bars(universe, quote_date, batch=80, verbose=True, overwrite=None):
     """【提速核心】用腾讯批量快照一次性写入当日全市场 K 线到行情表。
 
     替代 fetch_klines_batch 的「逐只请求 2024 年起历史」重活：历史分片已完整
@@ -1081,9 +1009,21 @@ def update_today_bars(universe, quote_date, batch=80, verbose=True):
 
     写入口径：快照为不复权当日价，而当日（最新交易日）前复权价 == 不复权价
     （前复权以最新为基准向前调整，最新一天不调整），与历史分片口径一致。
-    仅写入 quote_date 当日；已有记录不覆盖（save_bars 语义）。返回写入统计。
-    失败/部分覆盖不影响流水线：调用方仍可回退 fetch_klines_batch 补缺。
+
+    2026-12-15 用户定（行情库必须每天落地真实收盘）：
+      · 北京 15:00 前不写当日这根 —— 盘中快照只是半日价格，写进去会被
+        save_bars「已有不覆盖」语义永久锁成错误收盘价；
+      · 15:00 后 overwrite=True 覆盖当日那根，盘中误写的半日数据也会被纠正。
+    仅写入 quote_date 当日；返回写入统计。
     """
+    if overwrite is None:
+        overwrite = kline_day_final()
+    if not overwrite:
+        if verbose:
+            print("[common] 未到 15:00（北京），当日 K 线未定稿，本次不写当日行情"
+                  "（收盘后那趟会写入真实收盘价）。", flush=True)
+        return {"inserted": 0, "targets": 0, "ok": 0, "failed": 0,
+                "skipped": True, "reason": "before_close"}
     codes = []
     seen = set()
     for it in universe or []:
@@ -1116,11 +1056,13 @@ def update_today_bars(universe, quote_date, batch=80, verbose=True):
             ok_codes.add(bar["code"])
         time.sleep(0.05)
 
-    saved = MARKET_STORE.save_bars(bars, complete_codes=sorted(ok_codes))
+    saved = MARKET_STORE.save_bars(bars, complete_codes=sorted(ok_codes),
+                                   overwrite=True)   # 收盘后覆盖盘中半日快照
     cov = MARKET_STORE.coverage()
     result = {
         "targets": len(codes), "ok": len(ok_codes), "failed": len(codes) - len(ok_codes),
-        "inserted": saved.get("inserted", 0), "shards_written": saved.get("shards_written", 0),
+        "inserted": saved.get("inserted", 0), "updated": saved.get("updated", 0),
+        "shards_written": saved.get("shards_written", 0),
         "coverage": round(len(ok_codes) / float(len(codes)), 4) if codes else 0.0,
         "last_date": cov.get("last_date"),
     }
@@ -1177,14 +1119,16 @@ def fetch_klines_batch(universe, count=KLINE_CACHE_COUNT, workers=KLINE_WORKERS,
     deadline = time.time() + budget
     fetched_bars = []
     complete_codes = set()
-    saved = {"inserted": 0, "shards_written": 0, "invalid": 0}
+    saved = {"inserted": 0, "updated": 0, "shards_written": 0, "invalid": 0}
+    final = kline_day_final()   # 当日 K 线是否已收盘定稿（收盘前不落当日那根）
 
     def flush():
         """分批落盘，限制全市场回填内存，并支持中断后续跑。"""
         if not fetched_bars:
             return
         result = MARKET_STORE.save_bars(
-            fetched_bars, complete_codes=complete_codes)
+            fetched_bars, complete_codes=complete_codes,
+            overwrite=final)   # 收盘后才覆盖当日那根（盘中半日快照会被纠正）
         for key in saved:
             saved[key] += result.get(key, 0)
         fetched_bars.clear()
@@ -1211,8 +1155,16 @@ def fetch_klines_batch(universe, count=KLINE_CACHE_COUNT, workers=KLINE_WORKERS,
             elif result is False:
                 fail += 1
             else:
+                # 收盘前丢弃「当日那根」：盘中拿到的只是半日快照，落库会被
+                # save_bars 的「已有不覆盖」永久写错，留给收盘后那趟写真实收盘。
+                kept = [b for b in result
+                        if final or not (quote_date and b.get("date") == quote_date)]
+                if not kept:
+                    skip += 1
+                    done += 1
+                    continue
                 fetched += 1
-                for bar in result:
+                for bar in kept:
                     row = dict(bar)
                     row["code"] = code
                     fetched_bars.append(row)
@@ -1248,8 +1200,9 @@ def fetch_klines_batch(universe, count=KLINE_CACHE_COUNT, workers=KLINE_WORKERS,
         "history": MARKET_STORE.coverage(),
     })
     if verbose:
-        print("[common] 行情库完成：最新 %d，新抓 %d，失败 %d，跳过 %d；新增 %d 行 / %d 分片"
-              % (fresh, fetched, fail, skip, saved["inserted"], saved["shards_written"]))
+        print("[common] 行情库完成：最新 %d，新抓 %d，失败 %d，跳过 %d；新增 %d 行 / 覆盖 %d 行 / %d 分片"
+              % (fresh, fetched, fail, skip, saved["inserted"], saved["updated"],
+                 saved["shards_written"]))
     if total and coverage < KLINE_COVERAGE_WARN:
         print("[common][ALERT] 历史行情库未全覆盖：可用 %d / 全市场 %d（%.1f%%），"
               "失败 %d、超预算跳过 %d；缺失标的会被模型跳过，不再逐模型访问外网。"

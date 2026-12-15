@@ -39,11 +39,11 @@ jobs:
 
       - name: 行情源连通性预检
         run: |
-          echo "== 新浪日线 =="
+          echo "== 新浪日线（主源） =="
           curl -s -m 20 "https://money.finance.sina.com.cn/quotes_service/api/json_v2.php/CN_MarketData.getKLineData?symbol=sh600000&scale=240&ma=no&datalen=3" | head -c 160
           echo ""
-          echo "== 东财候选池 =="
-          curl -s -m 20 "https://push2.eastmoney.com/api/qt/clist/get?pn=1&pz=3&po=1&np=1&fltt=2&invt=2&fid=f3&fs=m:0+t:6,m:0+t:80,m:1+t:2,m:1+t:23&fields=f12,f14" | head -c 160
+          echo "== 新浪实时快照 =="
+          curl -s -m 20 "https://hq.sinajs.cn/list=sh600000" -H "Referer: https://finance.sina.com.cn" | head -c 160
           echo ""
 
       - name: 运行每日闭环
