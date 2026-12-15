@@ -10,13 +10,14 @@
   · 推送：复用 common/notify.py（PushPlus，token 从 PUSHPLUS_TOKEN 环境变量读）
 
 三段式微信推送：
-  第一段【当日推送】  —— 当日莲花精选池（V1.5 四闸门·方案2放宽），主策略不进微信
+  第一段【当日推送】  —— 当日莲花精选池（V2.1 四闸门·涨停口径），主策略不进微信
   第二段【历史样本观察】—— 最近已推精选池样本的后续表现（统一复盘口径）
   第三段【莲花重点1】  —— 江南化工式二次买点：从历史莲花样本里找"今日缩量不跌日"
 
 两段选股逻辑：
-  A. 原始买点：大涨突破后3~6日下探实体中位线并回升（黄金坑），提示日=下探回升当日；
-     主策略V1.2 + 精选池V1.5四闸门（方案2：实体≥0.3、萎缩比<1.8）；T+1开盘买、T+2高点卖。
+  A. 原始买点：涨停突破后3~6日下探实体中位线并回升（黄金坑），提示日=下探回升当日；
+     主策略 + 精选池V2.1四闸门（实体≥0.3、萎缩比<1.8、G1上限4%）；T+1开盘买、T+2高点卖。
+     V2.1 口径重构：涨幅统一为前收分母；大涨日改为按板块涨停判定（主板10%/双创20%）。
   B. 莲花重点1（江南化工式二次买点）：历史莲花提示日后走出≥10%趋势，
      今日出现缩量不跌日（量比<0.7、跌幅>-3%、收盘≥提示日收盘）→ 当日提示二次上车点。
 
@@ -60,9 +61,13 @@ except Exception as _e:
     print("[lotus] 强势标注模块加载失败(不影响推送): %s" % _e, flush=True)
 
 # ---- 参数（与 lotus/config.json 保持一致）----
-P_BASE = dict(cv=0.09, amp=0.30, brk=9.0, vr=1.5, gap=(3, 6), vcv=0.50)
-# V1.5（方案2·獐子岛类并入精选池）：实体下限0.5→0.3，萎缩上限1.0→1.8（避开≥2.0危险区）
-P_LEAN = dict(body_min=0.3, depth_lo=20, depth_hi=150, tip_lo=-2, tip_hi=3)
+# V2.1 口径：涨幅统一为「前收分母」标准口径；大涨日按板块判定——
+#   主板(60/00)：封10%涨停价；北交所(8/4)：封30%涨停价；
+#   双创(创业板30/科创板688)：涨幅≥10%（不要求20%涨停，保留10~15%的创业板形态样本）。
+# brk=10.0 为双创涨幅门槛与主板涨停幅度参考，实际判定见 is_limit_up()。
+P_BASE = dict(cv=0.09, amp=0.30, brk=10.0, vr=1.5, gap=(3, 6), vcv=0.50)
+# 精选池四闸门：V1.6 起 G1 上限 3%→4%（与 config.json / verify.py / pipeline.py 对齐）
+P_LEAN = dict(body_min=0.3, depth_lo=20, depth_hi=150, tip_lo=-2, tip_hi=4)
 P_WANE = dict(amp15=28.0, cv15=5.0, shrink=1.8)
 # 莲花重点1：江南化工式二次买点（宽松两条件 + 缩量不跌日起算）
 # V1.7：加"趋势未破坏"双约束——距区间高点回撤≤8%、提示日以来无单日收盘跌≥8%。
@@ -100,7 +105,10 @@ def _arrays(bars):
     v = np.array([b["volume"] for b in bars], dtype=float)
     dates = [b["date"] for b in bars]
     with np.errstate(divide="ignore", invalid="ignore"):
-        pct = np.divide(np.diff(c, prepend=c[0]), c, out=np.zeros(n), where=c != 0) * 100
+        # V2.1 修正：涨幅分母由「当日收盘」改为「前收」标准口径。
+        # 旧式 np.diff(c)/c 系统性低估涨幅约8~9%（+9.5%→+8.68%被 brk 误杀）。
+        prev_c = np.concatenate(([np.nan], c[:-1]))
+        pct = np.divide(c - prev_c, prev_c, out=np.zeros(n), where=(prev_c != 0)) * 100
         # V1.9：量比口径由"含当日5日均量"改为"前5日均量(不含当日)"。
         # 旧口径 vma5=np.convolve(v,ones(5)/5)[:n] 把当日巨量算进分母、稀释突破日量比
         # （如四川长虹11-18涨停量比旧口径1.44被1.5门槛拦、标准口径1.79达标）。
@@ -112,6 +120,35 @@ def _arrays(bars):
     return n, c, o, h, l, v, dates, pct, vr
 
 
+def limit_rate(code):
+    """按板块返回涨停幅度：主板10%、创业板/科创板20%、北交所30%。"""
+    c = str(code).zfill(6)
+    if c.startswith(("30", "688")):
+        return 0.20
+    if c.startswith(("8", "4")):
+        return 0.30
+    return 0.10
+
+
+def is_limit_up(close, prev_close, code, tol=0.01):
+    """V2.1：按板块判定「大涨日」。
+      · 主板(60/00)：封10%涨停价（round(前收×1.1,2)，收盘≥涨停价−tol）；
+      · 北交所(8/4)：封30%涨停价；
+      · 双创(创业板30/科创板688)：涨幅 ≥ 10%（前收分母），不要求20%封板——
+        保留10~15%的创业板形态样本（V2.0 曾按20%封板把这些票误剔除，V2.1 修正）。
+    tol=0.01 元覆盖前复权浮点误差，避免低价股（2.13元涨停实际9.86%）被误杀。
+    """
+    if prev_close is None or prev_close <= 0:
+        return False
+    c = str(code).zfill(6)
+    # 双创：涨幅≥10% 即算大涨日（不卡20%涨停）
+    if c.startswith(("30", "688")):
+        return (float(close) / float(prev_close) - 1) >= 0.10
+    # 主板 / 北交所：按涨停价封板判定
+    limit_price = round(float(prev_close) * (1 + limit_rate(code)), 2)
+    return float(close) >= limit_price - tol
+
+
 def scan_one(ctx, code, name):
     """【第一段】当日莲花原始买点：返回命中信号 dict 或 None。"""
     bars = _load_bars(ctx, code, 120)
@@ -120,7 +157,8 @@ def scan_one(ctx, code, name):
     n, c, o, h, l, v, dates, pct, vr = _arrays(bars)
     target = dates[-1]
     for b in range(20, n):
-        if not (pct[b] >= P_BASE["brk"] and vr[b] >= P_BASE["vr"]):
+        # V2.1：大涨日改为按板块涨停判定（主板10%/双创20%），量比门槛保留
+        if not (is_limit_up(c[b], c[b - 1], code) and vr[b] >= P_BASE["vr"]):
             continue
         body = abs(c[b] - o[b])
         if body <= 0:
@@ -170,9 +208,10 @@ def scan_one(ctx, code, name):
     return None
 
 
-def _is_lotus_tip(c, o, h, l, v, pct, vr, b, t, n):
-    """判定 t 是否为有效莲花提示日（主策略V1.2，depth>=0），供二次买点回溯复用。"""
-    if not (pct[b] >= P_BASE["brk"] and vr[b] >= P_BASE["vr"]):
+def _is_lotus_tip(c, o, h, l, v, pct, vr, b, t, n, code):
+    """判定 t 是否为有效莲花提示日（主策略，depth>=0），供二次买点回溯复用。"""
+    # V2.1：大涨日改为按板块涨停判定
+    if not (is_limit_up(c[b], c[b - 1], code) and vr[b] >= P_BASE["vr"]):
         return False
     body = abs(c[b] - o[b])
     if body <= 0:
@@ -196,7 +235,7 @@ def scan_retrace(ctx, code, name):
     历史 T 仅作「形态起点」参考，不再反过来当提示日（否则会因后续上涨反推时点、样本过期）。
 
     条件（严格复刻 retrace_trend.py 用户确认口径，且不偷看未来）：
-      1) 存在历史莲花形态起点 T（主策略V1.2），T 在 [s-12, s-1] 内；
+      1) 存在历史莲花形态起点 T（主策略·涨停口径），T 在 [s-12, s-1] 内；
       2) T 后 trend_days 日内收盘累计涨幅 >= trend_up%（趋势确立，仅用截至今日的数据）；
       3) 今日 S 为缩量不跌日：量比 < vr_s、当日跌幅 > drop_floor、收盘 >= T日收盘。
     命中返回 dict（含买点=今日收盘价）或 None。
@@ -220,7 +259,7 @@ def scan_retrace(ctx, code, name):
         for b in range(t - P_BASE["gap"][1], t - P_BASE["gap"][0] + 1):
             if b < 20:
                 continue
-            if _is_lotus_tip(c, o, h, l, v, pct, vr, b, t, n):
+            if _is_lotus_tip(c, o, h, l, v, pct, vr, b, t, n, code):
                 tip_ok = True
                 break
         if not tip_ok:
@@ -416,7 +455,7 @@ def build_push(ctx, picks, universe_n, tip_date, retrace_hits, track_groups, tra
     lines = ["莲花模型 · %s ｜样本池 %d｜T+1开盘买" % (tip_date, universe_n), ""]
 
     # ===== 第一段：当日推送（最多6只，全部显示）=====
-    lines.append("【一、当日推送】精选池 V1.5 · %s" % tip_date)
+    lines.append("【一、当日推送】精选池 V2.1 · %s" % tip_date)
     if lean:
         for p in lean[:6]:
             lines.append("%s %s｜涨幅%+.2f%% 深度%.0f%% 萎缩比%.2f%s%s" % (
@@ -526,7 +565,7 @@ def main():
     # 落台账（仅原始买点，保持统一回溯口径；莲花重点1摘要放 extra）
     tip_date = picks[0]["tip_date"] if picks else ctx.today
     ctx.record(picks, date=tip_date,
-               extra={"model_version": cfg.get("版本", "V1.5"),
+               extra={"model_version": cfg.get("版本", "V2.1"),
                       "莲花重点1": [{"code": r["code"], "name": r["name"],
                                   "tip_date": r["tip_date"], "s_date": r["s_date"]}
                                  for r in retrace_hits]})

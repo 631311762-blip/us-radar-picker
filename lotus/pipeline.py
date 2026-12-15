@@ -2,7 +2,7 @@
 """
 黄金样本模型 · 统一选股流水线
 ================================
-整合主策略V1.2 + 精选池V1.3，全市场候选扫描→分级→生成报告→PushPlus微信推送
+整合主策略V1.2 + 精选池V2.1，全市场候选扫描→分级→生成报告→PushPlus微信推送
 
 用法:
   python3.11 pipeline.py                 # 扫描最新交易日，选股+推送
@@ -114,12 +114,35 @@ def enrich(df):
     df['date'] = pd.to_datetime(df['date'])
     df = df.sort_values('date').reset_index(drop=True)
     c = df['close']
-    df['pct'] = c.pct_change() * 100
-    df['vma5'] = df['volume'].rolling(5).mean()
+    df['pct'] = c.pct_change() * 100          # V2.1：前收分母标准口径
+    df['vma5'] = df['volume'].shift(1).rolling(5).mean()  # V1.9：前5日均量(不含当日)
     df['vr'] = df['volume'] / df['vma5']
     return df
 
-P_BASE = dict(cv=0.09, amp=0.30, brk=9.0, vr=1.5, gap=(3,6), vcv=0.50)
+
+def limit_rate(code):
+    """按板块返回涨停幅度：主板10%、创业板/科创板20%、北交所30%。"""
+    c = str(code).zfill(6)
+    if c.startswith(("30", "688")):
+        return 0.20
+    if c.startswith(("8", "4")):
+        return 0.30
+    return 0.10
+
+
+def is_limit_up(close, prev_close, code, tol=0.01):
+    """V2.1 大涨日判定（与 daily_lotus.py / verify.py 完全一致）：
+    主板/北交所按涨停价封板；双创(30/688)涨幅≥10%即算（不卡20%涨停）。"""
+    if prev_close is None or prev_close <= 0:
+        return False
+    c = str(code).zfill(6)
+    if c.startswith(("30", "688")):
+        return (float(close) / float(prev_close) - 1) >= 0.10
+    limit_price = round(float(prev_close) * (1 + limit_rate(code)), 2)
+    return float(close) >= limit_price - tol
+
+
+P_BASE = dict(cv=0.09, amp=0.30, brk=10.0, vr=1.5, gap=(3,6), vcv=0.50)
 # V1.6（G1上限3→4）：V1.5方案2实体0.3/萎缩1.8基础上，G1提示日涨幅上限3%→4%纳入证通电子类
 P_LEAN = dict(body_min=0.3, depth_lo=20, depth_hi=150, tip_lo=-2, tip_hi=4)
 # V1.4 第4闸门：大涨日前15日箱体震荡（含双底）+ 下跌萎靡（V1.5萎缩比放宽到1.8）
@@ -146,7 +169,9 @@ def scan_stock(df, tip_date, name=''):
     if n < 25: return None
     for b in range(20, n):
         br = d.iloc[b]
-        if not (br['pct'] >= P_BASE['brk'] and br['vr'] >= P_BASE['vr']): continue
+        # V2.1：大涨日改为按板块涨停封板判定
+        if not (is_limit_up(br['close'], d.iloc[b-1]['close'], str(d['code'].iloc[0]).zfill(6))
+                and br['vr'] >= P_BASE['vr']): continue
         body = abs(br['close'] - br['open'])
         if body <= 0: continue
         mid = (br['open'] + br['close']) / 2
@@ -243,7 +268,7 @@ td{{padding:6px 4px;text-align:center;border-bottom:1px solid #f0f1f3;white-spac
 .foot{{font-size:11px;color:#9ca3af;text-align:center;margin-top:12px}}
 </style></head><body><div class="wrap">
 <h1>黄金样本模型 · 每日选股推送<span style="background:#dc2626;color:#fff;font-size:11px;padding:2px 8px;border-radius:10px;margin-left:6px">{tip_date}</span></h1>
-<p class="sub">提示日={tip_date}（下探回升日）· 主策略V1.2 + 精选池V1.6（四闸门·G1放宽4%）· T+1开盘买入 → T+2高点卖出{f' · 买入日={buy_day}' if buy_day else ''}</p>
+<p class="sub">提示日={tip_date}（下探回升日）· 主策略V1.2 + 精选池V2.1（四闸门·涨停口径）· T+1开盘买入 → T+2高点卖出{f' · 买入日={buy_day}' if buy_day else ''}</p>
 <div class="kpis">
 <div class="kpi"><div class="v">{len(df)}</div><div class="l">总信号</div></div>
 <div class="kpi"><div class="v">{n_lean}</div><div class="l">精选池</div></div>
@@ -254,11 +279,11 @@ td{{padding:6px 4px;text-align:center;border-bottom:1px solid #f0f1f3;white-spac
         html += '<div class="empty"><b>今日无信号。</b>全市场扫描后没有符合模型的标的——满足条件的股票本就不多，空仓也是一种操作。请勿为凑数而追高。</div>'
     else:
         if n_lean:
-            html += f'<h2>精选池 V1.6（四闸门全过 · 低位未启动 · 优先）</h2><div class="card"><table><thead><tr><th>代码</th><th>名称</th><th>大涨日</th><th>大涨涨幅</th><th>提示日涨幅</th><th>下探深度</th><th>实体</th><th>间隔</th><th>前15振幅/CV</th><th>萎缩比</th><th>追高风险</th></tr></thead><tbody>{lean_table}</tbody></table></div>'
+            html += f'<h2>精选池 V2.1（四闸门全过 · 低位未启动 · 优先）</h2><div class="card"><table><thead><tr><th>代码</th><th>名称</th><th>大涨日</th><th>大涨涨幅</th><th>提示日涨幅</th><th>下探深度</th><th>实体</th><th>间隔</th><th>前15振幅/CV</th><th>萎缩比</th><th>追高风险</th></tr></thead><tbody>{lean_table}</tbody></table></div>'
         if n_base:
             html += f'<h2>主策略 V1.2（放宽版 · 覆盖更广）</h2><div class="card"><table><thead><tr><th>代码</th><th>名称</th><th>大涨日</th><th>大涨涨幅</th><th>提示日涨幅</th><th>下探深度</th><th>实体</th><th>间隔</th><th>量CV</th><th>追高风险</th></tr></thead><tbody>{base_table}</tbody></table></div>'
-    html += '''<div class="note"><b>说明：</b>精选池=四闸门全过（提示日涨幅-2~4%、实体≥0.3元、深度20-150%、大涨前15日箱体振幅≤28%+CV≤5%+量能萎缩比&lt;1.8），V1.5纳入獐子岛类（实体0.3/萎缩1.8）、V1.6将G1上限3%→4%纳入证通电子类（回测新增3~4%批次准确率40.23%优于存量38.45%）。主策略=V1.2放宽版覆盖更广。三个黄金样本（含莲花双底）规则下全部通过。追高风险按提示日当日涨幅分级，🔴高=当天已大涨需谨慎追高。<b>买入为次日开盘价，表中收盘价仅为参考。</b></div>
-<div class="foot">莲花模型 V1.6 · 统一选股流水线自动生成</div></div></body></html>'''
+    html += '''<div class="note"><b>说明：</b>精选池=四闸门全过（提示日涨幅-2~4%、实体≥0.3元、深度20-150%、大涨前15日箱体振幅≤28%+CV≤5%+量能萎缩比&lt;1.8），V1.5纳入獐子岛类（实体0.3/萎缩1.8）、V1.6将G1上限4%纳入证通电子类（回测新增3~4%批次准确率40.23%优于存量38.45%）。主策略=V1.2放宽版覆盖更广。三个黄金样本（含莲花双底）规则下全部通过。追高风险按提示日当日涨幅分级，🔴高=当天已大涨需谨慎追高。<b>买入为次日开盘价，表中收盘价仅为参考。</b></div>
+<div class="foot">莲花模型 V2.1 · 统一选股流水线自动生成</div></div></body></html>'''
     return html
 
 def gen_push_content(df, tip_date):
@@ -293,12 +318,12 @@ def gen_push_content(df, tip_date):
     if len(df)==0:
         parts.append('<div style="background:#fef2f2;border-left:4px solid #dc2626;padding:12px;font-size:13px;color:#991b1b"><b>今日无信号。</b>没有符合模型的标的，空仓也是一种操作，勿为凑数追高。</div>')
     else:
-        parts.append(table('精选池','精选池 V1.6（四闸门全过·优先）','#dc2626'))
+        parts.append(table('精选池','精选池 V2.1（四闸门全过·优先）','#dc2626'))
         parts.append(table('主策略','主策略 V1.2（放宽版·覆盖广）','#d97706'))
     parts.append('''<div style="background:#eff6ff;border-left:4px solid #3b82f6;padding:10px;margin-top:12px;font-size:12px;color:#1e40af">
 买入=提示日次日开盘价，表中收盘价仅供参考；追高风险按提示日当日涨幅分级。最高价为理想化卖点，实盘会打折。
 </div>
-<div style="font-size:11px;color:#9ca3af;text-align:center;margin-top:10px">莲花模型 V1.6 · 自动选股推送</div>
+<div style="font-size:11px;color:#9ca3af;text-align:center;margin-top:10px">莲花模型 V2.1 · 自动选股推送</div>
 </div></div>''')
     return ''.join(parts)
 
