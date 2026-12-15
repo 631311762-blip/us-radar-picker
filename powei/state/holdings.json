@@ -1097,10 +1097,10 @@
    "entry": 37.99,
    "stop": 37.1,
    "start_date": "2026-12-07",
-   "status": "持有中",
-   "exit_date": null,
-   "exit_price": null,
-   "final_ret": 2.08,
+   "status": "到期",
+   "exit_date": "2026-12-15",
+   "exit_price": 39.29,
+   "final_ret": 3.42,
    "path": [
     {
      "date": "2026-12-07",
@@ -1121,6 +1121,11 @@
      "date": "2026-12-10",
      "close": 38.78,
      "ret_pct": 2.08
+    },
+    {
+     "date": "2026-12-15",
+     "close": 39.29,
+     "ret_pct": 3.42
     }
    ]
   },
@@ -1163,10 +1168,10 @@
    "entry": 8.44,
    "stop": 8.17,
    "start_date": "2026-12-07",
-   "status": "持有中",
-   "exit_date": null,
-   "exit_price": null,
-   "final_ret": 9.24,
+   "status": "到期",
+   "exit_date": "2026-12-15",
+   "exit_price": 9.64,
+   "final_ret": 14.22,
    "path": [
     {
      "date": "2026-12-07",
@@ -1187,6 +1192,11 @@
      "date": "2026-12-10",
      "close": 9.22,
      "ret_pct": 9.24
+    },
+    {
+     "date": "2026-12-15",
+     "close": 9.64,
+     "ret_pct": 14.22
     }
    ]
   },
@@ -1196,10 +1206,10 @@
    "entry": 5.89,
    "stop": 4.0,
    "start_date": "2026-12-07",
-   "status": "持有中",
-   "exit_date": null,
-   "exit_price": null,
-   "final_ret": -1.7,
+   "status": "到期",
+   "exit_date": "2026-12-15",
+   "exit_price": 5.15,
+   "final_ret": -12.56,
    "path": [
     {
      "date": "2026-12-07",
@@ -1220,6 +1230,11 @@
      "date": "2026-12-10",
      "close": 5.79,
      "ret_pct": -1.7
+    },
+    {
+     "date": "2026-12-15",
+     "close": 5.15,
+     "ret_pct": -12.56
     }
    ]
   },
@@ -1260,7 +1275,7 @@
    "status": "持有中",
    "exit_date": null,
    "exit_price": null,
-   "final_ret": 3.99,
+   "final_ret": 16.12,
    "path": [
     {
      "date": "2026-12-08",
@@ -1276,6 +1291,11 @@
      "date": "2026-12-10",
      "close": 6.0,
      "ret_pct": 3.99
+    },
+    {
+     "date": "2026-12-15",
+     "close": 6.7,
+     "ret_pct": 16.12
     }
    ]
   },
@@ -1311,7 +1331,7 @@
    "status": "持有中",
    "exit_date": null,
    "exit_price": null,
-   "final_ret": -0.74,
+   "final_ret": 4.05,
    "path": [
     {
      "date": "2026-12-08",
@@ -1327,6 +1347,29 @@
      "date": "2026-12-10",
      "close": 14.7,
      "ret_pct": -0.74
+    },
+    {
+     "date": "2026-12-15",
+     "close": 15.41,
+     "ret_pct": 4.05
+    }
+   ]
+  },
+  {
+   "code": "688029",
+   "name": "南微医学",
+   "entry": 82.12,
+   "stop": 81.48,
+   "start_date": "2026-12-15",
+   "status": "持有中",
+   "exit_date": null,
+   "exit_price": null,
+   "final_ret": null,
+   "path": [
+    {
+     "date": "2026-12-15",
+     "close": 82.12,
+     "ret_pct": 0.0
     }
    ]
   }

@@ -1,0 +1,1692 @@
+{
+  "date": "2026-12-15",
+  "model": "powei",
+  "count": 21,
+  "picks": [
+    {
+      "code": "600315",
+      "name": "上海家化",
+      "close": 17.96,
+      "score": 31,
+      "board": "沪市主板",
+      "raw": {
+        "code": "600315",
+        "name": "上海家化",
+        "board": "沪市主板",
+        "close": 17.96,
+        "score": 31,
+        "support": 17.55,
+        "break_day": "2026-11-24",
+        "sig_day": "2026-12-08",
+        "age": 3,
+        "break_to_sig": 10,
+        "vol_ratio": 0.52,
+        "sig_chg": 6.21,
+        "excess": 5.13,
+        "sector_follow": false,
+        "r5": 0.09242761692650325,
+        "r10": 0.09242761692650325,
+        "r20": 0.09242761692650325,
+        "hold3_ret": 0.1315,
+        "model": "powei"
+      },
+      "theme": {
+        "code": "600315",
+        "themes": [
+          "三胎概念",
+          "跨境电商",
+          "合成生物"
+        ],
+        "best_theme": "三胎概念",
+        "is_leader": false,
+        "style": "强相关",
+        "strong": true,
+        "theme_pct1": 0.86,
+        "theme_pct5": 5.01,
+        "theme_rank": 40,
+        "theme_leaders": [
+          {
+            "code": "600223",
+            "name": "福瑞达",
+            "pct1": 18.1,
+            "pct5": 26.67,
+            "streak": 1
+          },
+          {
+            "code": "002162",
+            "name": "悦心健康",
+            "pct1": 17.63,
+            "pct5": 20.77,
+            "streak": 1
+          },
+          {
+            "code": "002599",
+            "name": "盛通股份",
+            "pct1": 13.65,
+            "pct5": 17.03,
+            "streak": 1
+          }
+        ],
+        "stock_pct1": 6.69,
+        "stock_pct5": 20.0,
+        "leader": {
+          "leader_code": "600223",
+          "leader_name": "福瑞达",
+          "leader_pct": 19.19,
+          "stock_pct": 21.49,
+          "gain_ratio": 1.12,
+          "dd_ratio": 0.38,
+          "corr": 0.66,
+          "label": "同步",
+          "bad_follower": false
+        },
+        "bad_follower": false
+      }
+    },
+    {
+      "code": "600197",
+      "name": "伊力特",
+      "close": 9.18,
+      "score": 28,
+      "board": "沪市主板",
+      "raw": {
+        "code": "600197",
+        "name": "伊力特",
+        "board": "沪市主板",
+        "close": 9.18,
+        "score": 28,
+        "support": 9.14,
+        "break_day": "2026-11-24",
+        "sig_day": "2026-12-08",
+        "age": 3,
+        "break_to_sig": 10,
+        "vol_ratio": 0.39,
+        "sig_chg": 3.38,
+        "excess": 2.3,
+        "sector_follow": false,
+        "r5": 0.027233115468409563,
+        "r10": 0.027233115468409563,
+        "r20": 0.027233115468409563,
+        "hold3_ret": 0.0351,
+        "model": "powei"
+      },
+      "theme": {
+        "code": "600197",
+        "themes": [
+          "新疆振兴",
+          "旅游概念",
+          "国企改革"
+        ],
+        "best_theme": "新疆振兴",
+        "is_leader": false,
+        "style": "跟风",
+        "strong": true,
+        "theme_pct1": 0.57,
+        "theme_pct5": 3.06,
+        "theme_rank": 118,
+        "theme_leaders": [
+          {
+            "code": "603080",
+            "name": "新疆火炬",
+            "pct1": 12.74,
+            "pct5": 37.13,
+            "streak": 1
+          },
+          {
+            "code": "300376",
+            "name": "易事特",
+            "pct1": 21.9,
+            "pct5": 21.2,
+            "streak": 1
+          },
+          {
+            "code": "600403",
+            "name": "大有能源",
+            "pct1": 12.82,
+            "pct5": 15.51,
+            "streak": 1
+          }
+        ],
+        "stock_pct1": 0.43,
+        "stock_pct5": 8.64,
+        "leader": {
+          "leader_code": "603080",
+          "leader_name": "新疆火炬",
+          "leader_pct": 59.8,
+          "stock_pct": 10.94,
+          "gain_ratio": 0.18,
+          "dd_ratio": 0.26,
+          "corr": 0.3,
+          "label": "不同步",
+          "bad_follower": false
+        },
+        "bad_follower": false
+      }
+    },
+    {
+      "code": "605099",
+      "name": "共创草坪",
+      "close": 27.25,
+      "score": 33,
+      "board": "沪市主板",
+      "raw": {
+        "code": "605099",
+        "name": "共创草坪",
+        "board": "沪市主板",
+        "close": 27.25,
+        "score": 33,
+        "support": 26.45,
+        "break_day": "2026-11-25",
+        "sig_day": "2026-12-08",
+        "age": 3,
+        "break_to_sig": 9,
+        "vol_ratio": 1.9,
+        "sig_chg": 4.85,
+        "excess": 3.77,
+        "sector_follow": false,
+        "r5": 0.1611009174311926,
+        "r10": 0.1611009174311926,
+        "r20": 0.1611009174311926,
+        "hold3_ret": 0.1819,
+        "model": "powei"
+      },
+      "theme": {
+        "code": "605099",
+        "themes": [
+          "足球概念",
+          "体育产业",
+          "人民币贬值受益"
+        ],
+        "best_theme": "足球概念",
+        "is_leader": false,
+        "style": "强相关",
+        "strong": true,
+        "theme_pct1": 2.63,
+        "theme_pct5": 6.69,
+        "theme_rank": 4,
+        "theme_leaders": [
+          {
+            "code": "301287",
+            "name": "康力源",
+            "pct1": 46.75,
+            "pct5": 65.01,
+            "streak": 1
+          },
+          {
+            "code": "605099",
+            "name": "共创草坪",
+            "pct1": 15.47,
+            "pct5": 25.76,
+            "streak": 1
+          },
+          {
+            "code": "001300",
+            "name": "三柏硕",
+            "pct1": 3.83,
+            "pct5": 14.59,
+            "streak": 0
+          }
+        ],
+        "stock_pct1": 15.47,
+        "stock_pct5": 25.76,
+        "leader": {
+          "leader_code": "301287",
+          "leader_name": "康力源",
+          "leader_pct": 67.31,
+          "stock_pct": 23.11,
+          "gain_ratio": 0.34,
+          "dd_ratio": 2.87,
+          "corr": 0.94,
+          "label": "劣跟风(涨少跌多)",
+          "bad_follower": true
+        },
+        "bad_follower": true
+      }
+    },
+    {
+      "code": "600694",
+      "name": "大商股份",
+      "close": 14.81,
+      "score": 13,
+      "board": "沪市主板",
+      "raw": {
+        "code": "600694",
+        "name": "大商股份",
+        "board": "沪市主板",
+        "close": 14.81,
+        "score": 13,
+        "support": 14.47,
+        "break_day": "2026-11-24",
+        "sig_day": "2026-12-08",
+        "age": 3,
+        "break_to_sig": 10,
+        "vol_ratio": 0.23,
+        "sig_chg": 3.86,
+        "excess": 2.78,
+        "sector_follow": false,
+        "r5": 0.040513166779203136,
+        "r10": 0.040513166779203136,
+        "r20": 0.040513166779203136,
+        "hold3_ret": 0.0497,
+        "model": "powei"
+      },
+      "theme": {
+        "code": "600694",
+        "themes": [
+          "免税店",
+          "高股息精选"
+        ],
+        "best_theme": "免税店",
+        "is_leader": false,
+        "style": "强相关",
+        "strong": true,
+        "theme_pct1": 1.26,
+        "theme_pct5": 6.49,
+        "theme_rank": 8,
+        "theme_leaders": [
+          {
+            "code": "600712",
+            "name": "南宁百货",
+            "pct1": 13.76,
+            "pct5": 28.09,
+            "streak": 2
+          },
+          {
+            "code": "000759",
+            "name": "中百集团",
+            "pct1": 9.77,
+            "pct5": 14.06,
+            "streak": 1
+          },
+          {
+            "code": "002277",
+            "name": "友阿股份",
+            "pct1": 4.42,
+            "pct5": 12.42,
+            "streak": 0
+          }
+        ],
+        "stock_pct1": 4.83,
+        "stock_pct5": 11.51,
+        "leader": {
+          "leader_code": "600712",
+          "leader_name": "南宁百货",
+          "leader_pct": 22.74,
+          "stock_pct": 11.91,
+          "gain_ratio": 0.52,
+          "dd_ratio": 0.26,
+          "corr": 0.72,
+          "label": "跟风(涨少)",
+          "bad_follower": true
+        },
+        "bad_follower": true
+      }
+    },
+    {
+      "code": "603719",
+      "name": "良品铺子",
+      "close": 9.15,
+      "score": 28,
+      "board": "沪市主板",
+      "raw": {
+        "code": "603719",
+        "name": "良品铺子",
+        "board": "沪市主板",
+        "close": 9.15,
+        "score": 28,
+        "support": 8.92,
+        "break_day": "2026-11-24",
+        "sig_day": "2026-12-08",
+        "age": 3,
+        "break_to_sig": 10,
+        "vol_ratio": 0.18,
+        "sig_chg": 5.05,
+        "excess": 3.97,
+        "sector_follow": false,
+        "r5": 0.01967213114754096,
+        "r10": 0.01967213114754096,
+        "r20": 0.01967213114754096,
+        "hold3_ret": 0.0436,
+        "model": "powei"
+      },
+      "theme": {
+        "code": "603719",
+        "themes": [
+          "乳业",
+          "三胎概念",
+          "网红经济"
+        ],
+        "best_theme": "乳业",
+        "is_leader": false,
+        "style": "强相关",
+        "strong": true,
+        "theme_pct1": -0.03,
+        "theme_pct5": 6.98,
+        "theme_rank": 24,
+        "theme_leaders": [
+          {
+            "code": "605179",
+            "name": "一鸣食品",
+            "pct1": 8.91,
+            "pct5": 31.19,
+            "streak": 0
+          },
+          {
+            "code": "300973",
+            "name": "立高食品",
+            "pct1": 6.04,
+            "pct5": 23.89,
+            "streak": 0
+          },
+          {
+            "code": "600882",
+            "name": "妙可蓝多",
+            "pct1": 4.14,
+            "pct5": 19.08,
+            "streak": 0
+          }
+        ],
+        "stock_pct1": 0.11,
+        "stock_pct5": 9.0,
+        "leader": {
+          "leader_code": "605179",
+          "leader_name": "一鸣食品",
+          "leader_pct": 28.96,
+          "stock_pct": 8.49,
+          "gain_ratio": 0.29,
+          "dd_ratio": 0.43,
+          "corr": 0.74,
+          "label": "跟风(涨少)",
+          "bad_follower": true
+        },
+        "bad_follower": true
+      }
+    },
+    {
+      "code": "603988",
+      "name": "中电电机",
+      "close": 15.86,
+      "score": 16,
+      "board": "沪市主板",
+      "raw": {
+        "code": "603988",
+        "name": "中电电机",
+        "board": "沪市主板",
+        "close": 15.86,
+        "score": 16,
+        "support": 16.48,
+        "break_day": "2026-11-24",
+        "sig_day": "2026-12-08",
+        "age": 3,
+        "break_to_sig": 10,
+        "vol_ratio": 0.27,
+        "sig_chg": 7.74,
+        "excess": 6.66,
+        "sector_follow": false,
+        "r5": 0.023959646910466592,
+        "r10": 0.023959646910466592,
+        "r20": 0.023959646910466592,
+        "hold3_ret": -0.0362,
+        "model": "powei"
+      },
+      "theme": {
+        "code": "603988",
+        "themes": [
+          "风电",
+          "新能源汽车",
+          "储能"
+        ],
+        "best_theme": "风电",
+        "is_leader": false,
+        "style": "跟风",
+        "strong": true,
+        "theme_pct1": 1.06,
+        "theme_pct5": 3.44,
+        "theme_rank": 74,
+        "theme_leaders": [
+          {
+            "code": "603191",
+            "name": "望变电气",
+            "pct1": 22.99,
+            "pct5": 39.59,
+            "streak": 2
+          },
+          {
+            "code": "301120",
+            "name": "新特电气",
+            "pct1": 19.5,
+            "pct5": 35.03,
+            "streak": 1
+          },
+          {
+            "code": "600173",
+            "name": "卧龙新能",
+            "pct1": 15.09,
+            "pct5": 30.48,
+            "streak": 1
+          }
+        ],
+        "stock_pct1": -1.87,
+        "stock_pct5": 9.43,
+        "leader": {
+          "leader_code": "603191",
+          "leader_name": "望变电气",
+          "leader_pct": 37.09,
+          "stock_pct": 9.14,
+          "gain_ratio": 0.25,
+          "dd_ratio": 0.61,
+          "corr": -0.11,
+          "label": "不同步",
+          "bad_follower": false
+        },
+        "bad_follower": false
+      }
+    },
+    {
+      "code": "600988",
+      "name": "赤峰黄金",
+      "close": 40.5,
+      "score": 11,
+      "board": "沪市主板",
+      "raw": {
+        "code": "600988",
+        "name": "赤峰黄金",
+        "board": "沪市主板",
+        "close": 40.5,
+        "score": 11,
+        "support": 38.03,
+        "break_day": "2026-11-24",
+        "sig_day": "2026-12-08",
+        "age": 3,
+        "break_to_sig": 10,
+        "vol_ratio": 0.17,
+        "sig_chg": 7.57,
+        "excess": 6.49,
+        "sector_follow": false,
+        "r5": -0.029382716049382696,
+        "r10": -0.029382716049382696,
+        "r20": -0.029382716049382696,
+        "hold3_ret": -0.0221,
+        "model": "powei"
+      },
+      "theme": {
+        "code": "600988",
+        "themes": [
+          "人民币贬值受益",
+          "黄金概念",
+          "国企改革"
+        ],
+        "best_theme": "人民币贬值受益",
+        "is_leader": false,
+        "style": "跟风",
+        "strong": true,
+        "theme_pct1": 0.73,
+        "theme_pct5": 3.3,
+        "theme_rank": 97,
+        "theme_leaders": [
+          {
+            "code": "603890",
+            "name": "春秋电子",
+            "pct1": 15.3,
+            "pct5": 24.68,
+            "streak": 2
+          },
+          {
+            "code": "301287",
+            "name": "康力源",
+            "pct1": 46.75,
+            "pct5": 65.01,
+            "streak": 1
+          },
+          {
+            "code": "600933",
+            "name": "爱柯迪",
+            "pct1": 11.48,
+            "pct5": 30.51,
+            "streak": 1
+          }
+        ],
+        "stock_pct1": -4.82,
+        "stock_pct5": 8.29,
+        "leader": {
+          "leader_code": "603890",
+          "leader_name": "春秋电子",
+          "leader_pct": 21.79,
+          "stock_pct": 4.55,
+          "gain_ratio": 0.21,
+          "dd_ratio": 0.43,
+          "corr": -0.06,
+          "label": "不同步",
+          "bad_follower": false
+        },
+        "bad_follower": false
+      }
+    },
+    {
+      "code": "002099",
+      "name": "海翔药业",
+      "close": 5.77,
+      "score": 30,
+      "board": "深市主板",
+      "raw": {
+        "code": "002099",
+        "name": "海翔药业",
+        "board": "深市主板",
+        "close": 5.77,
+        "score": 30,
+        "support": 5.68,
+        "break_day": "2026-11-25",
+        "sig_day": "2026-12-08",
+        "age": 3,
+        "break_to_sig": 9,
+        "vol_ratio": 0.89,
+        "sig_chg": 4.15,
+        "excess": 3.07,
+        "sector_follow": false,
+        "r5": 0.16117850953206259,
+        "r10": 0.16117850953206259,
+        "r20": 0.16117850953206259,
+        "hold3_ret": 0.1552,
+        "model": "powei"
+      },
+      "theme": {
+        "code": "002099",
+        "themes": [
+          "仿制药一致性评价",
+          "人民币贬值受益",
+          "肝炎概念"
+        ],
+        "best_theme": "仿制药一致性评价",
+        "is_leader": false,
+        "style": "强相关",
+        "strong": true,
+        "theme_pct1": 0.81,
+        "theme_pct5": 3.52,
+        "theme_rank": 86,
+        "theme_leaders": [
+          {
+            "code": "600223",
+            "name": "福瑞达",
+            "pct1": 18.1,
+            "pct5": 26.67,
+            "streak": 1
+          },
+          {
+            "code": "002099",
+            "name": "海翔药业",
+            "pct1": 11.67,
+            "pct5": 21.38,
+            "streak": 1
+          },
+          {
+            "code": "603998",
+            "name": "方盛制药",
+            "pct1": 6.73,
+            "pct5": 17.72,
+            "streak": 0
+          }
+        ],
+        "stock_pct1": 11.67,
+        "stock_pct5": 21.38,
+        "leader": {
+          "leader_code": "600223",
+          "leader_name": "福瑞达",
+          "leader_pct": 19.19,
+          "stock_pct": 24.07,
+          "gain_ratio": 1.25,
+          "dd_ratio": 0.22,
+          "corr": 0.87,
+          "label": "同步",
+          "bad_follower": false
+        },
+        "bad_follower": false
+      }
+    },
+    {
+      "code": "000869",
+      "name": "张  裕Ａ",
+      "close": 16.96,
+      "score": 11,
+      "board": "深市主板",
+      "raw": {
+        "code": "000869",
+        "name": "张  裕Ａ",
+        "board": "深市主板",
+        "close": 16.96,
+        "score": 11,
+        "support": 16.75,
+        "break_day": "2026-11-24",
+        "sig_day": "2026-12-08",
+        "age": 3,
+        "break_to_sig": 10,
+        "vol_ratio": 0.27,
+        "sig_chg": 2.85,
+        "excess": 1.77,
+        "sector_follow": false,
+        "r5": -0.004127358490566002,
+        "r10": -0.004127358490566002,
+        "r20": -0.004127358490566002,
+        "hold3_ret": 0.0212,
+        "model": "powei"
+      },
+      "theme": {
+        "code": "000869",
+        "themes": [
+          "超级品牌",
+          "农业种植",
+          "旅游概念"
+        ],
+        "best_theme": "超级品牌",
+        "is_leader": false,
+        "style": "跟风",
+        "strong": true,
+        "theme_pct1": 0.88,
+        "theme_pct5": 5.62,
+        "theme_rank": 22,
+        "theme_leaders": [
+          {
+            "code": "301055",
+            "name": "张小泉",
+            "pct1": 12.17,
+            "pct5": 18.27,
+            "streak": 0
+          },
+          {
+            "code": "002568",
+            "name": "百润股份",
+            "pct1": -1.05,
+            "pct5": 15.52,
+            "streak": 0
+          },
+          {
+            "code": "002186",
+            "name": "全 聚 德",
+            "pct1": 1.64,
+            "pct5": 13.71,
+            "streak": 0
+          }
+        ],
+        "stock_pct1": -0.35,
+        "stock_pct5": 4.71,
+        "leader": {
+          "leader_code": "301055",
+          "leader_name": "张小泉",
+          "leader_pct": 17.01,
+          "stock_pct": 7.44,
+          "gain_ratio": 0.44,
+          "dd_ratio": 0.2,
+          "corr": 0.07,
+          "label": "不同步",
+          "bad_follower": false
+        },
+        "bad_follower": false
+      }
+    },
+    {
+      "code": "002705",
+      "name": "新宝股份",
+      "close": 11.34,
+      "score": 15,
+      "board": "深市主板",
+      "raw": {
+        "code": "002705",
+        "name": "新宝股份",
+        "board": "深市主板",
+        "close": 11.34,
+        "score": 15,
+        "support": 11.1,
+        "break_day": "2026-11-25",
+        "sig_day": "2026-12-08",
+        "age": 3,
+        "break_to_sig": 9,
+        "vol_ratio": 1.47,
+        "sig_chg": 3.09,
+        "excess": 2.01,
+        "sector_follow": false,
+        "r5": 0.043209876543209846,
+        "r10": 0.043209876543209846,
+        "r20": 0.043209876543209846,
+        "hold3_ret": 0.0784,
+        "model": "powei"
+      },
+      "theme": {
+        "code": "002705",
+        "themes": [
+          "宠物经济",
+          "家用电器",
+          "三胎概念"
+        ],
+        "best_theme": "宠物经济",
+        "is_leader": false,
+        "style": "强相关",
+        "strong": true,
+        "theme_pct1": 0.93,
+        "theme_pct5": 5.54,
+        "theme_rank": 21,
+        "theme_leaders": [
+          {
+            "code": "600223",
+            "name": "福瑞达",
+            "pct1": 18.1,
+            "pct5": 26.67,
+            "streak": 1
+          },
+          {
+            "code": "002723",
+            "name": "小崧股份",
+            "pct1": 10.98,
+            "pct5": 20.65,
+            "streak": 1
+          },
+          {
+            "code": "002891",
+            "name": "中宠股份",
+            "pct1": 10.78,
+            "pct5": 18.0,
+            "streak": 1
+          }
+        ],
+        "stock_pct1": 5.63,
+        "stock_pct5": 11.92,
+        "leader": {
+          "leader_code": "600223",
+          "leader_name": "福瑞达",
+          "leader_pct": 19.19,
+          "stock_pct": 8.43,
+          "gain_ratio": 0.44,
+          "dd_ratio": 0.48,
+          "corr": 0.83,
+          "label": "跟风(涨少)",
+          "bad_follower": true
+        },
+        "bad_follower": true
+      }
+    },
+    {
+      "code": "002394",
+      "name": "联发股份",
+      "close": 10.09,
+      "score": 11,
+      "board": "深市主板",
+      "raw": {
+        "code": "002394",
+        "name": "联发股份",
+        "board": "深市主板",
+        "close": 10.09,
+        "score": 11,
+        "support": 9.92,
+        "break_day": "2026-11-24",
+        "sig_day": "2026-12-08",
+        "age": 3,
+        "break_to_sig": 10,
+        "vol_ratio": 0.26,
+        "sig_chg": 8.73,
+        "excess": 7.65,
+        "sector_follow": false,
+        "r5": -0.09316154608523286,
+        "r10": -0.09316154608523286,
+        "r20": -0.09316154608523286,
+        "hold3_ret": -0.0654,
+        "model": "powei"
+      },
+      "theme": {
+        "code": "002394",
+        "themes": [
+          "一带一路",
+          "创投",
+          "数字经济"
+        ],
+        "best_theme": "一带一路",
+        "is_leader": false,
+        "style": "中性",
+        "strong": false,
+        "theme_pct1": 0.44,
+        "theme_pct5": 2.98,
+        "theme_rank": 134,
+        "theme_leaders": [
+          {
+            "code": "002467",
+            "name": "二六三",
+            "pct1": 13.26,
+            "pct5": 48.36,
+            "streak": 4
+          },
+          {
+            "code": "603191",
+            "name": "望变电气",
+            "pct1": 22.99,
+            "pct5": 39.59,
+            "streak": 2
+          },
+          {
+            "code": "301287",
+            "name": "康力源",
+            "pct1": 46.75,
+            "pct5": 65.01,
+            "streak": 1
+          }
+        ],
+        "stock_pct1": -4.69,
+        "stock_pct5": 1.1,
+        "leader": {
+          "leader_code": "002467",
+          "leader_name": "二六三",
+          "leader_pct": 52.66,
+          "stock_pct": 0.22,
+          "gain_ratio": 0.0,
+          "dd_ratio": 2.04,
+          "corr": -0.07,
+          "label": "不同步",
+          "bad_follower": false
+        },
+        "bad_follower": false
+      }
+    },
+    {
+      "code": "300452",
+      "name": "山河药辅",
+      "close": 11.51,
+      "score": 11,
+      "board": "创业板",
+      "raw": {
+        "code": "300452",
+        "name": "山河药辅",
+        "board": "创业板",
+        "close": 11.51,
+        "score": 11,
+        "support": 11.45,
+        "break_day": "2026-11-24",
+        "sig_day": "2026-12-08",
+        "age": 3,
+        "break_to_sig": 10,
+        "vol_ratio": 0.21,
+        "sig_chg": 3.69,
+        "excess": 2.61,
+        "sector_follow": false,
+        "r5": 0.019982623805386623,
+        "r10": 0.019982623805386623,
+        "r20": 0.019982623805386623,
+        "hold3_ret": 0.0218,
+        "model": "powei"
+      },
+      "theme": {
+        "code": "300452",
+        "themes": [
+          "医美概念",
+          "合成生物",
+          "专精特新"
+        ],
+        "best_theme": "医美概念",
+        "is_leader": false,
+        "style": "强相关",
+        "strong": true,
+        "theme_pct1": 0.76,
+        "theme_pct5": 4.41,
+        "theme_rank": 55,
+        "theme_leaders": [
+          {
+            "code": "600223",
+            "name": "福瑞达",
+            "pct1": 18.1,
+            "pct5": 26.67,
+            "streak": 1
+          },
+          {
+            "code": "601886",
+            "name": "江河集团",
+            "pct1": 14.5,
+            "pct5": 18.43,
+            "streak": 1
+          },
+          {
+            "code": "002612",
+            "name": "朗姿股份",
+            "pct1": 5.86,
+            "pct5": 22.26,
+            "streak": 0
+          }
+        ],
+        "stock_pct1": 1.56,
+        "stock_pct5": 6.05,
+        "leader": {
+          "leader_code": "600223",
+          "leader_name": "福瑞达",
+          "leader_pct": 19.19,
+          "stock_pct": 7.41,
+          "gain_ratio": 0.39,
+          "dd_ratio": 0.06,
+          "corr": 0.42,
+          "label": "跟风(涨少)",
+          "bad_follower": true
+        },
+        "bad_follower": true
+      }
+    },
+    {
+      "code": "300957",
+      "name": "贝泰妮",
+      "close": 27.61,
+      "score": 26,
+      "board": "创业板",
+      "raw": {
+        "code": "300957",
+        "name": "贝泰妮",
+        "board": "创业板",
+        "close": 27.61,
+        "score": 26,
+        "support": 28.67,
+        "break_day": "2026-11-24",
+        "sig_day": "2026-12-08",
+        "age": 3,
+        "break_to_sig": 10,
+        "vol_ratio": 0.53,
+        "sig_chg": 7.56,
+        "excess": 6.48,
+        "sector_follow": false,
+        "r5": 0.022455632017384985,
+        "r10": 0.022455632017384985,
+        "r20": 0.022455632017384985,
+        "hold3_ret": 0.0265,
+        "model": "powei"
+      },
+      "theme": {
+        "code": "300957",
+        "themes": [
+          "三胎概念",
+          "医美概念",
+          "跨境电商"
+        ],
+        "best_theme": "三胎概念",
+        "is_leader": false,
+        "style": "跟风",
+        "strong": true,
+        "theme_pct1": 0.86,
+        "theme_pct5": 5.01,
+        "theme_rank": 40,
+        "theme_leaders": [
+          {
+            "code": "600223",
+            "name": "福瑞达",
+            "pct1": 18.1,
+            "pct5": 26.67,
+            "streak": 1
+          },
+          {
+            "code": "002162",
+            "name": "悦心健康",
+            "pct1": 17.63,
+            "pct5": 20.77,
+            "streak": 1
+          },
+          {
+            "code": "002599",
+            "name": "盛通股份",
+            "pct1": 13.65,
+            "pct5": 17.03,
+            "streak": 1
+          }
+        ],
+        "stock_pct1": -2.39,
+        "stock_pct5": 11.54,
+        "leader": {
+          "leader_code": "600223",
+          "leader_name": "福瑞达",
+          "leader_pct": 19.19,
+          "stock_pct": 7.79,
+          "gain_ratio": 0.41,
+          "dd_ratio": 0.48,
+          "corr": 0.08,
+          "label": "不同步",
+          "bad_follower": false
+        },
+        "bad_follower": false
+      }
+    },
+    {
+      "code": "688029",
+      "name": "南微医学",
+      "close": 82.12,
+      "score": 28,
+      "board": "科创板",
+      "raw": {
+        "code": "688029",
+        "name": "南微医学",
+        "board": "科创板",
+        "close": 82.12,
+        "score": 28,
+        "support": 81.48,
+        "break_day": "2026-12-04",
+        "sig_day": "2026-12-15",
+        "age": 0,
+        "break_to_sig": 5,
+        "vol_ratio": 35.16,
+        "sig_chg": 2.13,
+        "excess": 2.27,
+        "sector_follow": false,
+        "r5": null,
+        "r10": null,
+        "r20": null,
+        "hold3_ret": null,
+        "model": "powei"
+      },
+      "theme": {
+        "code": "688029",
+        "themes": [
+          "医疗器械概念"
+        ],
+        "best_theme": "医疗器械概念",
+        "is_leader": false,
+        "style": "中性",
+        "strong": false,
+        "theme_pct1": 0.22,
+        "theme_pct5": 2.75,
+        "theme_rank": 159,
+        "theme_leaders": [
+          {
+            "code": "600223",
+            "name": "福瑞达",
+            "pct1": 18.1,
+            "pct5": 26.67,
+            "streak": 1
+          },
+          {
+            "code": "002723",
+            "name": "小崧股份",
+            "pct1": 10.98,
+            "pct5": 20.65,
+            "streak": 1
+          },
+          {
+            "code": "002432",
+            "name": "九安医疗",
+            "pct1": 13.98,
+            "pct5": 11.48,
+            "streak": 1
+          }
+        ],
+        "stock_pct1": 2.13,
+        "stock_pct5": 7.8,
+        "leader": {
+          "leader_code": "600223",
+          "leader_name": "福瑞达",
+          "leader_pct": 19.19,
+          "stock_pct": 1.13,
+          "gain_ratio": 0.06,
+          "dd_ratio": 0.64,
+          "corr": 0.57,
+          "label": "跟风(涨少)",
+          "bad_follower": true
+        },
+        "bad_follower": true
+      }
+    },
+    {
+      "code": "603897",
+      "name": "长城科技",
+      "close": 25.19,
+      "score": 29,
+      "board": "沪市主板",
+      "raw": {
+        "code": "603897",
+        "name": "长城科技",
+        "board": "沪市主板",
+        "close": 25.19,
+        "score": 29,
+        "support": 25.14,
+        "break_day": "2026-11-24",
+        "sig_day": "2026-12-08",
+        "age": 3,
+        "break_to_sig": 10,
+        "vol_ratio": 0.27,
+        "sig_chg": 10.0,
+        "excess": 8.92,
+        "sector_follow": false,
+        "r5": 0.0881302104009527,
+        "r10": 0.0881302104009527,
+        "r20": 0.0881302104009527,
+        "hold3_ret": 0.0942,
+        "model": "powei"
+      },
+      "theme": {
+        "code": "603897",
+        "themes": [
+          "高股息精选",
+          "家用电器",
+          "新能源汽车"
+        ],
+        "best_theme": "高股息精选",
+        "is_leader": false,
+        "style": "强相关",
+        "strong": true,
+        "theme_pct1": 2.2,
+        "theme_pct5": 4.99,
+        "theme_rank": 10,
+        "theme_leaders": [
+          {
+            "code": "603889",
+            "name": "新澳股份",
+            "pct1": 12.22,
+            "pct5": 20.38,
+            "streak": 1
+          },
+          {
+            "code": "603897",
+            "name": "长城科技",
+            "pct1": 10.08,
+            "pct5": 19.07,
+            "streak": 1
+          },
+          {
+            "code": "601886",
+            "name": "江河集团",
+            "pct1": 14.5,
+            "pct5": 18.43,
+            "streak": 1
+          }
+        ],
+        "stock_pct1": 10.08,
+        "stock_pct5": 19.07,
+        "leader": {
+          "leader_code": "603889",
+          "leader_name": "新澳股份",
+          "leader_pct": 23.9,
+          "stock_pct": 17.99,
+          "gain_ratio": 0.75,
+          "dd_ratio": 2.38,
+          "corr": 0.58,
+          "label": "跟风(跌多)",
+          "bad_follower": true
+        },
+        "bad_follower": true
+      }
+    },
+    {
+      "code": "603098",
+      "name": "森特股份",
+      "close": 10.14,
+      "score": 16,
+      "board": "沪市主板",
+      "raw": {
+        "code": "603098",
+        "name": "森特股份",
+        "board": "沪市主板",
+        "close": 10.14,
+        "score": 16,
+        "support": 10.38,
+        "break_day": "2026-11-24",
+        "sig_day": "2026-12-08",
+        "age": 3,
+        "break_to_sig": 10,
+        "vol_ratio": 0.1,
+        "sig_chg": 9.98,
+        "excess": 8.9,
+        "sector_follow": false,
+        "r5": 0.07889546351084809,
+        "r10": 0.07889546351084809,
+        "r20": 0.07889546351084809,
+        "hold3_ret": 0.0046,
+        "model": "powei"
+      },
+      "theme": {
+        "code": "603098",
+        "themes": [
+          "绿色电力",
+          "光伏建筑一体化",
+          "装配式建筑"
+        ],
+        "best_theme": "绿色电力",
+        "is_leader": false,
+        "style": "跟风",
+        "strong": true,
+        "theme_pct1": 1.76,
+        "theme_pct5": 3.99,
+        "theme_rank": 27,
+        "theme_leaders": [
+          {
+            "code": "603112",
+            "name": "华翔股份",
+            "pct1": 16.2,
+            "pct5": 45.24,
+            "streak": 1
+          },
+          {
+            "code": "301120",
+            "name": "新特电气",
+            "pct1": 19.5,
+            "pct5": 35.03,
+            "streak": 1
+          },
+          {
+            "code": "600173",
+            "name": "卧龙新能",
+            "pct1": 15.09,
+            "pct5": 30.48,
+            "streak": 1
+          }
+        ],
+        "stock_pct1": -2.76,
+        "stock_pct5": 17.76,
+        "leader": {
+          "leader_code": "603112",
+          "leader_name": "华翔股份",
+          "leader_pct": 51.65,
+          "stock_pct": 15.04,
+          "gain_ratio": 0.29,
+          "dd_ratio": 1.02,
+          "corr": -0.06,
+          "label": "不同步",
+          "bad_follower": false
+        },
+        "bad_follower": false
+      }
+    },
+    {
+      "code": "605122",
+      "name": "四方新材",
+      "close": 11.44,
+      "score": 16,
+      "board": "沪市主板",
+      "raw": {
+        "code": "605122",
+        "name": "四方新材",
+        "board": "沪市主板",
+        "close": 11.44,
+        "score": 16,
+        "support": 10.61,
+        "break_day": "2026-11-24",
+        "sig_day": "2026-12-08",
+        "age": 3,
+        "break_to_sig": 10,
+        "vol_ratio": 0.45,
+        "sig_chg": 10.0,
+        "excess": 8.92,
+        "sector_follow": false,
+        "r5": 0.07080419580419584,
+        "r10": 0.07080419580419584,
+        "r20": 0.07080419580419584,
+        "hold3_ret": 0.0311,
+        "model": "powei"
+      },
+      "theme": {
+        "code": "605122",
+        "themes": [
+          "装配式建筑",
+          "建筑节能",
+          "水泥概念"
+        ],
+        "best_theme": "装配式建筑",
+        "is_leader": true,
+        "style": "龙头",
+        "strong": true,
+        "theme_pct1": 0.65,
+        "theme_pct5": 3.82,
+        "theme_rank": 80,
+        "theme_leaders": [
+          {
+            "code": "003013",
+            "name": "地铁设计",
+            "pct1": 17.57,
+            "pct5": 29.96,
+            "streak": 1
+          },
+          {
+            "code": "001212",
+            "name": "中旗新材",
+            "pct1": 16.1,
+            "pct5": 25.62,
+            "streak": 1
+          },
+          {
+            "code": "601886",
+            "name": "江河集团",
+            "pct1": 14.5,
+            "pct5": 18.43,
+            "streak": 1
+          }
+        ],
+        "stock_pct1": 0.66,
+        "stock_pct5": 24.87,
+        "leader": {
+          "leader_code": "003013",
+          "leader_name": "地铁设计",
+          "leader_pct": 44.58,
+          "stock_pct": 27.87,
+          "gain_ratio": 0.63,
+          "dd_ratio": 2.08,
+          "corr": 0.01,
+          "label": "不同步",
+          "bad_follower": false
+        },
+        "bad_follower": false
+      }
+    },
+    {
+      "code": "000788",
+      "name": "北大医药",
+      "close": 5.69,
+      "score": 11,
+      "board": "深市主板",
+      "raw": {
+        "code": "000788",
+        "name": "北大医药",
+        "board": "深市主板",
+        "close": 5.69,
+        "score": 11,
+        "support": 5.29,
+        "break_day": "2026-11-24",
+        "sig_day": "2026-12-08",
+        "age": 3,
+        "break_to_sig": 10,
+        "vol_ratio": 0.63,
+        "sig_chg": 10.06,
+        "excess": 8.98,
+        "sector_follow": false,
+        "r5": -0.017574692442882345,
+        "r10": -0.017574692442882345,
+        "r20": -0.017574692442882345,
+        "hold3_ret": -0.0071,
+        "model": "powei"
+      },
+      "theme": {
+        "code": "000788",
+        "themes": [
+          "民营医院",
+          "医药电商",
+          "流感"
+        ],
+        "best_theme": "民营医院",
+        "is_leader": false,
+        "style": "强相关",
+        "strong": true,
+        "theme_pct1": 1.16,
+        "theme_pct5": 5.49,
+        "theme_rank": 18,
+        "theme_leaders": [
+          {
+            "code": "002162",
+            "name": "悦心健康",
+            "pct1": 17.63,
+            "pct5": 20.77,
+            "streak": 1
+          },
+          {
+            "code": "601886",
+            "name": "江河集团",
+            "pct1": 14.5,
+            "pct5": 18.43,
+            "streak": 1
+          },
+          {
+            "code": "600682",
+            "name": "南京新百",
+            "pct1": 14.05,
+            "pct5": 17.49,
+            "streak": 1
+          }
+        ],
+        "stock_pct1": 2.19,
+        "stock_pct5": 11.58,
+        "leader": {
+          "leader_code": "002162",
+          "leader_name": "悦心健康",
+          "leader_pct": 21.86,
+          "stock_pct": 19.96,
+          "gain_ratio": 0.91,
+          "dd_ratio": 1.49,
+          "corr": 0.1,
+          "label": "不同步",
+          "bad_follower": false
+        },
+        "bad_follower": false
+      }
+    },
+    {
+      "code": "002467",
+      "name": "二六三",
+      "close": 4.61,
+      "score": 16,
+      "board": "深市主板",
+      "raw": {
+        "code": "002467",
+        "name": "二六三",
+        "board": "深市主板",
+        "close": 4.61,
+        "score": 16,
+        "support": 4.48,
+        "break_day": "2026-11-24",
+        "sig_day": "2026-12-08",
+        "age": 3,
+        "break_to_sig": 10,
+        "vol_ratio": 0.25,
+        "sig_chg": 10.02,
+        "excess": 8.94,
+        "sector_follow": false,
+        "r5": 0.3709327548806942,
+        "r10": 0.3709327548806942,
+        "r20": 0.3709327548806942,
+        "hold3_ret": 0.2465,
+        "model": "powei"
+      },
+      "theme": {
+        "code": "002467",
+        "themes": [
+          "网红经济",
+          "一带一路",
+          "语音技术"
+        ],
+        "best_theme": "网红经济",
+        "is_leader": true,
+        "style": "龙头",
+        "strong": true,
+        "theme_pct1": 0.51,
+        "theme_pct5": 4.9,
+        "theme_rank": 53,
+        "theme_leaders": [
+          {
+            "code": "002467",
+            "name": "二六三",
+            "pct1": 13.26,
+            "pct5": 48.36,
+            "streak": 4
+          },
+          {
+            "code": "600223",
+            "name": "福瑞达",
+            "pct1": 18.1,
+            "pct5": 26.67,
+            "streak": 1
+          },
+          {
+            "code": "603608",
+            "name": "天创股份",
+            "pct1": 15.96,
+            "pct5": 16.38,
+            "streak": 1
+          }
+        ],
+        "stock_pct1": 13.26,
+        "stock_pct5": 48.36,
+        "leader": {
+          "leader_code": "002467",
+          "leader_name": "二六三",
+          "leader_pct": null,
+          "stock_pct": null,
+          "gain_ratio": null,
+          "dd_ratio": null,
+          "corr": null,
+          "label": "龙头本身",
+          "bad_follower": false
+        },
+        "bad_follower": false
+      }
+    },
+    {
+      "code": "002123",
+      "name": "梦网科技",
+      "close": 7.61,
+      "score": 11,
+      "board": "深市主板",
+      "raw": {
+        "code": "002123",
+        "name": "梦网科技",
+        "board": "深市主板",
+        "close": 7.61,
+        "score": 11,
+        "support": 7.34,
+        "break_day": "2026-11-24",
+        "sig_day": "2026-12-08",
+        "age": 3,
+        "break_to_sig": 10,
+        "vol_ratio": 0.38,
+        "sig_chg": 9.97,
+        "excess": 8.89,
+        "sector_follow": false,
+        "r5": -0.02365308804205002,
+        "r10": -0.02365308804205002,
+        "r20": -0.02365308804205002,
+        "hold3_ret": 0.0027,
+        "model": "powei"
+      },
+      "theme": {
+        "code": "002123",
+        "themes": [
+          "三胎概念",
+          "跨境电商",
+          "机器人概念"
+        ],
+        "best_theme": "三胎概念",
+        "is_leader": false,
+        "style": "跟风",
+        "strong": true,
+        "theme_pct1": 0.86,
+        "theme_pct5": 5.01,
+        "theme_rank": 40,
+        "theme_leaders": [
+          {
+            "code": "600223",
+            "name": "福瑞达",
+            "pct1": 18.1,
+            "pct5": 26.67,
+            "streak": 1
+          },
+          {
+            "code": "002162",
+            "name": "悦心健康",
+            "pct1": 17.63,
+            "pct5": 20.77,
+            "streak": 1
+          },
+          {
+            "code": "002599",
+            "name": "盛通股份",
+            "pct1": 13.65,
+            "pct5": 17.03,
+            "streak": 1
+          }
+        ],
+        "stock_pct1": -8.61,
+        "stock_pct5": 5.24,
+        "leader": {
+          "leader_code": "600223",
+          "leader_name": "福瑞达",
+          "leader_pct": 19.19,
+          "stock_pct": 9.43,
+          "gain_ratio": 0.49,
+          "dd_ratio": 0.88,
+          "corr": -0.2,
+          "label": "不同步",
+          "bad_follower": false
+        },
+        "bad_follower": false
+      }
+    },
+    {
+      "code": "002899",
+      "name": "英派斯",
+      "close": 17.83,
+      "score": 11,
+      "board": "深市主板",
+      "raw": {
+        "code": "002899",
+        "name": "英派斯",
+        "board": "深市主板",
+        "close": 17.83,
+        "score": 11,
+        "support": 17.3,
+        "break_day": "2026-11-24",
+        "sig_day": "2026-12-08",
+        "age": 3,
+        "break_to_sig": 10,
+        "vol_ratio": 0.24,
+        "sig_chg": 9.99,
+        "excess": 8.91,
+        "sector_follow": false,
+        "r5": 0.0016825574873808868,
+        "r10": 0.0016825574873808868,
+        "r20": 0.0016825574873808868,
+        "hold3_ret": -0.0377,
+        "model": "powei"
+      },
+      "theme": {
+        "code": "002899",
+        "themes": [
+          "足球概念",
+          "冰雪产业",
+          "体育产业"
+        ],
+        "best_theme": "足球概念",
+        "is_leader": false,
+        "style": "跟风",
+        "strong": true,
+        "theme_pct1": 2.63,
+        "theme_pct5": 6.69,
+        "theme_rank": 4,
+        "theme_leaders": [
+          {
+            "code": "301287",
+            "name": "康力源",
+            "pct1": 46.75,
+            "pct5": 65.01,
+            "streak": 1
+          },
+          {
+            "code": "605099",
+            "name": "共创草坪",
+            "pct1": 15.47,
+            "pct5": 25.76,
+            "streak": 1
+          },
+          {
+            "code": "001300",
+            "name": "三柏硕",
+            "pct1": 3.83,
+            "pct5": 14.59,
+            "streak": 0
+          }
+        ],
+        "stock_pct1": -1.33,
+        "stock_pct5": 11.76,
+        "leader": {
+          "leader_code": "301287",
+          "leader_name": "康力源",
+          "leader_pct": 67.31,
+          "stock_pct": 7.79,
+          "gain_ratio": 0.12,
+          "dd_ratio": 3.32,
+          "corr": -0.1,
+          "label": "不同步",
+          "bad_follower": false
+        },
+        "bad_follower": false
+      }
+    }
+  ],
+  "dropped": [],
+  "extra": {},
+  "gate": {
+    "lixin": 788,
+    "universe": 4474,
+    "dropped": 0
+  },
+  "written_at": "2026-12-15T15:46:36+08:00"
+}
