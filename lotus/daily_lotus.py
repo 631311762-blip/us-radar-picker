@@ -208,6 +208,54 @@ def scan_one(ctx, code, name):
     return None
 
 
+def scan_fierce(ctx, code, name):
+    """【平台·凶狠洗盘加速型】涨停→次日高开低走放天量→跳空低开挖坑→坑日收盘买。
+    V2.2 新增：与 scan_one(温和回踩型)并列，共用 is_limit_up 板块涨停口径。
+    无前视：买点=坑日收盘，不要求后续必须涨停反包。
+    命中返回 dict(level='洗盘坑', ...)；否则 None。
+    """
+    bars = _load_bars(ctx, code, 120)
+    if not bars:
+        return None
+    n, c, o, h, l, v, dates, pct, vr = _arrays(bars)
+    # 坑日须为最后一日(n-1)，且坑日∈[b+2,b+5] → b∈[n-6, n-3]
+    for b in range(max(20, n - 6), n - 2):
+        # 涨停日B（V2.1板块口径）
+        if not is_limit_up(c[b], c[b - 1], code):
+            continue
+        j = b + 1
+        if j >= n:
+            continue
+        # B+1 高开低走放天量
+        gap1 = (o[j] / c[b] - 1) * 100
+        if gap1 < 1.0:
+            continue
+        if not (c[j] < o[j] or pct[j] < 2):
+            continue
+        if v[j] < v[b] * 0.8:
+            continue
+        # B+2~B+5 跳空低开挖坑（坑日必须是最后一日=今日，才能当日买）
+        for dip in range(b + 2, min(b + 6, n)):
+            if dates[dip] != dates[-1]:
+                continue
+            gap = (o[dip] / c[dip - 1] - 1) * 100
+            if gap > -1.5:
+                continue
+            # 坑日收盘须仍低于前收（跳空后未收复）；不看当日开收关系——
+            # 证通11-20跳空-9.9%后收5.74>开5.54(相对开盘涨)但较前收仍跌6.7%，属有效坑
+            if c[dip] >= c[dip - 1]:
+                continue
+            return dict(
+                code=code, name=name,
+                big_day=dates[b], big_pct=round(float(pct[b]), 1),
+                dip_date=dates[dip], gap=round(float(gap), 2),
+                dip_close=round(float(c[dip]), 2),
+                vol_ratio=round(float(v[j] / v[b]), 2),
+                level="洗盘坑", tip_date=dates[dip],
+            )
+    return None
+
+
 def _is_lotus_tip(c, o, h, l, v, pct, vr, b, t, n, code):
     """判定 t 是否为有效莲花提示日（主策略，depth>=0），供二次买点回溯复用。"""
     # V2.1：大涨日改为按板块涨停判定
@@ -385,7 +433,8 @@ def build_history_observe(ctx, lookback=6):
 def build_push(ctx, picks, universe_n, tip_date, retrace_hits, track_groups, track_stat):
     """生成三段式微信推送（纯文本版·PushPlus txt 模板，严禁任何HTML标签）。
     第一段当日精选池(最多6只)；第二段精选池逐日跟踪；第三段莲花重点1(最多6只)。"""
-    lean = [p for p in picks if p["level"] == "精选池"]
+    # V2.2平台化：第一段纳入温和精选池 + 凶狠洗盘坑两类
+    lean = [p for p in picks if p["level"] in ("精选池", "洗盘坑")]
     # 题材归属标识：最匹配题材·R数值·直白标签（共享K线+按天缓存，失败不影响推送）
     # 覆盖第一段精选池、第二段历史留存股、第三段莲花重点的全部股票
     tt = {}
@@ -451,20 +500,29 @@ def build_push(ctx, picks, universe_n, tip_date, retrace_hits, track_groups, tra
             tags.append("间隔%d日★" % gp)
         return ("｜" + "·".join(tags)) if tags else ""
 
-    title = "莲花模型 · %s 精选池%d｜莲花重点%d" % (tip_date, len(lean), len(retrace_hits))
-    lines = ["莲花模型 · %s ｜样本池 %d｜T+1开盘买" % (tip_date, universe_n), ""]
+    n_fierce = sum(1 for p in picks if p.get("level") == "洗盘坑")
+    title = "莲花平台 · %s 精选池%d（温和%d/洗盘%d）｜莲花重点%d" % (
+        tip_date, len(lean), len(lean) - n_fierce, n_fierce, len(retrace_hits))
+    lines = ["莲花平台 · %s ｜样本池 %d" % (tip_date, universe_n), ""]
 
-    # ===== 第一段：当日推送（最多6只，全部显示）=====
-    lines.append("【一、当日推送】精选池 V2.1 · %s" % tip_date)
+    # ===== 第一段：当日推送（合并一段+类型标签，最多6只）=====
+    lines.append("【一、当日推送】回调再启动 V2.2 · %s" % tip_date)
     if lean:
         for p in lean[:6]:
-            lines.append("%s %s｜涨幅%+.2f%% 深度%.0f%% 萎缩比%.2f%s%s" % (
-                p["code"], p["name"], p["tip_pct"], p["depth"], p["shrink"],
-                _theme(p["code"]), _qty_tag(p)))
+            if p.get("level") == "洗盘坑":
+                # 凶狠洗盘加速型：涨停→天量阴线→跳空坑→坑日买
+                lines.append("%s %s｜凶狠洗盘·涨停%s 跳空%+.1f%% 坑日%.2f买%s" % (
+                    p["code"], p["name"], p.get("big_day", "")[5:],
+                    p.get("gap", 0), p.get("dip_close", 0), _theme(p["code"])))
+            else:
+                # 温和回踩型：原莲花四闸门
+                lines.append("%s %s｜温和回踩·涨幅%+.2f%% 深度%.0f%% 萎缩比%.2f%s%s" % (
+                    p["code"], p["name"], p["tip_pct"], p["depth"], p["shrink"],
+                    _theme(p["code"]), _qty_tag(p)))
         if len(lean) > 6:
             lines.append("…等%d只（详见台账）" % len(lean))
     else:
-        lines.append("今日无标的。四闸门全过者稀少，空仓也是一种操作。")
+        lines.append("今日无标的。回调再启动形态稀少，空仓也是一种操作。")
     lines.append("")
 
     # ===== 第二段：精选池逐日跟踪 =====
@@ -538,13 +596,20 @@ def main():
         name = x.get("name", "")
         if not code or code == "000000":
             continue
-        # 第一段：当日原始买点
+        # 第一段①：温和回踩型（当日原始买点）
         try:
             sig = scan_one(ctx, code, name)
             if sig:
                 picks.append(sig)
         except Exception as e:
             print("[lotus] %s 原始买点扫描异常: %s" % (code, e), flush=True)
+        # 第一段②：凶狠洗盘加速型（V2.2 平台化，坑日收盘买）
+        try:
+            fg = scan_fierce(ctx, code, name)
+            if fg:
+                picks.append(fg)
+        except Exception as e:
+            print("[lotus] %s 洗盘坑扫描异常: %s" % (code, e), flush=True)
         # 第三段：莲花重点1 江南化工式二次买点
         try:
             rh = scan_retrace(ctx, code, name)
@@ -553,14 +618,21 @@ def main():
         except Exception as e:
             print("[lotus] %s 二次买点扫描异常: %s" % (code, e), flush=True)
 
-    # 精选池优先；V1.10：精选池内间隔5~6日优先（回溯成功率48.6% vs 3~4日28.3%），
-    # 但不硬剔除3~4日（城地3日/江南4日黄金样本需保留），其次按下探深度
-    picks.sort(key=lambda p: (0 if p["level"] == "精选池" else 1,
-                              0 if p.get("gap", 0) >= 5 else 1, -p["depth"]))
+    # V2.2平台化排序：精选池(温和)/洗盘坑 优先，其次主策略；
+    # 温和型内间隔5~6日优先、按下探深度；洗盘坑按跳空深度排序。
+    def _sort_key(p):
+        lv = p.get("level", "")
+        if lv == "精选池":
+            return (0, 0 if p.get("gap", 0) >= 5 else 1, -p.get("depth", 0))
+        if lv == "洗盘坑":
+            return (0, 0, p.get("gap", 0))  # 跳空越深(负值)排前
+        return (1, 1, -p.get("depth", 0))   # 主策略
+    picks.sort(key=_sort_key)
     retrace_hits.sort(key=lambda r: -r["up_max"])
     n_lean = sum(1 for p in picks if p["level"] == "精选池")
-    print("[lotus] 原始买点命中 %d（精选池%d/主策略%d）；莲花重点1命中 %d" % (
-        len(picks), n_lean, len(picks) - n_lean, len(retrace_hits)), flush=True)
+    n_fierce = sum(1 for p in picks if p["level"] == "洗盘坑")
+    print("[lotus] 平台命中 %d（温和精选池%d/洗盘坑%d/主策略%d）；莲花重点1命中 %d" % (
+        len(picks), n_lean, n_fierce, len(picks) - n_lean - n_fierce, len(retrace_hits)), flush=True)
 
     # 落台账（仅原始买点，保持统一回溯口径；莲花重点1摘要放 extra）
     tip_date = picks[0]["tip_date"] if picks else ctx.today
