@@ -1,29 +1,29 @@
 {
-  "generated_at": "2026-12-15T11:41:48+08:00",
+  "generated_at": "2026-12-15T13:34:27+08:00",
   "results": [
     {
       "name": "low_shadow2",
       "label": "低位上影模型2（双栏拆分·低位栏）",
       "exit": 0,
-      "seconds": 102.3
+      "seconds": 64.0
     },
     {
       "name": "lingpei",
       "label": "领湃模型 B_V3.4.1（前置试探·回落企稳）",
       "exit": 0,
-      "seconds": 470.1
+      "seconds": 497.9
     },
     {
       "name": "yida",
       "label": "怡达模型（阴跌+平台温和放量·D2提示）",
       "exit": 0,
-      "seconds": 145.4
+      "seconds": 100.3
     },
     {
       "name": "powei",
       "label": "破位后上涨模型（假破位收复）",
       "exit": 0,
-      "seconds": 4.4
+      "seconds": 6.6
     }
   ],
   "settlements": [
