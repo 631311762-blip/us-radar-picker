@@ -16,8 +16,11 @@ prefilter.py —— 共同前置层入口（合并流水线第一步，全局强
                         微信推送时给「临近披露」的入选股票加醒目标识，不影响选股。
   ⑦ 大解禁剔除       : 生成 unlock_exclude.json（过去+未来 30 天内「解禁股数/
                         总股本 ≥ 10%」的股票；每周六识别，周中复用）。
+  ⑨ 治理黑天鹅剔除   : 生成 governance_exclude.json（核心高管辞职/被调查/留置/
+                        涉嫌犯罪 + 海外司法起诉手工黑名单，如利通电子；滚动365天
+                        + 手工永久项，补齐国内立案集查不到海外起诉的漏洞）。
 
-  ② ③ ⑤ ⑦ 属于「准入剔除」，在样本池生成阶段物理生效 —— 样本池里根本不含这些
+  ② ③ ⑤ ⑦ ⑨ 属于「准入剔除」，在样本池生成阶段物理生效 —— 样本池里根本不含这些
   代码，任何下游模型（哪怕自身没写立信/ST 判断）都不可能选到，实现
   「即使模型条件里没有，也是遗漏补上」的强制约束。
 
@@ -124,6 +127,8 @@ def main():
     ap.add_argument("--no-lixin", action="store_true", help="跳过立信排除集更新，复用已有")
     ap.add_argument("--no-regulatory", action="store_true", help="跳过监管立案排除集更新，复用已有")
     ap.add_argument("--no-unlock", action="store_true", help="跳过大解禁排除集更新，复用已有")
+    ap.add_argument("--no-governance", action="store_true", help="跳过治理黑天鹅排除集更新，复用已有")
+    ap.add_argument("--gov-full", action="store_true", help="治理黑天鹅公告扫描滚动一年基线（首次建库）")
     ap.add_argument("--reg-full", action="store_true", help="监管立案扫描滚动一年基线（首次建库）")
     ap.add_argument("--no-report-risk", action="store_true", help="跳过定期报告预约披露日历刷新，复用已有")
     ap.add_argument("--no-themes", action="store_true", help="跳过同花顺题材库刷新/每日题材行情（调试）")
@@ -318,7 +323,37 @@ def main():
                    "选股不受阻断，但可能遗漏本周新增解禁标的。"
                    % (e, len(unlock)))
 
-    # ---- 条件③ + 生成样本池（ST 名称硬剔除 + 立信/监管立案/大解禁物理剔除） ----
+    # ---- 条件⑨：治理黑天鹅排除集（核心高管异动 + 海外司法起诉，手工黑名单永久生效）----
+    # 周刷新重建公告扫描基线；周中复用。手工 MANUAL_VETO（如利通电子海外起诉）
+    # 由 governance 模块内置，任何模式下都生效，不依赖本次是否扫描。
+    if args.no_governance:
+        gov = cm.load_governance_exclude()
+        print("[prefilter] 显式 --no-governance：复用治理黑天鹅排除集 %d 只" % len(gov))
+        meta["governance_count"] = len(gov)
+        meta["governance_reused"] = True
+    else:
+        try:
+            import governance as gv
+            gmode = "full" if (args.gov_full or weekly_refresh
+                               or not os.path.exists(cm.GOVERNANCE_JSON)) else "incremental"
+            _, gstats = gv.build(mode=gmode, verbose=True)
+            meta["governance_count"] = gstats.get("total_excluded", 0)
+            meta["governance_stats"] = gstats
+            meta["governance_reused"] = False
+            if gstats.get("scan_empty"):
+                _alert("治理黑天鹅公告扫描为空",
+                       "公告接口本次返回 0 条（可能限流）；手工治理黑名单仍生效、"
+                       "未释放任何标的，但新增的核心高管异动可能漏检。")
+        except Exception as e:
+            gov = cm.load_governance_exclude()
+            print("[prefilter] 治理黑天鹅排除集刷新失败，复用 %d 只：%s" % (len(gov), e))
+            meta["governance_count"] = len(gov)
+            meta["governance_reused"] = True
+            meta["governance_error"] = str(e)
+            _alert("治理黑天鹅排除集刷新失败",
+                   "%s。已复用上次结果（%d 只），手工黑名单仍生效。" % (e, len(gov)))
+
+    # ---- 条件③ + 生成样本池（ST 名称硬剔除 + 立信/监管立案/大解禁/治理黑天鹅物理剔除） ----
     # 日增量复用缓存 base_universe.json（prefer_snapshot，仅腾讯补当日价）；
     # 周刷新从实时列表拉取并刷新 base_universe.json。--no-fast-universe 在日增量下仍可关闭快照优先。
     universe = cm.get_universe(prefer_snapshot=(not refresh_base_snapshot) and fast_universe)  # 内部已应用 ST + 立信 + 监管立案 + 大解禁 剔除
@@ -512,8 +547,8 @@ def main():
     meta["kline_source_status"] = cm.kline_source_status()
     cm.save_meta(meta)
     print("[prefilter] 完成：模式=%s，样本池 %d 只，立信排除 %d 只（%s），"
-          "监管立案排除 %d 只（%s），大解禁排除 %d 只（%s），财报窗口 %s 只，"
-          "trading_day=%s，模型放行=%s（%s），来源=%s，降级=%s，告警=%d 条"
+          "监管立案排除 %d 只（%s），大解禁排除 %d 只（%s），治理黑天鹅排除 %d 只（%s），"
+          "财报窗口 %s 只，trading_day=%s，模型放行=%s（%s），来源=%s，降级=%s，告警=%d 条"
           % ("周刷新" if weekly_refresh else "日增量",
              len(universe), meta.get("lixin_count", 0),
              "复用" if meta.get("lixin_reused") else "全量重扫",
@@ -521,6 +556,8 @@ def main():
              "复用" if meta.get("regulatory_reused") else "全量重扫",
              meta.get("unlock_count", 0),
              "复用" if meta.get("unlock_reused") else "重建",
+             meta.get("governance_count", 0),
+             "复用" if meta.get("governance_reused") else "刷新",
              (meta.get("report_risk") or {}).get("in_window", "-"), is_td,
              meta["models_ready"], meta["model_gate"].get("reason"),
              meta["universe_source"], meta["degraded"], len(ALERTS)))

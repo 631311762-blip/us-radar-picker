@@ -40,6 +40,7 @@ META_JSON = os.path.join(STATE_DIR, "meta.json")
 LIXIN_JSON = os.path.join(STATE_DIR, "lixin_exclude.json")
 REGULATORY_JSON = os.path.join(STATE_DIR, "regulatory_exclude.json")
 UNLOCK_JSON = os.path.join(STATE_DIR, "unlock_exclude.json")
+GOVERNANCE_JSON = os.path.join(STATE_DIR, "governance_exclude.json")   # 条件⑨ 治理黑天鹅（核心高管异动/海外起诉）
 os.makedirs(KLINE_DIR, exist_ok=True)
 
 
@@ -83,6 +84,31 @@ def load_lixin_exclude():
             return set(json.load(fh).get("codes", []))
     except Exception:
         return set()
+
+
+def load_governance_exclude(today=None):
+    """读取「治理黑天鹅排除集」（由 governance.py 生成）。
+
+    含两部分：公告自动扫描（核心高管辞职/被调查/留置/涉嫌犯罪，滚动窗口）
+    + 手工永久黑名单（海外司法起诉等国内接口查不到的，如利通电子）。
+    即使文件缺失，governance 模块内置的 MANUAL_VETO 仍会返回，确保海外
+    起诉这类黑天鹅不会因为排除集文件未生成而漏掉（fail-safe）。
+    """
+    try:
+        import governance as _gov
+        return _gov.load_governance_exclude(today)
+    except Exception:
+        # 模块不可用时的兜底：至少读文件里的 codes + manual_veto
+        codes = set()
+        if os.path.exists(GOVERNANCE_JSON):
+            try:
+                with open(GOVERNANCE_JSON, "r", encoding="utf-8") as fh:
+                    d = json.load(fh)
+                codes |= set(d.get("codes") or [])
+                codes |= set(d.get("manual_veto") or {})
+            except Exception:
+                pass
+        return codes
 
 
 def load_unlock_exclude(today=None):
@@ -486,12 +512,14 @@ def check_base_universe_health(rows=None):
 
 
 def get_universe(verbose=True, apply_lixin=True, apply_regulatory=True,
-                 apply_unlock=True, force_snapshot=False, prefer_snapshot=False):
+                 apply_unlock=True, apply_governance=True,
+                 force_snapshot=False, prefer_snapshot=False):
     """东方财富全市场列表，应用硬共识剔除，返回统一结构的样本池。
 
     apply_lixin=False 时跳过立信剔除；apply_regulatory=False 时跳过「近一年
-    监管立案/涉嫌违法」剔除；apply_unlock=False 时跳过「大额限售解禁」剔除。
-    三者仅用于生成对应排除集时避免循环引用。
+    监管立案/涉嫌违法」剔除；apply_unlock=False 时跳过「大额限售解禁」剔除；
+    apply_governance=False 时跳过「治理黑天鹅（核心高管异动/海外起诉）」剔除。
+    四者仅用于生成对应排除集时避免循环引用。
 
     返回字段：code, name, board, price, pct(涨跌幅%), turnover(换手%),
              mktcap(总市值), float_mktcap(流通市值), vr(量比)。
@@ -513,7 +541,8 @@ def get_universe(verbose=True, apply_lixin=True, apply_regulatory=True,
     lixin = load_lixin_exclude() if apply_lixin else set()
     regulatory = load_regulatory_exclude() if apply_regulatory else set()
     unlock = load_unlock_exclude() if apply_unlock else set()
-    st_drop = lixin_drop = regulatory_drop = unlock_drop = 0
+    governance = load_governance_exclude() if apply_governance else set()
+    st_drop = lixin_drop = regulatory_drop = unlock_drop = governance_drop = 0
 
     # 快照优先快路径：仅当调用方要求且快照通过健康校验时启用。
     if prefer_snapshot and not force_snapshot:
@@ -622,6 +651,9 @@ def get_universe(verbose=True, apply_lixin=True, apply_regulatory=True,
         if code in unlock:           # 条件⑦：近 ±30 天大额限售解禁 物理剔除
             unlock_drop += 1
             continue
+        if code in governance:      # 条件⑨：治理黑天鹅（核心高管异动/海外起诉）物理剔除
+            governance_drop += 1
+            continue
         rows.append({
             "code": code, "name": nm, "board": r.get("board") or board_of(code),
             "price": _to_float(r.get("f2")),
@@ -659,8 +691,9 @@ def get_universe(verbose=True, apply_lixin=True, apply_regulatory=True,
                   % (priced, len(rows), filled))
     if verbose:
         print("[common] 全市场样本池：%d 只（ST/次新剔除 %d，立信剔除 %d，"
-              "监管立案剔除 %d，大解禁剔除 %d）"
-              % (len(rows), st_drop, lixin_drop, regulatory_drop, unlock_drop))
+              "监管立案剔除 %d，大解禁剔除 %d，治理黑天鹅剔除 %d）"
+              % (len(rows), st_drop, lixin_drop, regulatory_drop, unlock_drop,
+                 governance_drop))
     LAST_UNIVERSE_STATUS.clear()
     LAST_UNIVERSE_STATUS.update({
         "source": "snapshot" if used_fallback else "realtime",
@@ -669,6 +702,7 @@ def get_universe(verbose=True, apply_lixin=True, apply_regulatory=True,
         "lixin_drop": lixin_drop,
         "regulatory_drop": regulatory_drop,
         "unlock_drop": unlock_drop,
+        "governance_drop": governance_drop,
     })
     return rows
 
