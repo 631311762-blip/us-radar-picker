@@ -151,6 +151,15 @@ def is_limit_up(close, prev_close, code, tol=0.01):
     return float(close) >= limit_price - tol
 
 
+def is_limit_down(close, prev_close, code, tol=0.01):
+    """V2.4：按板块判定「跌停收盘」。主板10%/双创20%/北交所30%，跌停价+tol 内视为跌停。
+    用于排除坑日跌停封死的真杀跌票（非洗盘）。"""
+    if prev_close is None or prev_close <= 0:
+        return False
+    limit_price = round(float(prev_close) * (1 - limit_rate(code)), 2)
+    return float(close) <= limit_price + tol
+
+
 def scan_one(ctx, code, name):
     """【第一段】当日莲花原始买点：返回命中信号 dict 或 None。"""
     bars = _load_bars(ctx, code, 120)
@@ -252,6 +261,10 @@ def scan_fierce(ctx, code, name):
             # 坑日收盘须仍低于前收（跳空后未收复）；不看当日开收关系——
             # 证通11-20跳空-9.9%后收5.74>开5.54(相对开盘涨)但较前收仍跌6.7%，属有效坑
             if c[dip] >= c[dip - 1]:
+                continue
+            # V2.4：排除坑日跌停封死（真杀跌出货，非洗盘）。证通坑日收-6.67%通过；
+            # 梦网科技/龙版传媒坑日跌停-9.94%/-9.98%被剔除。注意跳空深不算，看收盘是否跌停。
+            if is_limit_down(c[dip], c[dip - 1], code):
                 continue
             return dict(
                 code=code, name=name,
@@ -514,7 +527,7 @@ def build_push(ctx, picks, universe_n, tip_date, retrace_hits, track_groups, tra
     lines = ["莲花平台 · %s ｜样本池 %d" % (tip_date, universe_n), ""]
 
     # ===== 第一段：当日推送（合并一段+类型标签，最多6只）=====
-    lines.append("【一、当日推送】回调再启动 V2.3 · %s" % tip_date)
+    lines.append("【一、当日推送】回调再启动 V2.4 · %s" % tip_date)
     if lean:
         for p in lean[:6]:
             if p.get("level") == "洗盘坑":
