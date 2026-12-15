@@ -44,7 +44,7 @@ except Exception as _e:
 CACHE_DIR = os.path.join(_REPO, "common", "state", "theme_attr")
 MIN_DAYS = 8
 LOOKBACK = 30            # 回溯交易日数
-CACHE_VERSION = 10       # v10：真龙头豁免R门槛(爆发≥10%即使R<0.6也认龙头)；v9=统一标签格式题材·R·涨段·跌段+取消不同步清退；v8=龙头只认当日动态第一
+CACHE_VERSION = 11       # v11：涨段/跌段超额改为最近5交易日滚动计算(取代题材峰值切段)，修复"涨停却判涨少"；v10=真龙头豁免R门槛；v9=统一标签格式+取消不同步清退
 
 try:
     import theme_store as _TS
@@ -217,22 +217,44 @@ def _corr(da, db):
     return float(np.corrcoef(a, b)[0, 1])
 
 
+# v11 滚动超额窗口（交易日）。2026-12-15 用户定：跟涨/退潮强弱一律看最近窗口，
+#   不再用题材历史峰值切段——峰值切段会把最新暴涨（涨停）永远划进"退潮段"，
+#   导致"涨停却判涨少/跟涨弱"的误判（联芸科技、贵州燃气均踩坑）。
+ROLL_WIN = 5
+
+
 def _seg(da, db):
-    """分段归因：以题材池累计涨幅峰值为界"""
+    """滚动超额归因（v11，全模型统一）：up/dn 都取自最近 ROLL_WIN 个交易日。
+
+    up（涨段）= 近N日 个股涨幅 − 题材池涨幅：正=跟涨强(龙头/领涨)，负=涨少。
+    dn（跌段）= 近N日中"题材池下跌日"的（个股日收益 − 池日收益）均值：
+                正=退潮抗跌，负=退潮跌多；若近N日池未跌过，退化为最近3日整体超额。
+    这样最新一天的涨停/大跌都会立即反映在标签里，不再被历史峰值日绑架。
+    """
     common = sorted(set(da) & set(db))
     if len(common) < MIN_DAYS:
         return None
     pa, pb = [da[d] for d in common], [db[d] for d in common]
-    cum_b = np.cumsum([pb[i] / pb[i - 1] - 1 for i in range(1, len(pb))])
-    peak = int(np.argmax(cum_b)) + 1
-    if peak <= 0 or peak >= len(common):
-        return None
-    pool_up = (pb[peak] / pb[0] - 1) * 100
-    stock_up = (pa[peak] / pa[0] - 1) * 100
-    pool_dn = (pb[-1] / pb[peak] - 1) * 100
-    stock_dn = (pa[-1] / pa[peak] - 1) * 100
-    return {"up": stock_up - pool_up, "dn": stock_dn - pool_dn,
-            "peak": common[peak]}
+    n = min(ROLL_WIN, len(common) - 1)
+    i0 = len(common) - 1 - n
+    # 涨段：最近 n 日累计涨幅超额
+    pool_up = (pb[-1] / pb[i0] - 1) * 100
+    stock_up = (pa[-1] / pa[i0] - 1) * 100
+    up = stock_up - pool_up
+    # 跌段：最近 n 日中池下跌日的个股超额均值
+    dn_vals = []
+    for k in range(i0 + 1, len(common)):
+        pr = pb[k] / pb[k - 1] - 1
+        if pr < 0:
+            sr = pa[k] / pa[k - 1] - 1
+            dn_vals.append((sr - pr) * 100)
+    if dn_vals:
+        dn = float(np.mean(dn_vals))
+    else:
+        # 池近 n 日未跌：用最近3日整体超额作为观察（弱信号）
+        j0 = max(0, len(common) - 4)
+        dn = ((pa[-1] / pa[j0] - 1) - (pb[-1] / pb[j0] - 1)) * 100
+    return {"up": up, "dn": dn, "peak": common[-1]}
 
 
 def _level(corr, seg):
