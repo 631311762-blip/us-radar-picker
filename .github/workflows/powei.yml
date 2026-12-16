@@ -51,7 +51,6 @@ jobs:
         env:
           PUSHPLUS_TOKEN: ${{ secrets.PUSHPLUS_TOKEN }}
           SERVERCHAN_SENDKEY: ${{ secrets.SERVERCHAN_SENDKEY }}
-          PUSH_SILENT: "1"   # 2026-12-16 推送收敛：前置层只算不发
           KZ_DATA_DIR: kaizhong/state
           KLINE_BATCH_BUDGET: ${{ vars.KLINE_BATCH_BUDGET || '300' }}
           LIST_FETCH_DEADLINE: ${{ vars.LIST_FETCH_DEADLINE || '300' }}
@@ -60,7 +59,6 @@ jobs:
       - name: 运行破位后上涨模型（只读行情库）
         env:
           PUSHPLUS_TOKEN: ${{ secrets.PUSHPLUS_TOKEN }}
-          PUSH_SILENT: "1"   # 2026-12-16 推送收敛：只算不发
           COMMON_OFFLINE: "1"
           STATE_DIR: powei/state
         working-directory: powei

@@ -1,54 +1,96 @@
-name: A股四大模型·每日轻量编排
-# 背景（2026-12-10 根因）：
-#   1) 统一流水线原先「一次跑全部模型」：怡达/莲花/破位/奥雅 + 其它模型并行。
-#      其中奥雅(registry: zhushanglang, oya_model.py) 单次实测需 30~60 分钟，
-#      叠加多模型并行，整批 job 常在 50 分钟附近被 runner 回收（日志 BlobNotFound），
-#      导致怡达/莲花/破位也没能回写、没推送。
-#   2) GitHub schedule 会延迟 12~15 小时甚至漏触发（平台问题，无法根治）。
+name: A股四大模型·每日分别运行（共享行情库 / 各自出结果 / 各自推送）
+
+# =========================================================================
+# 2026-12-16 重构根因：
+#   此前合并链路 a-share-pipeline 一次跑 6 模型 + 慢奥雅(30~60min)，整批 job
+#   约 50 分钟被 runner 回收；加上 12-16 "推送收敛"把四模型 PUSH_SILENT=1、
+#   改由 daily_digest 合并推一条 —— 结果合并链路自检失败、daily_digest 未跑、
+#   四模型又被静默，当天一条微信都没发出去。
 #
-# 本编排（轻量、隔离、可靠）：
-#   - 用「统一流水线 --only yida,lotus,powei」跑 3 个快模型：只跑一次共同前置层(prefilter)，
-#     刷新共享K线缓存后并行跑 3 模型 + 回写；不含慢奥雅，单次约 10~15 分钟，稳定。
-#   - 奥雅单独走 stock-v3-daily.yml（奥雅自有快速闭环，实测约 19 分钟，今日已验证成功）。
-#   两条链路各自独立、失败隔离；推送各有去重，重复触发不会重复推送。
+# 本编排改为「分别跑、分别推」（用户 12-16 定）：
+#   1) 共用前置层只跑一次：本 job 自己跑 common/prefilter.py 刷新共享行情库并回写，
+#      确保行情库是当日（四个模型随后只读这一份，不再各自联网抓全市场）。
+#   2) 再分别 dispatch 四个独立 workflow：yida / lotus / powei / stock-v3-daily，
+#      每个独占 runner、失败互不影响、各自出结果、各自推送微信。
+#   3) 推送闸门 push_guard 保留：工作日 16:00–17:30 时间窗 + 同模型当日去重。
+#      故本编排定在 16:05 点火，前置层约 5~10 分钟，四模型推送落在窗口内。
 #
-# 触发：
-#   - 首选 cron-job.org 于北京时间 15:40 准点 dispatch 本 workflow（秒级，避开 GitHub 延迟）。
-#   - schedule 仅作兜底（会被延迟，但 precheck/去重保证不重复推送）。
+# 触发：cron-job.org 北京 16:05 dispatch 本 workflow（秒级，避开 GitHub 延迟）。
+#       GitHub schedule 仅兜底（会延迟，push_guard 按天去重保证不重复推送）。
+# =========================================================================
 
 on:
   workflow_dispatch: {}
   schedule:
-    - cron: '10 7 * * 1-5'   # 北京 15:10 兜底
-    - cron: '40 7 * * 1-5'   # 北京 15:40 兜底
-    - cron: '20 8 * * 1-5'   # 北京 16:20 兜底
+    - cron: '5 8 * * 1-5'    # 北京 16:05 兜底
+    - cron: '35 8 * * 1-5'   # 北京 16:35 兜底
 
 permissions:
-  actions: write   # 需要 dispatch 其它 workflow
-  contents: read
+  actions: write   # dispatch 四个独立 workflow
+  contents: write  # 回写共享行情库
 
 concurrency:
   group: daily-four
   cancel-in-progress: false
 
 jobs:
-  orchestrate:
+  run:
     runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      TZ: Asia/Shanghai
     steps:
-      - name: 触发统一流水线（仅怡达/莲花/破位，含共同前置层）
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          REPO: ${{ github.repository }}
-        run: |
-          # 除奥雅(zhushanglang)外的全部启用模型——奥雅单次30~60min，单独走 stock-v3 快速路径
-          gh api -X POST "repos/$REPO/actions/workflows/a-share-pipeline.yml/dispatches" \
-            -f ref=main -f 'inputs[only_model]=low_shadow2,lingpei,kaizhong,yida,lotus,powei'
-          echo "已触发统一流水线 only=除奥雅外全部模型"
+      - uses: actions/checkout@v4
 
-      - name: 触发奥雅（stock-v3 独立快速路径）
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: 安装依赖
+        run: python3 -m pip install --quiet requests numpy pandas
+
+      # 共用前置层（唯一取数点）：刷新共享行情库 + 立信/ST 排除 + 交易日判定。
+      # 前置层告警不单独发微信（PUSH_DIGEST_ONLY=1），避免与四模型推送混杂。
+      - name: 共用前置层（刷新共享行情库，只跑一次）
+        env:
+          PUSH_DIGEST_ONLY: "1"
+          KZ_DATA_DIR: kaizhong/state
+          KLINE_BATCH_BUDGET: ${{ vars.KLINE_BATCH_BUDGET || '900' }}
+          KLINE_REPAIR_BUDGET: ${{ vars.KLINE_REPAIR_BUDGET || '300' }}
+          KLINE_MIN_COVERAGE: ${{ vars.KLINE_MIN_COVERAGE || '0.90' }}
+          LIST_FETCH_DEADLINE: ${{ vars.LIST_FETCH_DEADLINE || '300' }}
+          KZ_WORKERS: ${{ vars.KZ_WORKERS || '16' }}
+          REPORT_RISK_DAYS: ${{ vars.REPORT_RISK_DAYS || '15' }}
+          UNLOCK_WINDOW_DAYS: ${{ vars.UNLOCK_WINDOW_DAYS || '30' }}
+          UNLOCK_BIG_RATIO: ${{ vars.UNLOCK_BIG_RATIO || '0.10' }}
+          THEME_WORKERS: ${{ vars.THEME_WORKERS || '8' }}
+        run: python3 common/prefilter.py
+
+      # 回写行情库，供四个独立 workflow 只读消费（避免并发重复抓全市场）。
+      - name: 回写共享行情库
+        if: always()
+        run: |
+          git config user.name "daily-four-bot"
+          git config user.email "daily-four-bot@users.noreply.github.com"
+          for p in common/state/market_daily common/state/index_daily.json \
+                   common/state/universe.json common/state/base_universe.json \
+                   common/state/lixin_exclude.json common/state/regulatory_exclude.json \
+                   common/state/unlock_exclude.json common/state/report_calendar.json \
+                   common/state/themes common/state/meta.json kaizhong/state; do
+            [ -e "$p" ] && git add "$p"
+          done
+          git commit -m "daily-four: prefilter state $(date -u +%F) [skip ci]" || echo "无状态变更"
+          git stash push --include-untracked -m "residual-$(date -u +%s)" >/dev/null 2>&1 || true
+          git pull --rebase origin main || true
+          for i in 1 2 3; do git push && break; sleep 5; git pull --rebase origin main || true; done
+
+      # 分别 dispatch 四个独立 workflow：各自读行情库、各自出结果、各自推送。
+      - name: 分别 dispatch 四个独立模型 workflow
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           REPO: ${{ github.repository }}
         run: |
-          gh api -X POST "repos/$REPO/actions/workflows/stock-v3-daily.yml/dispatches" -f ref=main
-          echo "已触发 stock-v3(奥雅)"
+          for wf in yida.yml lotus.yml powei.yml stock-v3-daily.yml; do
+            gh api -X POST "repos/$REPO/actions/workflows/$wf/dispatches" -f ref=main \
+              && echo "已触发 $wf" || echo "触发 $wf 失败"
+          done

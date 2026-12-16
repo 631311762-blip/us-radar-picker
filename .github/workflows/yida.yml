@@ -11,6 +11,7 @@ name: 怡达模型每日流程
 #   1) 手动调试；
 #   2) 被 watchdog.yml（卡死/锁死）与 fallback-2300.yml（23点兜底）在
 #      主流水线当日未成功时调用，按自身代码独立产出。
+# 2026-12-16 恢复各自推送：去掉 PUSH_SILENT；push_guard 时间窗(16:00-17:30)+按天去重仍生效。
 # 独立 concurrency group=yida，不受主流水线 group=a-share-pipeline 的锁约束。
 # 回写带 [skip ci] + pull --rebase，不产生循环/冲突。
 # =========================================================================
@@ -46,7 +47,6 @@ jobs:
       - name: 运行怡达模型（只读行情库）
         env:
           PUSHPLUS_TOKEN: ${{ secrets.PUSHPLUS_TOKEN }}
-          PUSH_SILENT: "1"   # 2026-12-16 推送收敛：只算不发
           COMMON_OFFLINE: "1"
           TZ: Asia/Shanghai
         run: python3 yida/daily_yida.py

@@ -21,8 +21,6 @@ jobs:
       LANG: C.UTF-8
       PYTHONIOENCODING: utf-8
       SERVERCHAN_SENDKEY: ${{ secrets.SERVERCHAN_SENDKEY }}   # 微信推送凭证（不落盘、不入库）
-      # 2026-12-16 推送收敛：奥雅只算不发，收盘后由 daily_digest 统一推一条。
-      PUSH_SILENT: "1"
     steps:
       - name: Checkout
         uses: actions/checkout@v4
