@@ -37,6 +37,7 @@ jobs:
         env:
           PUSHPLUS_TOKEN: ${{ secrets.PUSHPLUS_TOKEN }}
           # 2026-12-17 解除静默：新架构每日收盘后自动推送(与四大模型同步)
+          PUSH_FORCE: "1"    # 临时强制推送验证新架构,推完删除
           TZ: Asia/Shanghai
         run: |
           cd industry_trend
