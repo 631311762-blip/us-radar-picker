@@ -36,7 +36,7 @@ jobs:
       - name: 运行三块共振分析并推送
         env:
           PUSHPLUS_TOKEN: ${{ secrets.PUSHPLUS_TOKEN }}
-          # PUSH_SILENT: "1"   # 临时解除静默以推送12-16结果,推完立即恢复(备份见artifact)
+          PUSH_SILENT: "1"   # 2026-12-16 推送收敛：行业趋势只算不发
           TZ: Asia/Shanghai
         run: |
           cd industry_trend
