@@ -294,6 +294,39 @@ def pit_depth(bars, e):
     return round((1 - pit / high) * 100, 2) if high > 0 else None
 
 
+# 破位质量分(2026-12-15): 破位彻底度0-6分,提示日可见无前视。
+# 全市场回测: 质量>=5分 5日胜率60%/牛股率8.8% vs 全体47%/3%;
+# 仅作标注,不改评分不改排序(加分会稀释Top6牛股赔率,见回测报告)。
+def quality_score(bars, e):
+    """破位彻底度: 破位幅度(0-2)+坑深(0-2)+磨底时长(0-1)+绝望一跌(0-1)。"""
+    day2i = {b["day"]: i for i, b in enumerate(bars)}
+    br = day2i.get(e.get("break_day")); sg = day2i.get(e.get("sig_day"))
+    S = e.get("support")
+    if br is None or sg is None or not S or S <= 0 or br >= sg:
+        return 0
+    q = 0
+    # 破位幅度: 破位日收盘跌破支撑S的幅度
+    if br < len(bars):
+        bd = (S - bars[br]["close"]) / S * 100
+        q += 2 if bd >= 10 else (1 if bd >= 5 else 0)
+    # 坑深: 复用pit_depth
+    pit = pit_depth(bars, e)
+    if pit is not None:
+        q += 2 if pit >= 30 else (1 if pit >= 20 else 0)
+    # 磨底时长: 破位→收复间隔
+    gap = e.get("break_to_sig") or 0
+    q += 1 if gap >= 8 else 0
+    # 绝望一跌v3: 破位日前5日~收复日任一日大阴/深跌(日联3-23型)
+    for j in range(max(1, br - 5), sg + 1):
+        if j >= len(bars) or j < 1:
+            continue
+        b = bars[j]; prev = bars[j - 1]["close"]
+        if (b["close"] / prev - 1) * 100 <= -6 or (b["close"] - b["open"]) / b["open"] * 100 <= -5:
+            q += 1
+            break
+    return q
+
+
 def high_elastic_filter(cands, bars_map):
     """从候选事件里筛高弹性票（提示日当天可见，无前视）。返回带pit的清单。"""
     out = []
@@ -1060,6 +1093,7 @@ def run_review(ctx, max_age=None, top_n=None):
             if e["age"] <= max_age:
                 e["code"] = code; e["name"] = name
                 e["board"] = u.get("board", ""); e["close"] = e.get("sig_close")
+                e["quality"] = quality_score(nb, e)  # 2026-12-15: 破位质量分标注(不改评分)
                 candidates.append(e)
         # 常山北明式形态：当日跳空低开（零额外拉数，复用 nb 与 evs）
         gd = detect_gapdown_washout(nb, code=code, name=name, events=evs)
@@ -1294,8 +1328,9 @@ def _push_report(top_picks, today, positions=None, skipped=0, gapdown_picks=None
             ex_tag += "⚠️板块跟风降权"
         sd = (e.get("sig_day") or "")[5:]
         gentle = "⭐温和放量中阳" if _is_gentle_bull(e) else ""
-        lines.append("- %s %s%s%s ｜ 提示日%s ｜ 评分%d ｜ 支撑%.2f%s" % (
-            e["code"], (e.get("name", "") + _resonance_mark(e["code"]) + _theme_mark(e["code"])), gentle, tag, sd, score_v2(e), e["support"], ex_tag))
+        qual = " ｜ 质量%d/6" % e["quality"] if e.get("quality") is not None else ""
+        lines.append("- %s %s%s%s ｜ 提示日%s ｜ 评分%d%s ｜ 支撑%.2f%s" % (
+            e["code"], (e.get("name", "") + _resonance_mark(e["code"]) + _theme_mark(e["code"])), gentle, tag, sd, score_v2(e), qual, e["support"], ex_tag))
         # 2026-12-08: 三维上下文(大盘/行业联动/消息面)，仅当日提示票
         ctx = build_context_note(e, idx_chg or {}, limitup_by_day or {}, fetch_news=True)
         if ctx:
