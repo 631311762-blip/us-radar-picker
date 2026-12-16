@@ -68,5 +68,22 @@ jobs:
             [ -e "$p" ] && git add "$p"
           done
           git commit -m "lotus state: $(date -u +%F) [skip ci]" || echo "无状态变更"
-          git pull --rebase origin main || true
-          git push || echo "推送状态失败（不影响选股）"
+                    # 2026-12-16 加固: 原 git pull --rebase || true + push||echo 吞失败,
+                    # 导致 state 回写静默丢失(12-14破位持仓入账曾因此永久丢失)。
+                    git fetch origin main
+                    if ! git rebase origin/main; then
+                      git rebase --abort 2>/dev/null || true
+                      git merge origin/main --no-edit -m "merge remote before state push" || echo "merge冲突，尝试直接push"
+                    fi
+                    for i in 1 2 3; do
+                      if git push origin HEAD:main; then
+                        echo "状态回写成功(第${i}次)"
+                        exit 0
+                      fi
+                      echo "push第${i}次失败，重试..."
+                      git fetch origin main
+                      git rebase origin/main || (git rebase --abort 2>/dev/null || true)
+                      sleep 3
+                    done
+                    echo "❌ 状态回写失败：3次push均未成功，state可能丢失"
+                    exit 1
