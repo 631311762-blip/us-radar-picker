@@ -65,7 +65,9 @@ except Exception as _e:
 #   主板(60/00)：封10%涨停价；北交所(8/4)：封30%涨停价；
 #   双创(创业板30/科创板688)：涨幅≥10%（不要求20%涨停，保留10~15%的创业板形态样本）。
 # brk=10.0 为双创涨幅门槛与主板涨停幅度参考，实际判定见 is_limit_up()。
-P_BASE = dict(cv=0.09, amp=0.30, brk=10.0, vr=1.5, gap=(3, 6), vcv=0.50)
+P_BASE = dict(cv=0.09, amp=0.30, brk=10.0, vr=1.5, gap=(3, 6), vcv=0.50,
+              pullback_min=5.0)  # V2.6：提示日收盘距锚点后最高价回撤≥5%，排除连板后未回调的高位反包（设计总院12-15仅1.6%）
+
 # 精选池四闸门：V1.6 起 G1 上限 3%→4%（与 config.json / verify.py / pipeline.py 对齐）
 P_LEAN = dict(body_min=0.3, depth_lo=20, depth_hi=150, tip_lo=-2, tip_hi=4)
 P_WANE = dict(amp15=28.0, cv15=5.0, shrink=1.8)
@@ -189,6 +191,12 @@ def scan_one(ctx, code, name):
                 continue
             depth = (mid - l[t]) / body * 100
             if depth < 0 or not (c[t] >= o[t]):
+                continue
+            # V2.6：距高点回撤约束——提示日收盘距锚点后区间最高价须回撤≥5%，
+            # 确保是"回调挖坑后低吸"而非"连板后没回调就反包追高"。
+            # 设计总院12-15回撤仅1.6%(连板后直接反包)→剔除；黄金样本最低城地6.6%→保留。
+            pullback = (1 - c[t] / float(np.max(h[b:t + 1]))) * 100
+            if pullback < P_BASE["pullback_min"]:
                 continue
             m = v[b + 1:t + 1]
             if len(m) < 3 or (m.std() / m.mean() if m.mean() > 0 else 9) > P_BASE["vcv"]:
@@ -532,7 +540,7 @@ def build_push(ctx, picks, universe_n, tip_date, retrace_hits, track_groups, tra
     lines = ["莲花平台 · %s ｜样本池 %d" % (tip_date, universe_n), ""]
 
     # ===== 第一段：当日推送（合并一段+类型标签，最多6只）=====
-    lines.append("【一、当日推送】回调再启动 V2.5 · %s" % tip_date)
+    lines.append("【一、当日推送】回调再启动 V2.6 · %s" % tip_date)
     if lean:
         for p in lean[:6]:
             if p.get("level") == "洗盘坑":
