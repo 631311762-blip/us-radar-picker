@@ -5,6 +5,8 @@
 ================================================================
 源自怡达股份(300721) 2026-08~11 走势提炼，全A股回溯验证。
 
+【版本】v7.8 断供判定众数修复版（2026-12-16）—— 历史沿革见下
+  · v7.8：修复v7.2断供校验被绕过的bug——旧版只取allsig首个有K线票的末日,若该票恰更新到当日而多数票停昨日,会误判未断供、静默推空(12-15实测850信号全12-14但警告未触发)。改为取所有票K线末日众数。
 【版本】v7.2 行情断供校验版（2026-12-15）—— 历史沿革见下
   · v7.2：工作日行情库末日<系统当日时，推送醒目警告"数据断供"，杜绝静默推空(12-11/12-14断供加固)。
 【版本】v7.1 高危区回撤止盈版（2026-11-30）—— 历史沿革见下
@@ -717,12 +719,33 @@ def _push_two_section(ctx, picks, universe, cfg):
     #    绝不用max(台账signal)冒充当天——否则流水线失败当天会把昨日信号重推。
     #    第二段历史跟踪的终点=样本K线真实末日(latest_date)，与系统当日可能不同(周末/停牌)。
     latest_signal = today_full
+    # ★v7.8 断供判定修复：旧版只取 allsig 里"第一个有K线的票"的末日并 break，
+    #   若该票恰好更新到当日(而多数票仍停在昨日)，会误判为"未断供"、绕过断供警告
+    #   (2026-12-15实测:850信号全是12-14,但首票有12-15数据→警告未触发)。
+    #   改为取【所有票K线末日的众数】，代表绝大多数票的真实数据覆盖日；
+    #   并列时取较小日期(宁可误报断供，也不静默推空)。
     latest_date = today_full
-    for (code, _), sig in allsig.items():
-        b = kit.cm.load_kline(code, offline=True)
-        if b:
-            latest_date = str(b[-1]["date"])
-            break
+    try:
+        from collections import Counter as _Counter
+        _ends = []
+        for (code, _), sig in allsig.items():
+            b = kit.cm.load_kline(code, offline=True)
+            if b:
+                _ends.append(str(b[-1]["date"]))
+        if _ends:
+            _cnt = _Counter(_ends)
+            _maxn = max(_cnt.values())
+            latest_date = min(d for d, n in _cnt.items() if n == _maxn)
+    except Exception:
+        # 兜底：取所有末日的最小值
+        try:
+            _ends = [str(kit.cm.load_kline(c, offline=True)[-1]["date"])
+                     for (c, _), s in allsig.items()
+                     if kit.cm.load_kline(c, offline=True)]
+            if _ends:
+                latest_date = min(_ends)
+        except Exception:
+            pass
 
     # ★v7.2 行情库末日校验（2026-12-15 断供加固）：
     #   工作日若行情库末日 < 系统当日，说明上游抓数失败(如12-11/12-14静默断供)，
