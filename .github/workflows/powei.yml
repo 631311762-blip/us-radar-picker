@@ -22,7 +22,12 @@ name: 破位后上涨模型每日流程
 # =========================================================================
 
 on:
-  workflow_dispatch: {}
+  workflow_dispatch:
+    inputs:
+      force:
+        description: "强制推送（绕过16:00-17:30时间窗与当日去重，紧急补发用）"
+        required: false
+        default: "false"
 
 permissions:
   contents: write
@@ -60,6 +65,7 @@ jobs:
         env:
           PUSHPLUS_TOKEN: ${{ secrets.PUSHPLUS_TOKEN }}
           COMMON_OFFLINE: "1"
+          PUSH_FORCE: ${{ inputs.force == 'true' && '1' || '0' }}
           STATE_DIR: powei/state
         working-directory: powei
         run: |

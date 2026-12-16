@@ -3,7 +3,12 @@ name: stock-v3 每日选股闭环
 on:
   # 2026-11-10：主升浪已并入统一流水线 a-share-pipeline.yml（同 runner、同 cron 16:05），
   # 本文件不再需要定时自动跑；保留 workflow_dispatch 仅作手动触发兜底（紧急补跑用）。
-  workflow_dispatch: {}   # 允许在 Actions 页面手动触发（调试/兜底用）
+  workflow_dispatch:
+    inputs:
+      force:
+        description: "强制推送（绕过16:00-17:30时间窗与当日去重，紧急补发用）"
+        required: false
+        default: "false"   # 允许在 Actions 页面手动触发（调试/兜底用）
 
 permissions:
   contents: write        # 允许本 workflow 把每日选股结果推回仓库
@@ -53,6 +58,7 @@ jobs:
         working-directory: stock-v3
         env:
           COMMON_OFFLINE: "1"
+          PUSH_FORCE: ${{ inputs.force == 'true' && '1' || '0' }}
         run: python daily_v3.py
         continue-on-error: true   # 推送失败 / 非交易日 ABORT 不阻断后续入库
 

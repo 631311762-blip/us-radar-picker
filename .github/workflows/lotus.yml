@@ -15,7 +15,12 @@ name: 莲花模型每日流程
 
 on:
   # 由 cron-job.org 每日北京15:30 POST dispatch 触发（无原生schedule，避免双重触发）
-  workflow_dispatch: {}
+  workflow_dispatch:
+    inputs:
+      force:
+        description: "强制推送（绕过16:00-17:30时间窗与当日去重，紧急补发用）"
+        required: false
+        default: "false"
 
 permissions:
   contents: write
@@ -45,6 +50,7 @@ jobs:
         env:
           PUSHPLUS_TOKEN: ${{ secrets.PUSHPLUS_TOKEN }}
           COMMON_OFFLINE: "1"
+          PUSH_FORCE: ${{ inputs.force == 'true' && '1' || '0' }}
           TZ: Asia/Shanghai
         run: python3 lotus/daily_lotus.py
 

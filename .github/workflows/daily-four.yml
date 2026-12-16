@@ -20,7 +20,12 @@ name: A股四大模型·每日分别运行（共享行情库 / 各自出结果 /
 # =========================================================================
 
 on:
-  workflow_dispatch: {}
+  workflow_dispatch:
+    inputs:
+      force:
+        description: "强制推送（绕过时间窗与当日去重，紧急补发用；透传给四个模型）"
+        required: false
+        default: "false"
   schedule:
     - cron: '5 8 * * 1-5'    # 北京 16:05 兜底
     - cron: '35 8 * * 1-5'   # 北京 16:35 兜底
@@ -76,8 +81,9 @@ jobs:
                    common/state/universe.json common/state/base_universe.json \
                    common/state/lixin_exclude.json common/state/regulatory_exclude.json \
                    common/state/unlock_exclude.json common/state/report_calendar.json \
-                   common/state/themes common/state/meta.json kaizhong/state; do
-            [ -e "$p" ] && git add "$p"
+                   common/state/themes kaizhong/state; do
+            # 跳过被 .gitignore 忽略的路径（如 meta.json），否则 git add 报错中断（bash -e）
+            [ -e "$p" ] && git add "$p" 2>/dev/null || true
           done
           git commit -m "daily-four: prefilter state $(date -u +%F) [skip ci]" || echo "无状态变更"
           git stash push --include-untracked -m "residual-$(date -u +%s)" >/dev/null 2>&1 || true
@@ -85,12 +91,22 @@ jobs:
           for i in 1 2 3; do git push && break; sleep 5; git pull --rebase origin main || true; done
 
       # 分别 dispatch 四个独立 workflow：各自读行情库、各自出结果、各自推送。
+      # 2026-12-16 教训：回写步骤曾因 git add 被 ignore 文件报错中断，导致本步骤被跳过、
+      # 四模型没跑、零推送。推送绝不能被回写失败阻断，故加 if: always()。
       - name: 分别 dispatch 四个独立模型 workflow
+        if: always()
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           REPO: ${{ github.repository }}
         run: |
+          FORCE="${{ inputs.force }}"
           for wf in yida.yml lotus.yml powei.yml stock-v3-daily.yml; do
-            gh api -X POST "repos/$REPO/actions/workflows/$wf/dispatches" -f ref=main \
-              && echo "已触发 $wf" || echo "触发 $wf 失败"
+            if [ "$FORCE" = "true" ]; then
+              gh api -X POST "repos/$REPO/actions/workflows/$wf/dispatches" \
+                -f ref=main -f 'inputs[force]=true' \
+                && echo "已触发 $wf (force=true)" || echo "触发 $wf 失败"
+            else
+              gh api -X POST "repos/$REPO/actions/workflows/$wf/dispatches" -f ref=main \
+                && echo "已触发 $wf" || echo "触发 $wf 失败"
+            fi
           done
