@@ -279,12 +279,17 @@ def main():
         print("\n[提示] 今日无符合奥雅形态的新提示日，将推送空榜说明+历史跟踪。")
     # 同一基准日、同一份清单已成功推送过 → 跳过（避免重复推送吃掉当天额度）
     cur_codes = sorted(p["code"] for p in latpicks)
-    if "--force-push" not in sys.argv:
+    # 2026-12-16 修复：workflow 的 PUSH_FORCE=1 等同 --force-push；且去重只认
+    # 「真正送达」的记录，排除 msg 含"跳过"的假成功(wechat_push 闸门跳过曾写 ok=True)。
+    force_push = ("--force-push" in sys.argv) or (os.environ.get("PUSH_FORCE", "") == "1")
+    if not force_push:
         try:
             with open(logf, encoding="utf-8") as fp:
                 for line in fp:
                     rec = json.loads(line)
-                    if (rec.get("ok") and rec.get("date") == r["base_date"]
+                    rec_msg = str(rec.get("msg", ""))
+                    real_ok = bool(rec.get("ok")) and ("跳过" not in rec_msg)
+                    if (real_ok and rec.get("date") == r["base_date"]
                             and rec.get("picks") == cur_codes):
                         print(f"\n[SKIP] {r['base_date']} 同一份清单已于 {rec.get('ts')} "
                               f"推送成功，本次跳过（加 --force-push 可强推）")
@@ -403,7 +408,8 @@ def main():
     logf = os.path.join(HERE, "push_log.jsonl")
     with open(logf, "a", encoding="utf-8") as fp:
         fp.write(json.dumps(dict(ts=datetime.datetime.now().isoformat(timespec="seconds"),
-                                 date=r["base_date"], ver=ver, ok=bool(ok), msg=str(msg),
+                                 date=r["base_date"], ver=ver,
+                                 ok=(bool(ok) and ("跳过" not in str(msg))), msg=str(msg),
                                  picks=cur_codes,
                                  dsc=[p.get("dsc", 99) for p in latpicks]),
                             ensure_ascii=False) + "\n")

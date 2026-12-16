@@ -81,7 +81,9 @@ def recording_allowed(now=None, quote_date=None):
     if quote_date is None:
         try:
             import common_lib as cm       # 惰性导入，避免拖重 pick_rules
-            quote_date = cm.latest_quote_date()
+            # 2026-12-16 修复：离线模式(COMMON_OFFLINE=1)禁止联网，latest_quote_date()
+            # 抓样本K线会返回 None → 误判"行情未更新"跳过台账登记。改读本地行情库末日。
+            quote_date = cm.latest_quote_date_fast()
         except Exception as _e:
             return False, "无法确认交易日（%s），谨慎起见不登记台账" % _e
     if not quote_date or quote_date != today:
