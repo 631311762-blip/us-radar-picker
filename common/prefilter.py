@@ -435,6 +435,22 @@ def main():
                 workers=cm.KLINE_WORKERS, quote_date=quote_date,
                 materialize_codes=materialize_codes, budget=repair_budget)
             repair["stats"] = cm.kline_stats()
+        # 2026-12-16 用户定：行情库不新就优先把它更新到最新，不能只补一轮就放弃。
+        # 第二轮用「当日快照重写 + 批量补缺」，把上一轮快照漏掉/写坏的标的再拉一次。
+        if not ready and is_td:
+            print("[prefilter] 行情库仍未到最新（%s），第二轮优先补数…" % reason,
+                  flush=True)
+            try:
+                repair["second_snapshot"] = cm.update_today_bars(
+                    market_universe, quote_date, verbose=True)
+            except Exception as e:
+                repair["second_snapshot"] = {"error": str(e)}
+                print("[prefilter] 第二轮快照异常：%s" % e)
+            ok, fail = cm.fetch_klines_batch(
+                market_universe, count=cm.KLINE_CACHE_COUNT,
+                workers=cm.KLINE_WORKERS, quote_date=quote_date,
+                materialize_codes=materialize_codes, budget=repair_budget)
+            repair["second"] = cm.kline_stats()
         meta["kline_repair"] = repair
 
         meta["kline_ok"] = ok
@@ -491,11 +507,37 @@ def main():
         try:
             import theme_store as ts
             theme_stats = {}
-            if weekly_refresh:
+            reg = ts.load_registry() or {}
+            # 2026-12-16 用户定：题材库随流水线更新（股票行上的题材/相关度标识依赖它）。
+            # 原先只在周六 rebuild，若周六那次没跑，成员库会一直停在旧数据；
+            # 因此改为「周六全量 或 成员库缺失/超过 THEME_REBUILD_DAYS 天」就重建。
+            rebuild_days = int(os.environ.get("THEME_REBUILD_DAYS", "7"))
+            age_days = None
+            try:
+                born = reg.get("generated_at") or ""
+                if born:
+                    age_days = (datetime.datetime.now(BJT)
+                                - datetime.datetime.strptime(
+                                    born[:19], "%Y-%m-%d %H:%M:%S")).days
+            except Exception:
+                age_days = None
+            need_rebuild = bool(
+                weekly_refresh or not reg.get("themes")
+                or (age_days is not None and age_days >= rebuild_days))
+            if need_rebuild:
                 workers = int(os.environ.get("THEME_WORKERS", "8"))
+                print("[prefilter] 题材成员库重建（%s，库龄 %s 天）"
+                      % ("周六全量" if weekly_refresh else "超期补建",
+                         age_days if age_days is not None else "未知"), flush=True)
                 theme_stats["rebuild"] = ts.rebuild(workers=workers, verbose=True)
             if ts.load_registry().get("themes"):
                 theme_stats["daily"] = ts.compute_daily(date=quote_date, verbose=True)
+                _dd = (theme_stats["daily"] or {}).get("date")
+                theme_stats["registry_age_days"] = age_days
+                if _dd and quote_date and _dd != quote_date:
+                    theme_stats["stale"] = True
+                    print("[prefilter] 题材行情日期 %s ≠ 当日 %s（行情库刚更新时会滞后一轮）"
+                          % (_dd, quote_date))
             else:
                 theme_stats["daily"] = {"skipped": True, "reason": "membership_missing"}
                 print("[prefilter] 题材成员库为空，跳过每日题材行情；"
