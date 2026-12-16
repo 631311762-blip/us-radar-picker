@@ -3,7 +3,7 @@
  "name": "放宽可买性 + 准突破 + 分数截尾（P4+得分前30%）",
  "registered": "2026-11-08",
  "registered_by": "用户指令（方式2：挂观察名单，走三重验证，不手改模型）",
- "status": "watching",
+ "status": "promote_ready",
  "status_note": "watching=影子跟踪中；await_real=影子已满60条待真实组对照；promote_ready=通过闸门可提交进化；rejected=未通过",
  "definition": {
   "pool": "dsc==0（放量突破日：当日涨≥5% 且 量>2×20日均量）",
@@ -48,11 +48,25 @@
   "db": "shadow_db.jsonl",
   "start_from": "2026-11-06",
   "n_recorded": 27,
-  "n_settled": 58,
+  "n_settled": 67,
   "stat": {
-   "n": 58,
-   "g10": 14.82,
+   "n": 67,
+   "g10": 14.49,
    "hit": 22.4
   }
+ },
+ "evaluated": "2026-12-16T10:55:28",
+ "verdict": {
+  "shadow": {
+   "n": 67,
+   "g10": 14.49,
+   "hit": 22.4
+  },
+  "real": {
+   "n": 232,
+   "g10": 13.37,
+   "hit": 21.6
+  },
+  "gate": "g10均值与命中率双双不低于真实组"
  }
 }

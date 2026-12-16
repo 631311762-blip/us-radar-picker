@@ -3,7 +3,7 @@
  "name": "涨停基因因子降权（lu10/lu20/shrink 减半）",
  "registered": "2026-11-18",
  "registered_by": "用户指令（方式2：影子观察，不手改 factor_fit.json）",
- "status": "watching",
+ "status": "promote_ready",
  "status_note": "watching=影子跟踪中；await_control=试验组已满60条待对照组；promote_ready=通过闸门可提交进化；rejected=未通过",
  "origin": {
   "trigger": "用户反馈「奥雅股份这么好的主升浪你都排名低，模型不完美」，要求调整涨停数评分",
@@ -32,23 +32,37 @@
   "groups": {
    "control": {
     "n_recorded": 126,
-    "n_settled": 54,
+    "n_settled": 66,
     "stat": {
-     "n": 54,
-     "g10": 18.81,
-     "hit": 27.8
+     "n": 66,
+     "g10": 17.02,
+     "hit": 25.8
     }
    },
    "experiment": {
     "n_recorded": 126,
-    "n_settled": 54,
+    "n_settled": 66,
     "stat": {
-     "n": 54,
-     "g10": 18.81,
-     "hit": 27.8
+     "n": 66,
+     "g10": 17.03,
+     "hit": 25.8
     }
    }
   },
   "n_days_recorded": 21
+ },
+ "evaluated": "2026-12-16T10:55:28",
+ "verdict": {
+  "control": {
+   "n": 66,
+   "g10": 17.02,
+   "hit": 25.8
+  },
+  "experiment": {
+   "n": 66,
+   "g10": 17.03,
+   "hit": 25.8
+  },
+  "gate": "试验组 g10 均值与命中率双双不低于对照组"
  }
 }
