@@ -1078,7 +1078,17 @@ def run_review(ctx, max_age=None, top_n=None):
     today = datetime.datetime.now(cm.BJT).strftime("%Y-%m-%d")
 
     # 非交易日：共同层未产出 / 行情未更新 → 直接退出，不推送
-    is_td, qd, _ = cm.check_trading_day()
+    # 2026-12-16 修复：离线模式(COMMON_OFFLINE=1)下 check_trading_day() 内部用
+    # latest_quote_date() 联网抓样本K线，禁止联网时返回 None → 误判"非交易日"跳过，
+    # 导致破位在只读共享行情库的兜底/独立 workflow 里整天不出榜不推送。
+    # 离线时改从本地行情库 manifest 读末日（零网络），与日间统一口径。
+    if os.environ.get("COMMON_OFFLINE") == "1":
+        qd = cm.latest_quote_date_fast()
+        today_bjt = datetime.datetime.now(cm.BJT).strftime("%Y-%m-%d")
+        is_td = bool(qd) and qd == today_bjt
+        log("[离线] 行情末日=%s 当日=%s → 交易日=%s" % (qd, today_bjt, is_td))
+    else:
+        is_td, qd, _ = cm.check_trading_day()
     if not is_td:
         log("非交易日 / 行情未更新（最新日 %s），跳过。" % qd)
         return []
