@@ -66,10 +66,10 @@
     }
   },
   "window_days": 365,
-  "updated_at": "2026-12-16T13:22:09+08:00",
+  "updated_at": "2026-12-16T22:01:43+08:00",
   "stats": {
     "mode": "incremental",
-    "scanned": 14663,
+    "scanned": 15047,
     "new_hits": 6,
     "scan_empty": false,
     "window": "2026-12-06~2026-12-16",
