@@ -492,8 +492,10 @@ def detect(bars, const=None, code=None, name=""):
     N = len(bars)
     events = []
     t = WIN
-    # 循环上限放宽到 N-13：破位后最多 12 日收复，须留到末根以支持「当日刚收复」信号
-    while t < N - 13:
+    # 2026-12-16 修复：原上限 N-13 使信号系统性滞后最少13日(全市场age=13占820个,age=0为0)，
+    # 与「只推age==0当天新信号」矛盾,导致追高。放宽到末根,允许当天收复当日识别。
+    # 支撑锚定 bars[break_idx-WIN:break_idx] 自带历史边界,不需额外尾部留白。
+    while t < N:
         win = bars[t - WIN:t]
         lows = [x["low"] for x in win]; highs = [x["high"] for x in win]
         lo_all = min(lows); hi_all = max(highs); mid = (lo_all + hi_all) / 2
