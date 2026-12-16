@@ -1115,7 +1115,9 @@ def update_today_bars(universe, quote_date, batch=80, verbose=True, overwrite=No
     仅写入 quote_date 当日；返回写入统计。
     """
     if overwrite is None:
-        overwrite = kline_day_final()
+        # 只有「今天」这根才受收盘门槛约束；往日（补跑/回填）已是定稿，照常写入。
+        _today = datetime.now(BJT).strftime("%Y-%m-%d")
+        overwrite = kline_day_final() or (quote_date != _today)
     if not overwrite:
         if verbose:
             print("[common] 未到 15:00（北京），当日 K 线未定稿，本次不写当日行情"
@@ -1219,6 +1221,10 @@ def fetch_klines_batch(universe, count=KLINE_CACHE_COUNT, workers=KLINE_WORKERS,
     complete_codes = set()
     saved = {"inserted": 0, "updated": 0, "shards_written": 0, "invalid": 0}
     final = kline_day_final()   # 当日 K 线是否已收盘定稿（收盘前不落当日那根）
+    # 只对「今天」这根做收盘守门：历史回填/补跑传入的 quote_date 可能是往日，
+    # 那种数据已是定稿，必须照常落库。
+    _today = datetime.now(BJT).strftime("%Y-%m-%d")
+    drop_open_bar = (not final) and quote_date == _today
 
     def flush():
         """分批落盘，限制全市场回填内存，并支持中断后续跑。"""
@@ -1256,7 +1262,7 @@ def fetch_klines_batch(universe, count=KLINE_CACHE_COUNT, workers=KLINE_WORKERS,
                 # 收盘前丢弃「当日那根」：盘中拿到的只是半日快照，落库会被
                 # save_bars 的「已有不覆盖」永久写错，留给收盘后那趟写真实收盘。
                 kept = [b for b in result
-                        if final or not (quote_date and b.get("date") == quote_date)]
+                        if not (drop_open_bar and b.get("date") == quote_date)]
                 if not kept:
                     skip += 1
                     done += 1
