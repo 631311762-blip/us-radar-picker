@@ -77,7 +77,28 @@ jobs:
         run: |
           git config user.name "powei-bot"
           git config user.email "powei-bot@users.noreply.github.com"
-          git add powei/state
-          git commit -m "powei state: $(date -u +%F) [skip ci]" || echo "无状态变更"
-          git pull --rebase origin main || true
-          git push || echo "推送状态失败（不影响选股）"
+          # 修复(2026-12-16): 原只add powei/state, prefilter写的common/state等unstaged变更
+          # 导致git pull --rebase失败→push失败被||echo吞掉→state静默丢失(12-14两只入账丢失)。
+          git add -A
+          if git diff --cached --quiet; then
+            echo "无状态变更，跳过提交"
+          else
+            git commit -m "powei state: $(date -u +%F) [skip ci]" || echo "提交异常，继续同步"
+          fi
+          git fetch origin main
+          if ! git rebase origin/main; then
+            git rebase --abort 2>/dev/null || true
+            git merge origin/main --no-edit -m "merge remote before state push" || echo "merge冲突，尝试直接push"
+          fi
+          for i in 1 2 3; do
+            if git push origin HEAD:main; then
+              echo "状态回写成功(第${i}次)"
+              exit 0
+            fi
+            echo "push第${i}次失败，重试..."
+            git fetch origin main
+            git rebase origin/main || (git rebase --abort 2>/dev/null || true)
+            sleep 3
+          done
+          echo "❌ 状态回写失败：3次push均未成功，持仓入账可能丢失"
+          exit 1
