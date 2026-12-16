@@ -989,14 +989,33 @@ def analyze_three_blocks(resonance_list=None, model_picks=None, radar=None,
             code2theme.setdefault(c, []).append((theme, info.get("etf_code", "")))
             theme2codes.setdefault(theme, []).append(c)
 
+    # ===== 模型样本新鲜度检查（2026-12-16 用户要求）=====
+    # 基准 = 行情库最新交易日（不是系统日历日，隔夜/周末跑也不会误判）。
+    # 各模型台账日期≠基准 → 老样本，整批剔除不参与三块筛选；
+    # 台账样本数=0 → 空样本，记录跳过原因；结果写入 meta 供推送明示。
+    market_date = _latest_market_date(repo_root)
+    model_check = {}   # {模型: {"日期","样本数","状态","原因"}}
     if model_picks is None:
-        model_picks = {
+        _raw = {
             "破位": _latest_ledger("powei", repo_root),
             "莲花": _latest_ledger("lotus", repo_root),
             "奥雅": _latest_oya_ledger(repo_root),
         }
-        if USE_YIDA:   # 需要时开回怡达（默认关闭：样本过多）
-            model_picks["怡达"] = _latest_ledger("yida", repo_root)
+        if USE_YIDA:
+            _raw["怡达"] = _latest_ledger("yida", repo_root)
+        model_picks = {}
+        for model, picks in _raw.items():
+            led_date, led_n = _model_ledger_info(model, repo_root)
+            if led_n <= 0:
+                model_check[model] = {"日期": led_date, "样本数": 0, "状态": "空样本",
+                                      "原因": "今日无样本"}
+            elif market_date and led_date and led_date != market_date:
+                model_check[model] = {"日期": led_date, "样本数": led_n, "状态": "老样本",
+                                      "原因": "数据停留在%s(基准%s)" % (led_date, market_date)}
+            else:
+                model_check[model] = {"日期": led_date, "样本数": led_n, "状态": "当日",
+                                      "原因": ""}
+                model_picks[model] = picks   # 仅当日样本进入候选池
 
     # 候选池 = 四大模型选股（个股由模型选出，本模型不独立选股）
     cand = {}
@@ -1136,6 +1155,7 @@ def analyze_three_blocks(resonance_list=None, model_picks=None, radar=None,
         print("[①块] 本周表现计算失败(不影响推送): %s" % str(_e)[:80], file=sys.stderr)
 
     meta = {"radar_ok": radar_ok, "radar_err": radar_err,
+            "market_date": market_date, "model_check": model_check,
             "radar_count": len(start_themes), "radar_themes": sorted(start_themes),
             "radar_asof": radar.get("asof", ""), "radar_leaders": radar_leaders,
             # 2026-12-10 雷达增强：广泛启动(非一日游) + 蓄势预警(提前1天)
@@ -1251,6 +1271,45 @@ def _latest_oya_ledger(repo_root=None, lookback=None):
         picks[code] = {"code": code, "name": p.get("name", ""), "score": sc,
                        "date": base, "fresh": True, "raw": {}}
     return picks
+
+
+def _latest_market_date(repo_root=None):
+    """行情库最新交易日（= 当日基准）。从 market_daily/manifest.json 读取，轻量。"""
+    root = repo_root or REPO_ROOT
+    mf = os.path.join(root, "common", "state", "market_daily", "manifest.json")
+    try:
+        d = _load_json(mf, {}) or {}
+        dates = [v for v in (d.get("last_by_code") or {}).values() if v]
+        return max(dates) if dates else ""
+    except Exception:
+        return ""
+
+
+def _model_ledger_info(model, repo_root=None):
+    """读某模型台账的(日期, 样本数)，用于新鲜度检查（读原始台账，不经窗口过滤）。
+    返回 (date_str, n_picks)：
+      - 破位/莲花/怡达：recommendations/<folder>/ 最新 json 的文件日期 + picks 数
+      - 奥雅：stock-v3/今日推荐.json 的 base_date + PICKS 数
+    """
+    root = repo_root or REPO_ROOT
+    if model == "奥雅":
+        f = os.path.join(root, "stock-v3", "今日推荐.json")
+        d = _load_json(f, {}) or {}
+        return str(d.get("base_date", ""))[:10], len(d.get("PICKS", []) or [])
+    folder = {"破位": "powei", "莲花": "lotus", "怡达": "yida"}.get(model, model)
+    d = os.path.join(root, "common", "state", "recommendations", folder)
+    if not os.path.isdir(d):
+        return "", 0
+    fs = sorted(x for x in os.listdir(d) if x.endswith(".json"))
+    if not fs:
+        return "", 0
+    date = fs[-1][:10]
+    try:
+        j = _load_json(os.path.join(d, fs[-1]), {}) or {}
+        n = len(j.get("picks", []) or [])
+    except Exception:
+        n = 0
+    return date, n
 
 
 def overlay_model_picks(resonance_list, model_picks=None, repo_root=None, lookback=7):
@@ -1530,6 +1589,19 @@ def build_daily_push(resonance_list=None, emphasized=None, stats=None,
             cnt[_k] = cnt.get(_k, 0) + 1
         lines.append("")
         lines.append("🎯【三块研判】①历史行业经验 ②%s ③题材启动雷达（满足任一即推荐，全中=绝佳）" % BLOCK2_NAME)
+        # 样本新鲜度检查（2026-12-16）：明示各模型样本日期与当日基准是否一致
+        _mc = meta.get("model_check", {})
+        if _mc:
+            _parts = []
+            for _m, _c in _mc.items():
+                _st = _c.get("状态", "")
+                if _st == "当日":
+                    _parts.append("%s%d只(%s)" % (_m, _c.get("样本数", 0), _c.get("日期", "")))
+                elif _st == "空样本":
+                    _parts.append("%s✗无样本已跳过" % _m)
+                else:  # 老样本
+                    _parts.append("%s✗%s已跳过" % (_m, _c.get("原因", "老样本")))
+            lines.append("   · 样本检查(基准%s)：%s" % (meta.get("market_date", ""), "；".join(_parts)))
         season_th = meta.get("season_themes", [])
         season_bulls = meta.get("season_bulls", {})
         season_week = meta.get("season_week", {})
@@ -1687,7 +1759,7 @@ def build_daily_push(resonance_list=None, emphasized=None, stats=None,
             lines.append("📌 命中统计：" + "；".join(
                 "%s %d/%d" % (m, s["in_resonant"], s["total"]) for m, s in stats.items()))
     lines.append("")
-    lines.append("（①历史行业经验=季节性TOP6 AND 历史同月(2022-25)出过翻倍牛股双确认，附历年牛股涨幅/本周涨跌/当前龙头；②%s=%s MA5金叉MA10；③题材启动=雷达两级确认非一日游；三块或关系；标签=最匹配题材·R数值·涨段·跌段，四模型统一口径；涨段=龙头(超题材≥10%%)/领涨(5~10%%)/跟涨持平(0~5%%)/涨少(≤0)；本推送仅展示✅强相关且涨段为龙头/领涨的票；非投资建议）" % (
+    lines.append("（候选票先过样本新鲜度检查：台账日期须=行情最新交易日，老样本整批剔除/空样本明示跳过；①历史行业经验=季节性TOP6 AND 历史同月(2022-25)出过翻倍牛股双确认，附历年牛股涨幅/本周涨跌/当前龙头；②%s=%s MA5金叉MA10；③题材启动=雷达两级确认非一日游；三块或关系；标签=最匹配题材·R数值·涨段·跌段，四模型统一口径；涨段=龙头(超题材≥10%%)/领涨(5~10%%)/跟涨持平(0~5%%)/涨少(≤0)；本推送仅展示✅强相关且涨段为龙头/领涨的票；非投资建议）" % (
         BLOCK2_NAME, "概念指数" if CONCEPT_MODE else "题材ETF"))
     return "\n".join(lines)
 
