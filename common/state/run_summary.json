@@ -1,35 +1,35 @@
 {
-  "generated_at": "2026-12-15T15:52:35+08:00",
+  "generated_at": "2026-12-16T16:35:27+08:00",
   "results": [
     {
       "name": "low_shadow2",
       "label": "低位上影模型2（双栏拆分·低位栏）",
       "exit": 0,
-      "seconds": 108.2
+      "seconds": 103.1
     },
     {
       "name": "lingpei",
       "label": "领湃模型 B_V3.4.1（前置试探·回落企稳）",
       "exit": 0,
-      "seconds": 517.1
+      "seconds": 2947.0
     },
     {
       "name": "yida",
       "label": "怡达模型（阴跌+平台温和放量·D2提示）",
       "exit": 0,
-      "seconds": 184.1
+      "seconds": 104.7
     },
     {
       "name": "powei",
       "label": "破位后上涨模型（假破位收复）",
       "exit": 0,
-      "seconds": 257.5
+      "seconds": 0.3
     },
     {
       "name": "zhushanglang",
       "label": "主升浪 V5·奥雅式突破",
       "exit": 0,
-      "seconds": 184.7
+      "seconds": 140.4
     }
   ],
   "settlements": [
@@ -37,25 +37,25 @@
       "model": "low_shadow2",
       "batches": 20,
       "samples": 105,
-      "win_rate": 0.1433
+      "win_rate": 0.1478
     },
     {
       "model": "lingpei",
-      "batches": 17,
-      "samples": 68,
-      "win_rate": 0.1971
+      "batches": 18,
+      "samples": 76,
+      "win_rate": 0.2275
     },
     {
       "model": "yida",
-      "batches": 14,
-      "samples": 4420,
-      "win_rate": 0.4121
+      "batches": 15,
+      "samples": 5270,
+      "win_rate": 0.2738
     },
     {
       "model": "powei",
-      "batches": 17,
-      "samples": 294,
-      "win_rate": 0.2071
+      "batches": 18,
+      "samples": 314,
+      "win_rate": 0.2218
     }
   ]
 }

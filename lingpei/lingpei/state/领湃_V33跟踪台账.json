@@ -3122,10 +3122,10 @@
         "done": true
       },
       "t10": {
-        "date": null,
-        "close": null,
-        "ret": null,
-        "done": false
+        "date": "2026-12-16",
+        "close": 6.26,
+        "ret": 0.0719,
+        "done": true
       }
     },
     {
@@ -3163,10 +3163,10 @@
         "done": true
       },
       "t10": {
-        "date": null,
-        "close": null,
-        "ret": null,
-        "done": false
+        "date": "2026-12-16",
+        "close": 3.59,
+        "ret": 0.0846,
+        "done": true
       }
     },
     {
@@ -3204,10 +3204,10 @@
         "done": true
       },
       "t10": {
-        "date": null,
-        "close": null,
-        "ret": null,
-        "done": false
+        "date": "2026-12-16",
+        "close": 29.85,
+        "ret": 0.1239,
+        "done": true
       }
     },
     {
@@ -3245,10 +3245,10 @@
         "done": true
       },
       "t10": {
-        "date": null,
-        "close": null,
-        "ret": null,
-        "done": false
+        "date": "2026-12-16",
+        "close": 9.44,
+        "ret": -0.0074,
+        "done": true
       }
     },
     {
@@ -3567,10 +3567,10 @@
         "done": true
       },
       "t5": {
-        "date": null,
-        "close": null,
-        "ret": null,
-        "done": false
+        "date": "2026-12-16",
+        "close": 22.59,
+        "ret": 0.0551,
+        "done": true
       },
       "t10": {
         "date": null,
@@ -3930,10 +3930,10 @@
       "entry_close": 3.68,
       "position": "贴线/略破",
       "t3": {
-        "date": null,
-        "close": null,
-        "ret": null,
-        "done": false
+        "date": "2026-12-16",
+        "close": 3.85,
+        "ret": -0.0103,
+        "done": true
       },
       "t5": {
         "date": null,
@@ -3971,10 +3971,10 @@
       "entry_close": 8.91,
       "position": "深破MA60",
       "t3": {
-        "date": null,
-        "close": null,
-        "ret": null,
-        "done": false
+        "date": "2026-12-16",
+        "close": 8.72,
+        "ret": -0.0257,
+        "done": true
       },
       "t5": {
         "date": null,
@@ -4297,6 +4297,539 @@
       "k_low_vs_prev": -0.0706,
       "near_ma": "MA60",
       "entry_close": 27.82,
+      "position": "深破MA60",
+      "t3": {
+        "date": null,
+        "close": null,
+        "ret": null,
+        "done": false
+      },
+      "t5": {
+        "date": null,
+        "close": null,
+        "ret": null,
+        "done": false
+      },
+      "t10": {
+        "date": null,
+        "close": null,
+        "ret": null,
+        "done": false
+      }
+    },
+    {
+      "code": "002042",
+      "name": "华孚时尚",
+      "date": "2026-12-16",
+      "batch": "2026-12-16",
+      "score": 83.02,
+      "dev_signed": -0.0059,
+      "dev60": 0.0059,
+      "drop_from_peak": 0.2172,
+      "gap_days": 18,
+      "trial_date": "2026-11-20",
+      "fall_pp": 10.75,
+      "sig_vr40": 0.429,
+      "shrink_prev3": 0.586,
+      "trial_vr": 2.629,
+      "k_amp": 0.0328,
+      "k_lower": 0.583,
+      "k_c_from_low": 0.0225,
+      "k_low_vs_prev": -0.0247,
+      "near_ma": "MA60",
+      "entry_close": 3.64,
+      "position": "贴线/略破",
+      "t3": {
+        "date": null,
+        "close": null,
+        "ret": null,
+        "done": false
+      },
+      "t5": {
+        "date": null,
+        "close": null,
+        "ret": null,
+        "done": false
+      },
+      "t10": {
+        "date": null,
+        "close": null,
+        "ret": null,
+        "done": false
+      }
+    },
+    {
+      "code": "300310",
+      "name": "宜通世纪",
+      "date": "2026-12-16",
+      "batch": "2026-12-16",
+      "score": 77.12,
+      "dev_signed": -0.0198,
+      "dev60": 0.0198,
+      "drop_from_peak": 0.2128,
+      "gap_days": 25,
+      "trial_date": "2026-11-11",
+      "fall_pp": 8.78,
+      "sig_vr40": 0.579,
+      "shrink_prev3": 0.739,
+      "trial_vr": 6.765,
+      "k_amp": 0.0301,
+      "k_lower": 0.692,
+      "k_c_from_low": 0.0214,
+      "k_low_vs_prev": -0.0071,
+      "near_ma": "MA60",
+      "entry_close": 4.29,
+      "position": "贴线/略破",
+      "t3": {
+        "date": null,
+        "close": null,
+        "ret": null,
+        "done": false
+      },
+      "t5": {
+        "date": null,
+        "close": null,
+        "ret": null,
+        "done": false
+      },
+      "t10": {
+        "date": null,
+        "close": null,
+        "ret": null,
+        "done": false
+      }
+    },
+    {
+      "code": "300287",
+      "name": "飞利信",
+      "date": "2026-12-16",
+      "batch": "2026-12-16",
+      "score": 73.83,
+      "dev_signed": 0.0144,
+      "dev60": 0.0144,
+      "drop_from_peak": 0.2232,
+      "gap_days": 18,
+      "trial_date": "2026-11-20",
+      "fall_pp": 17.88,
+      "sig_vr40": 0.553,
+      "shrink_prev3": 0.597,
+      "trial_vr": 3.384,
+      "k_amp": 0.0351,
+      "k_lower": 0.385,
+      "k_c_from_low": 0.025,
+      "k_low_vs_prev": -0.011,
+      "near_ma": "MA60",
+      "entry_close": 3.69,
+      "position": "MA60上方",
+      "t3": {
+        "date": null,
+        "close": null,
+        "ret": null,
+        "done": false
+      },
+      "t5": {
+        "date": null,
+        "close": null,
+        "ret": null,
+        "done": false
+      },
+      "t10": {
+        "date": null,
+        "close": null,
+        "ret": null,
+        "done": false
+      }
+    },
+    {
+      "code": "300237",
+      "name": "美晨科技",
+      "date": "2026-12-16",
+      "batch": "2026-12-16",
+      "score": 71.61,
+      "dev_signed": 0.0131,
+      "dev60": 0.0131,
+      "drop_from_peak": 0.2521,
+      "gap_days": 18,
+      "trial_date": "2026-11-20",
+      "fall_pp": 10.75,
+      "sig_vr40": 0.309,
+      "shrink_prev3": 0.572,
+      "trial_vr": 1.591,
+      "k_amp": 0.0382,
+      "k_lower": 0.4,
+      "k_c_from_low": 0.0156,
+      "k_low_vs_prev": 0.0,
+      "near_ma": "MA60",
+      "entry_close": 2.61,
+      "position": "MA60上方",
+      "t3": {
+        "date": null,
+        "close": null,
+        "ret": null,
+        "done": false
+      },
+      "t5": {
+        "date": null,
+        "close": null,
+        "ret": null,
+        "done": false
+      },
+      "t10": {
+        "date": null,
+        "close": null,
+        "ret": null,
+        "done": false
+      }
+    },
+    {
+      "code": "301618",
+      "name": "长联科技",
+      "date": "2026-12-16",
+      "batch": "2026-12-16",
+      "score": 70.82,
+      "dev_signed": 0.019,
+      "dev60": 0.019,
+      "drop_from_peak": 0.2101,
+      "gap_days": 18,
+      "trial_date": "2026-11-20",
+      "fall_pp": 6.71,
+      "sig_vr40": 0.486,
+      "shrink_prev3": 0.76,
+      "trial_vr": 3.634,
+      "k_amp": 0.0295,
+      "k_lower": 0.543,
+      "k_c_from_low": 0.0164,
+      "k_low_vs_prev": -0.007,
+      "near_ma": "MA60",
+      "entry_close": 31.58,
+      "position": "MA60上方",
+      "t3": {
+        "date": null,
+        "close": null,
+        "ret": null,
+        "done": false
+      },
+      "t5": {
+        "date": null,
+        "close": null,
+        "ret": null,
+        "done": false
+      },
+      "t10": {
+        "date": null,
+        "close": null,
+        "ret": null,
+        "done": false
+      }
+    },
+    {
+      "code": "002638",
+      "name": "勤上股份",
+      "date": "2026-12-16",
+      "batch": "2026-12-16",
+      "score": 70.58,
+      "dev_signed": 0.0141,
+      "dev60": 0.0141,
+      "drop_from_peak": 0.1476,
+      "gap_days": 18,
+      "trial_date": "2026-11-20",
+      "fall_pp": 6.05,
+      "sig_vr40": 0.384,
+      "shrink_prev3": 0.669,
+      "trial_vr": 2.341,
+      "k_amp": 0.025,
+      "k_lower": 0.636,
+      "k_c_from_low": 0.0209,
+      "k_low_vs_prev": -0.0069,
+      "near_ma": "MA60",
+      "entry_close": 4.39,
+      "position": "MA60上方",
+      "t3": {
+        "date": null,
+        "close": null,
+        "ret": null,
+        "done": false
+      },
+      "t5": {
+        "date": null,
+        "close": null,
+        "ret": null,
+        "done": false
+      },
+      "t10": {
+        "date": null,
+        "close": null,
+        "ret": null,
+        "done": false
+      }
+    },
+    {
+      "code": "301077",
+      "name": "星华新材",
+      "date": "2026-12-16",
+      "batch": "2026-12-16",
+      "score": 56.38,
+      "dev_signed": -0.0359,
+      "dev60": 0.0359,
+      "drop_from_peak": 0.202,
+      "gap_days": 19,
+      "trial_date": "2026-11-19",
+      "fall_pp": 5.84,
+      "sig_vr40": 0.425,
+      "shrink_prev3": 0.772,
+      "trial_vr": 5.152,
+      "k_amp": 0.0271,
+      "k_lower": 0.426,
+      "k_c_from_low": 0.0118,
+      "k_low_vs_prev": -0.0051,
+      "near_ma": "MA60",
+      "entry_close": 19.75,
+      "position": "深破MA60",
+      "t3": {
+        "date": null,
+        "close": null,
+        "ret": null,
+        "done": false
+      },
+      "t5": {
+        "date": null,
+        "close": null,
+        "ret": null,
+        "done": false
+      },
+      "t10": {
+        "date": null,
+        "close": null,
+        "ret": null,
+        "done": false
+      }
+    },
+    {
+      "code": "000815",
+      "name": "美利云",
+      "date": "2026-12-16",
+      "batch": "2026-12-16",
+      "score": 53.93,
+      "dev_signed": -0.0367,
+      "dev60": 0.0367,
+      "drop_from_peak": 0.1716,
+      "gap_days": 20,
+      "trial_date": "2026-11-18",
+      "fall_pp": 5.01,
+      "sig_vr40": 0.503,
+      "shrink_prev3": 0.863,
+      "trial_vr": 1.963,
+      "k_amp": 0.03,
+      "k_lower": 0.5,
+      "k_c_from_low": 0.0156,
+      "k_low_vs_prev": -0.0189,
+      "near_ma": "MA60",
+      "entry_close": 13.71,
+      "position": "深破MA60",
+      "t3": {
+        "date": null,
+        "close": null,
+        "ret": null,
+        "done": false
+      },
+      "t5": {
+        "date": null,
+        "close": null,
+        "ret": null,
+        "done": false
+      },
+      "t10": {
+        "date": null,
+        "close": null,
+        "ret": null,
+        "done": false
+      }
+    },
+    {
+      "code": "688586",
+      "name": "江航装备",
+      "date": "2026-12-16",
+      "batch": "2026-12-16",
+      "score": 41.48,
+      "dev_signed": -0.0408,
+      "dev60": 0.0408,
+      "drop_from_peak": 0.1273,
+      "gap_days": 30,
+      "trial_date": "2026-11-04",
+      "fall_pp": 2.4,
+      "sig_vr40": 0.571,
+      "shrink_prev3": 0.768,
+      "trial_vr": 1.6,
+      "k_amp": 0.0305,
+      "k_lower": 0.5,
+      "k_c_from_low": 0.0155,
+      "k_low_vs_prev": -0.0019,
+      "near_ma": "MA60",
+      "entry_close": 10.49,
+      "position": "深破MA60",
+      "t3": {
+        "date": null,
+        "close": null,
+        "ret": null,
+        "done": false
+      },
+      "t5": {
+        "date": null,
+        "close": null,
+        "ret": null,
+        "done": false
+      },
+      "t10": {
+        "date": null,
+        "close": null,
+        "ret": null,
+        "done": false
+      }
+    },
+    {
+      "code": "920374",
+      "name": "云里物里",
+      "date": "2026-12-16",
+      "batch": "2026-12-16",
+      "score": 40.99,
+      "dev_signed": -0.0444,
+      "dev60": 0.0444,
+      "drop_from_peak": 0.2844,
+      "gap_days": 21,
+      "trial_date": "2026-11-17",
+      "fall_pp": 2.18,
+      "sig_vr40": 0.387,
+      "shrink_prev3": 0.911,
+      "trial_vr": 2.611,
+      "k_amp": 0.0322,
+      "k_lower": 0.37,
+      "k_c_from_low": 0.02,
+      "k_low_vs_prev": -0.0036,
+      "near_ma": "MA60",
+      "entry_close": 14.29,
+      "position": "深破MA60",
+      "t3": {
+        "date": null,
+        "close": null,
+        "ret": null,
+        "done": false
+      },
+      "t5": {
+        "date": null,
+        "close": null,
+        "ret": null,
+        "done": false
+      },
+      "t10": {
+        "date": null,
+        "close": null,
+        "ret": null,
+        "done": false
+      }
+    },
+    {
+      "code": "920576",
+      "name": "天力复合",
+      "date": "2026-12-16",
+      "batch": "2026-12-16",
+      "score": 31.49,
+      "dev_signed": -0.0554,
+      "dev60": 0.0554,
+      "drop_from_peak": 0.2719,
+      "gap_days": 27,
+      "trial_date": "2026-11-09",
+      "fall_pp": 3.26,
+      "sig_vr40": 0.383,
+      "shrink_prev3": 0.89,
+      "trial_vr": 3.665,
+      "k_amp": 0.0315,
+      "k_lower": 0.4,
+      "k_c_from_low": 0.0128,
+      "k_low_vs_prev": 0.0031,
+      "near_ma": "MA60",
+      "entry_close": 33.12,
+      "position": "深破MA60",
+      "t3": {
+        "date": null,
+        "close": null,
+        "ret": null,
+        "done": false
+      },
+      "t5": {
+        "date": null,
+        "close": null,
+        "ret": null,
+        "done": false
+      },
+      "t10": {
+        "date": null,
+        "close": null,
+        "ret": null,
+        "done": false
+      }
+    },
+    {
+      "code": "002272",
+      "name": "川润股份",
+      "date": "2026-12-16",
+      "batch": "2026-12-16",
+      "score": 29.87,
+      "dev_signed": -0.0465,
+      "dev60": 0.0465,
+      "drop_from_peak": 0.3467,
+      "gap_days": 20,
+      "trial_date": "2026-11-18",
+      "fall_pp": 3.62,
+      "sig_vr40": 0.69,
+      "shrink_prev3": 0.516,
+      "trial_vr": 2.594,
+      "k_amp": 0.0302,
+      "k_lower": 0.486,
+      "k_c_from_low": 0.0169,
+      "k_low_vs_prev": -0.0017,
+      "near_ma": "MA60",
+      "entry_close": 12.06,
+      "position": "深破MA60",
+      "t3": {
+        "date": null,
+        "close": null,
+        "ret": null,
+        "done": false
+      },
+      "t5": {
+        "date": null,
+        "close": null,
+        "ret": null,
+        "done": false
+      },
+      "t10": {
+        "date": null,
+        "close": null,
+        "ret": null,
+        "done": false
+      }
+    },
+    {
+      "code": "300271",
+      "name": "华宇软件",
+      "date": "2026-12-16",
+      "batch": "2026-12-16",
+      "score": 27.26,
+      "dev_signed": -0.0607,
+      "dev60": 0.0607,
+      "drop_from_peak": 0.1626,
+      "gap_days": 29,
+      "trial_date": "2026-11-05",
+      "fall_pp": 3.22,
+      "sig_vr40": 0.462,
+      "shrink_prev3": 0.73,
+      "trial_vr": 1.602,
+      "k_amp": 0.0254,
+      "k_lower": 0.538,
+      "k_c_from_low": 0.0139,
+      "k_low_vs_prev": -0.0098,
+      "near_ma": "MA60",
+      "entry_close": 5.1,
       "position": "深破MA60",
       "t3": {
         "date": null,

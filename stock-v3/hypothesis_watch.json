@@ -47,25 +47,25 @@
   "log": "shadow_log.jsonl",
   "db": "shadow_db.jsonl",
   "start_from": "2026-11-06",
-  "n_recorded": 27,
-  "n_settled": 67,
+  "n_recorded": 28,
+  "n_settled": 70,
   "stat": {
-   "n": 67,
-   "g10": 14.49,
-   "hit": 22.4
+   "n": 70,
+   "g10": 14.51,
+   "hit": 22.9
   }
  },
- "evaluated": "2026-12-16T15:19:37",
+ "evaluated": "2026-12-16T15:47:05",
  "verdict": {
   "shadow": {
-   "n": 67,
-   "g10": 14.49,
-   "hit": 22.4
+   "n": 70,
+   "g10": 14.51,
+   "hit": 22.9
   },
   "real": {
-   "n": 232,
-   "g10": 13.37,
-   "hit": 21.6
+   "n": 237,
+   "g10": 13.17,
+   "hit": 21.5
   },
   "gate": "g10均值与命中率双双不低于真实组"
  }
