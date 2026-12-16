@@ -240,6 +240,11 @@ def scan_fierce(ctx, code, name):
         pre20 = (c[b] / c[b - 20] - 1) * 100
         if pre20 > P_FIERCE["pre20_max"]:
             continue
+        # V2.5 排除连板：涨停日B之前4个交易日内不得已有涨停（B必须是低位首板，
+        # 不是连板中的一环）。宏柏新材12-10涨停前一日12-9已涨停→连板后回调=高位见顶，剔除。
+        # 注意：德林海当天20cm涨停(recover中pct16.7)但前4日无涨停→保留；证通首板→保留。
+        if any(is_limit_up(c[k], c[k - 1], code) for k in range(b - 4, b)):
+            continue
         j = b + 1
         if j >= n:
             continue
@@ -527,7 +532,7 @@ def build_push(ctx, picks, universe_n, tip_date, retrace_hits, track_groups, tra
     lines = ["莲花平台 · %s ｜样本池 %d" % (tip_date, universe_n), ""]
 
     # ===== 第一段：当日推送（合并一段+类型标签，最多6只）=====
-    lines.append("【一、当日推送】回调再启动 V2.4 · %s" % tip_date)
+    lines.append("【一、当日推送】回调再启动 V2.5 · %s" % tip_date)
     if lean:
         for p in lean[:6]:
             if p.get("level") == "洗盘坑":
