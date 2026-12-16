@@ -441,6 +441,14 @@ def main():
         meta["kline_fail"] = fail
         meta["kline"] = cm.kline_stats()
         meta["market_history"] = cm.MARKET_STORE.coverage()
+        # 2026-12-16：指数日线也在前置层落盘一次，模型（破位）离线读文件算超额，
+        # 不再每次运行/回溯各自请求三个指数。
+        try:
+            cm.save_index_daily(verbose=True)
+            meta["index_daily"] = "ok"
+        except Exception as e:
+            meta["index_daily"] = "failed: %s" % e
+            print("[prefilter] 指数日线落盘失败（不影响行情库）：%s" % e)
         st = meta["kline"]
         history = meta["market_history"]
         ready, reason = evaluate_market_gate(

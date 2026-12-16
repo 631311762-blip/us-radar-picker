@@ -269,6 +269,52 @@ def kline_day_final(now=None):
     return (n.hour, n.minute) >= RECORD_AFTER
 
 
+# ── 指数日线落盘（供模型离线算「提示日超额」）─────────────────────────────
+# 2026-12-16 用户定：模型与回溯只读行情库，取数只允许在前置层发生。
+# 破位模型原来自带三个指数请求（每次运行/回溯都联网），现改为前置层落盘一次。
+INDEX_SYMBOLS = {"sh": "sh000001", "cyb": "sz399006", "kc": "sh000688"}
+INDEX_JSON = os.path.join(STATE_DIR, "index_daily.json")
+
+
+def save_index_daily(count=150, verbose=True):
+    """前置层收盘后把三大指数日线落到 common/state/index_daily.json。"""
+    out = {}
+    for bk, sym in INDEX_SYMBOLS.items():
+        try:
+            url = ("http://money.finance.sina.com.cn/quotes_service/api/json_v2.php/"
+                   "CN_MarketData.getKLineData?symbol=%s&scale=240&ma=no&datalen=%d"
+                   % (sym, count))
+            raw = http_json(url, timeout=10, retry=1) or []
+            rows = [{"day": r["day"], "close": float(r["close"])} for r in raw
+                    if r.get("day") and r.get("close")]
+            if rows:
+                out[bk] = rows
+        except Exception as e:
+            if verbose:
+                print("[common] 指数 %s 拉取失败(%s)，本次跳过"
+                      % (sym, type(e).__name__))
+    if not out:
+        return {}
+    payload = {"updated_at": datetime.now(BJT).strftime("%Y-%m-%d %H:%M"),
+               "symbols": INDEX_SYMBOLS, "data": out}
+    tmp = INDEX_JSON + ".tmp"
+    with open(tmp, "w", encoding="utf-8") as fh:
+        json.dump(payload, fh, ensure_ascii=False)
+    os.replace(tmp, INDEX_JSON)
+    if verbose:
+        print("[common] 指数日线已落盘：%s" % "、".join(sorted(out)))
+    return out
+
+
+def load_index_daily():
+    """读取前置层落盘的指数日线；缺失返回 {}（模型据此跳过超额降权，不联网）。"""
+    try:
+        with open(INDEX_JSON, encoding="utf-8") as fh:
+            return (json.load(fh) or {}).get("data") or {}
+    except (OSError, ValueError):
+        return {}
+
+
 def universe_status():
     """最近一次样本池构建的数据来源状态（realtime / snapshot / none）。"""
     return dict(LAST_UNIVERSE_STATUS)
@@ -886,12 +932,30 @@ def _fetch_one_kline_sina(code, count=KLINE_CACHE_COUNT, fqt=1, start=None):
     return bars if bars else None
 
 
+def offline_required():
+    """模型侧是否禁止联网取数（统一流水线 run_all 会置 COMMON_OFFLINE=1）。
+
+    2026-12-16 用户定：四大模型的运行与回溯一律只读行情库，取数只允许发生在
+    前置层（prefilter）。这里做成硬闸——任何残留的 fetch 直接快速返回 None，
+    不再逐只烧超时，也不会偷偷联网。
+    """
+    return os.environ.get("COMMON_OFFLINE") == "1"
+
+
+_OFFLINE_NOTICED = [False]
+
+
 def _fetch_one_kline(code, count=KLINE_CACHE_COUNT, fqt=1, start=None):
     """单只 K 线：新浪主源，失败才退腾讯兜底（2026-12-15 用户定，不再使用东财）。
 
-    新浪固定返回不复权日线；腾讯按 fqt 返回前复权或不复权。行情库以「最新一天
-    不调整」为基准，当日与历史衔接一致，故不复权不影响当日收盘口径。
+    离线模式下直接返回 None（模型只能读行情库，见 offline_required）。
     """
+    if offline_required():
+        if not _OFFLINE_NOTICED[0]:
+            _OFFLINE_NOTICED[0] = True
+            print("[common] 离线模式：禁止联网取 K 线，一律读统一行情库"
+                  "（如行情库不新，请先跑前置层 prefilter）", flush=True)
+        return None
     bars = _fetch_one_kline_sina(code, count=count, start=start)
     if bars:
         return bars

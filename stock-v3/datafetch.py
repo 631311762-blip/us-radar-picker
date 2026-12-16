@@ -222,6 +222,11 @@ def universe(mv_lo=2500000000, mv_hi=None, tr_lo=0.3, tr_hi=25.0):
     common = _universe_common(mv_lo, mv_hi, tr_lo, tr_hi)
     if common is not None:
         return common
+    if use_shared():
+        # 2026-12-16 用户定：离线模式下绝不退回东财/新浪列表逐页重试。
+        raise RuntimeError(
+            "统一流水线离线模式：共同样本池未就绪，禁止联网取数；"
+            "请先跑前置层 prefilter 把行情库更新到最新")
     try:  # 独立模式当日缓存命中：直接复用（东财限流时每页重试极慢，必须短路）
         uc = json.load(open(_UNI_CACHE, encoding="utf-8"))
         if (uc.get("date") == datetime.date.today().isoformat()

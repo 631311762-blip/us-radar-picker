@@ -154,6 +154,9 @@ def settle_all(names):
 
 def main():
     args = sys.argv[1:]
+    # 2026-12-16 用户定：模型运行与回溯一律离线只读统一行情库，取数只在前置层发生。
+    # 这里置位后，子进程与进程内回溯（ctx.review）同口径，任何残留 fetch 都会快速返回。
+    os.environ["COMMON_OFFLINE"] = "1"
     reg = load_registry()
     models = [m for m in reg["models"] if m.get("enabled", True)]
 

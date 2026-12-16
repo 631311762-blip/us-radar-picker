@@ -56,9 +56,10 @@ jobs:
           LIST_FETCH_DEADLINE: ${{ vars.LIST_FETCH_DEADLINE || '300' }}
         run: python3 common/prefilter.py
 
-      - name: 运行破位后上涨模型
+      - name: 运行破位后上涨模型（只读行情库）
         env:
           PUSHPLUS_TOKEN: ${{ secrets.PUSHPLUS_TOKEN }}
+          COMMON_OFFLINE: "1"
           STATE_DIR: powei/state
         working-directory: powei
         run: |

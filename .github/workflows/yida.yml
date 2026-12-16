@@ -40,9 +40,28 @@ jobs:
       - name: 安装依赖
         run: python3 -m pip install --quiet requests numpy pandas
 
-      - name: 运行怡达模型（自身代码路径）
+      - name: 确保行情库最新（唯一取数点：前置层）
+        run: |
+          fresh=$(python3 - <<'PY'
+import sys; sys.path.insert(0, 'common')
+import common_lib as cm
+from datetime import datetime
+today = datetime.now(cm.BJT).strftime('%Y-%m-%d')
+last = (cm.MARKET_STORE.coverage() or {}).get('last_date')
+print('1' if last == today else '0')
+PY
+)
+          if [ "$fresh" != "1" ]; then
+            echo "行情库末日非当日 → 先跑前置层更新（模型自己不联网）"
+            python3 common/prefilter.py
+          else
+            echo "行情库已是当日 → 模型直接离线运行"
+          fi
+
+      - name: 运行怡达模型（只读行情库）
         env:
           PUSHPLUS_TOKEN: ${{ secrets.PUSHPLUS_TOKEN }}
+          COMMON_OFFLINE: "1"
           TZ: Asia/Shanghai
         run: python3 yida/daily_yida.py
 

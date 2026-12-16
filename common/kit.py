@@ -101,6 +101,10 @@ class ModelContext:
         """
         u = cm.load_universe()
         if u is None:
+            if cm.offline_required():
+                raise RuntimeError(
+                    "统一流水线离线模式：行情库/样本池未就绪，禁止联网兜底；"
+                    "请先跑前置层 prefilter 把行情库更新到最新")
             # 兜底：若预筛尚未产出，则实时拉一次（仍带全部硬剔除）
             u = cm.get_universe(verbose=False)
         out = []

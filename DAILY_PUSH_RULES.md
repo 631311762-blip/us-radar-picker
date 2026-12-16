@@ -194,3 +194,30 @@
 - 原因：`lotus.yml` 的 `git add lotus/state common/state/review/lotus ... 2>/dev/null || true` 中任一
   路径不存在都会让 **整条 git add 失败**，于是每天「无状态变更」，莲花 12-10 之后的台账从未入库。
 - 修复：改为逐个路径判断存在再 `git add`，缺失路径不再拖垮整条回写。
+
+## 十一、模型与回溯只读行情库（2026-12-16 起）
+
+> 用户定案：四大模型的运行与回溯**一律不得联网取数**，只能读统一行情库；行情库不新时，先由前置层把行情库更新到最新再跑。
+
+### 11.1 唯一取数点：前置层
+
+- 只有 `common/prefilter.py` 允许联网（行情快照、历史增量、指数日线、样本池、排除集）。
+- 前置层落盘后写 `common/state/meta.json` 的 `models_ready`；**未放行就不运行任何模型**（`run_all` 跳过、流水线停跑并告警）。
+- 指数日线也在前置层落一次：`common/state/index_daily.json`（破位模型算「提示日超额」用它，不再自己请求三大指数）。
+
+### 11.2 模型侧硬闸
+
+| 入口 | 行为 |
+|---|---|
+| `common_lib.offline_required()` | `COMMON_OFFLINE=1` 时生效；`_fetch_one_kline` 直接返回 None，只打印一次提示 |
+| `kit.ModelContext.universe()` | 样本池未产出且离线 → 抛错，禁止联网兜底 |
+| `stock-v3/datafetch.universe()` | 共同层未就绪且离线 → 抛错，不再逐页重试东财/新浪 |
+| `powei.load_index_chg()` | 只读 `index_daily.json`，缺失就跳过超额降权（0 请求） |
+| `powei.fetch_stock_news()` | 离线直接返回空（消息面只影响推送文字，不参与排序） |
+| `common/run_all.py` | 启动即置 `COMMON_OFFLINE=1`，子进程与进程内回溯同口径 |
+
+### 11.3 兜底工作流
+
+- `yida.yml` / `lotus.yml` / `stock-v3-daily.yml` 运行模型前先做「行情库新鲜度检查」：
+  末日≠当日才跑 `prefilter.py` 更新，否则直接离线运行；模型步骤统一带 `COMMON_OFFLINE=1`。
+- 效果：模型不再逐只联网抓 K 线，运行/回溯耗时从「按只数累加」变为「读分片」，破位原先每次 4 个指数/新闻请求也归零。

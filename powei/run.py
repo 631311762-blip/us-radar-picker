@@ -216,24 +216,29 @@ def _is_bj(u):
     return digits.startswith(("8", "920"))
 
 def load_index_chg(count=90):
-    """拉三大指数日线，返回 {board_key: {day: 涨跌幅%}}。失败返回空dict(不降权,不影响主流程)。"""
-    import urllib.request
+    """读取大盘涨跌幅映射 {board_key: {day: 涨跌幅%}}。
+
+    2026-12-16 用户定：模型运行与回溯一律只读行情库，不在这里联网。
+    指数日线由前置层（prefilter）落盘到 common/state/index_daily.json；
+    文件缺失则返回空 dict（该板块超额降权跳过），绝不自行请求。
+    """
+    path = os.path.join(REPO, "common", "state", "index_daily.json")
+    try:
+        with open(path, encoding="utf-8") as fh:
+            data = (json.load(fh) or {}).get("data") or {}
+    except (OSError, ValueError) as ex:
+        log("指数日线缺失(%s)，超额降权跳过；请先跑前置层更新行情库" % type(ex).__name__)
+        return {}
     out = {}
-    for bk, sym in INDEX_BY_BOARD.items():
-        try:
-            url = ("http://money.finance.sina.com.cn/quotes_service/api/json_v2.php/"
-                   "CN_MarketData.getKLineData?symbol=%s&scale=240&ma=no&datalen=%d" % (sym, count))
-            req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
-            raw = json.loads(urllib.request.urlopen(req, timeout=10).read().decode("utf-8", "ignore"))
-            m = {}
-            for i in range(1, len(raw)):
-                prev = float(raw[i - 1]["close"]); cur = float(raw[i]["close"])
-                if prev > 0:
-                    m[raw[i]["day"]] = round((cur / prev - 1) * 100, 2)
-            out[bk] = m
-        except Exception as ex:
-            log("大盘指数 %s 拉取失败(%s)，该板块超额降权跳过" % (sym, type(ex).__name__))
-            out[bk] = {}
+    for bk in INDEX_BY_BOARD:
+        rows = data.get(bk) or []
+        m = {}
+        for i in range(1, len(rows)):
+            prev = float(rows[i - 1].get("close") or 0)
+            cur = float(rows[i].get("close") or 0)
+            if prev > 0:
+                m[rows[i]["day"]] = round((cur / prev - 1) * 100, 2)
+        out[bk] = m
     return out
 
 def count_limitups_from_bars(bars_map):
@@ -352,7 +357,13 @@ def high_elastic_filter(cands, bars_map):
 # 方案A：仅作推送文字说明（不改评分/排序）。全部取提示日当天收盘可见数据，非马后炮。
 def fetch_stock_news(code, day, max_n=2):
     """抓新浪个股新闻，返回提示日当天的 (时间,标题) 列表(最多max_n条) + 当天总条数。
-    失败静默返回 ([], 0)，绝不影响推送主流程。"""
+    失败静默返回 ([], 0)，绝不影响推送主流程。
+
+    2026-12-16 用户定：统一流水线离线运行，消息面一律不联网（只影响推送文字，
+    不参与评分/排序），避免每只票串行请求把运行拖慢。
+    """
+    if os.environ.get("COMMON_OFFLINE") == "1":
+        return [], 0
     import urllib.request
     import html as _html
     try:

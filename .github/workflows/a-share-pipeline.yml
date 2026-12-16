@@ -292,6 +292,7 @@ jobs:
           git config user.email "a-share-bot@users.noreply.github.com"
           # 日分片是跨 runner 权威历史库；klines/*.csv 只是可重建物化缓存，不入库。
           git add common/state/market_daily 2>/dev/null || true
+          git add common/state/index_daily.json 2>/dev/null || true   # 指数日线：模型离线算超额
           git add common/state/lingpei*_lixin* 2>/dev/null || true
           git add common/state/lixin_exclude.json 2>/dev/null || true
           git add common/state/regulatory_exclude.json 2>/dev/null || true

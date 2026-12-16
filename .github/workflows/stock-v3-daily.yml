@@ -46,8 +46,28 @@ jobs:
           curl -s -m 20 "https://hq.sinajs.cn/list=sh600000" -H "Referer: https://finance.sina.com.cn" | head -c 160
           echo ""
 
-      - name: 运行每日闭环
+      - name: 确保行情库最新（唯一取数点：前置层）
+        run: |
+          fresh=$(python3 - <<'PY'
+import sys; sys.path.insert(0, 'common')
+import common_lib as cm
+from datetime import datetime
+today = datetime.now(cm.BJT).strftime('%Y-%m-%d')
+last = (cm.MARKET_STORE.coverage() or {}).get('last_date')
+print('1' if last == today else '0')
+PY
+)
+          if [ "$fresh" != "1" ]; then
+            echo "行情库末日非当日 → 先跑前置层更新（模型自己不联网）"
+            python3 common/prefilter.py
+          else
+            echo "行情库已是当日 → 模型直接离线运行"
+          fi
+
+      - name: 运行每日闭环（只读行情库）
         working-directory: stock-v3
+        env:
+          COMMON_OFFLINE: "1"
         run: python daily_v3.py
         continue-on-error: true   # 推送失败 / 非交易日 ABORT 不阻断后续入库
 
