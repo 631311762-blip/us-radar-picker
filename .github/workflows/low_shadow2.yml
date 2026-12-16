@@ -61,6 +61,7 @@ jobs:
         env:
           PUSHPLUS_TOKEN: ${{ secrets.PUSHPLUS_TOKEN }}
           SERVERCHAN_SENDKEY: ${{ secrets.SERVERCHAN_SENDKEY }}
+          PUSH_SILENT: "1"   # 2026-12-16 推送收敛：前置层只算不发
           KZ_DATA_DIR: kaizhong/state
           KLINE_BATCH_BUDGET: ${{ vars.KLINE_BATCH_BUDGET || '300' }}
           LIST_FETCH_DEADLINE: ${{ vars.LIST_FETCH_DEADLINE || '300' }}
@@ -71,6 +72,7 @@ jobs:
         env:
           PUSHPLUS_TOKEN: ${{ secrets.PUSHPLUS_TOKEN }}
           SERVERCHAN_SENDKEY: ${{ secrets.SERVERCHAN_SENDKEY }}
+          PUSH_SILENT: "1"   # 2026-12-16 推送收敛：只算不发
         run: python3 low_shadow2/low_shadow2_screener.py --mode review
 
       # 补发通道：只读台账、只推送，不碰前置层/选股/台账，秒级完成。

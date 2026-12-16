@@ -310,6 +310,10 @@ def push_wechat(title, content, force=False):
     token = (os.environ.get("PUSHPLUS_TOKEN") or "").strip()
     sckey = (os.environ.get("SERVERCHAN_SENDKEY") or os.environ.get("FTQQ_KEY") or "").strip()
     template = PSH.get("template", "markdown")
+    # 统一推送闸门（2026-12-16）：非工作日 16:00–17:30 / 静默时只算不发。
+    # force=True（手动 --push-only 补发）时放行。
+    if push_guard and not push_guard.guard("high_shadow", force=force):
+        return False, "推送已拦截（不在规定时间/已静默）"
     try:                       # 临近财报/预告：微信推送加醒目标识（离线读本地日历）
         import sys as _sys
         _sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "common"))

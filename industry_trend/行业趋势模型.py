@@ -1477,6 +1477,15 @@ def filter_focus(codes, names=None, end_date=None):
 # ============ 【E】微信推送 ============
 def push_weekly(title, text):
     """通过 PushPlus 发微信（与全仓库统一通道）。无 token 时仅打印。返回是否成功。"""
+    # 统一推送闸门（2026-12-16）：非工作日 16:00–17:30 / 静默时只算不发。
+    try:
+        import sys as _sys
+        _sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "common"))
+        import push_guard as _pg
+    except Exception:
+        _pg = None
+    if _pg is not None and not _pg.guard("industry_trend"):
+        return False
     token = (os.environ.get("PUSHPLUS_TOKEN") or "").strip()
     if not token:
         print("[推送] 未配置 PUSHPLUS_TOKEN，仅打印正文")

@@ -30,6 +30,7 @@ jobs:
       - name: 运行三合一选股
         env:
           PUSHPLUS_TOKEN: ${{ secrets.PUSHPLUS_TOKEN }}
+          PUSH_SILENT: "1"   # 2026-12-16 推送收敛：美股模型只算不发（不在规定时间窗）
           SERVERCHAN_KEY: ${{ secrets.SERVERCHAN_KEY }}
         run: |
           mkdir -p state

@@ -55,6 +55,7 @@ jobs:
         if: steps.guard.outputs.skip != 'true'
         env:
           PUSHPLUS_TOKEN: ${{ secrets.PUSHPLUS_TOKEN }}
+          PUSH_SILENT: "1"   # 2026-12-16 推送收敛：只算不发
         run: |
           cd industry_trend
           python3 -c "

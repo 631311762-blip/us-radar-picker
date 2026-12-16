@@ -404,6 +404,9 @@ def push(title, content):
         title, content = _rr.decorate(title, content, "markdown")
     except Exception:
         pass
+    # 统一推送闸门（2026-12-16）：非工作日 16:00–17:30 / 静默时只算不发。
+    if push_guard and not push_guard.guard("shanshui"):
+        return False
     # 按天去重：今日若已成功推送过善水，直接跳过（防重复）。
     if push_guard and not push_guard.should_push("shanshui"):
         print("[推送去重] 善水今日已推送，跳过重复推送")

@@ -23,6 +23,17 @@ def load_sendkey():
 
 
 def push(title, markdown, key=None):
+    # 统一推送闸门（2026-12-16）：只允许工作日 16:00–17:30 由汇总消息统一发一条。
+    try:
+        import sys as _sys
+        _sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "common"))
+        import push_guard as _pg
+    except Exception:
+        _pg = None
+    if _pg is not None and not _pg.guard("zhushanglang"):
+        # 返回 True 表示「本次已处理（按规则不发）」：daily_v3 据此正常退出，
+        # 不会把「推送收敛」误判成失败（否则 watchdog 会反复补派）。
+        return True, "已跳过（仅工作日 16:00–17:30 由汇总消息统一推送）"
     key = (key or load_sendkey()).strip()
     try:                       # 临近财报/预告：微信推送加醒目标识（离线读本地日历）
         import sys as _sys

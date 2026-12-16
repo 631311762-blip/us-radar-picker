@@ -66,6 +66,7 @@ jobs:
         if: steps.guard.outputs.run == 'true'
         env:
           PUSHPLUS_TOKEN: ${{ secrets.PUSHPLUS_TOKEN }}
+          PUSH_SILENT: "1"   # 2026-12-16 推送收敛：只算不发
           STATE_DIR: yidian/state
           # 时区固定，日志与计时更易读（脚本内部已按北京时间计日，双重保险）
           TZ: Asia/Shanghai

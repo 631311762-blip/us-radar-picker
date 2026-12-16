@@ -746,6 +746,15 @@ def env_advice(env, n_qualified, n_base):
 
 
 def push(title, content):
+    # 统一推送闸门（2026-12-16）：非工作日 16:00–17:30 / 静默时只算不发。
+    try:
+        import sys as _sys
+        _sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "common"))
+        import push_guard as _pg
+    except Exception:
+        _pg = None
+    if _pg is not None and not _pg.guard("low_shadow"):
+        return False
     try:                       # 临近财报/预告：微信推送加醒目标识（离线读本地日历）
         import sys as _sys
         _sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "common"))

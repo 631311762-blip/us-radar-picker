@@ -130,6 +130,8 @@ jobs:
         env:
           PUSHPLUS_TOKEN: ${{ secrets.PUSHPLUS_TOKEN }}
           SERVERCHAN_SENDKEY: ${{ secrets.SERVERCHAN_SENDKEY }}
+          # 2026-12-16 推送收敛：前置层告警不再单独发微信，统一并入收盘后那一条汇总。
+          PUSH_DIGEST_ONLY: "1"
           KZ_DATA_DIR: kaizhong/state
           # 2026-11-13：抓取时间预算改为仓库变量可配置
           # （Settings → Secrets and variables → Actions → Variables），
@@ -265,6 +267,9 @@ jobs:
           PUSHPLUS_TOKEN: ${{ secrets.PUSHPLUS_TOKEN }}
           FTQQ_KEY: ${{ secrets.FTQQ_KEY }}
           SERVERCHAN_SENDKEY: ${{ secrets.SERVERCHAN_SENDKEY }}
+          # 2026-12-16 推送收敛：各模型只算不发（数据/台账/回溯照常），
+          # 收盘后由 common/daily_digest.py 统一发一条「四大模型 + 行情趋势」。
+          PUSH_DIGEST_ONLY: "1"
           KZ_DATA_DIR: kaizhong/state
           STATE_DIR: ${{ github.workspace }}/state
           # 2026-11-20 提速改造：9 个模型彼此独立，并行执行（取最慢者而非串行
@@ -362,6 +367,35 @@ jobs:
         env:
           PUSHPLUS_TOKEN: ${{ secrets.PUSHPLUS_TOKEN }}
           SERVERCHAN_SENDKEY: ${{ secrets.SERVERCHAN_SENDKEY }}
+          # 2026-12-16 推送收敛：自检结论并入收盘后那一条汇总，不再单独推送。
+          PUSH_DIGEST_ONLY: "1"
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           REPO: ${{ github.repository }}
         run: python3 common/daily_guard.py
+
+      # 2026-12-16 用户要求：每日只在收盘后（16:00–17:30 北京）收一条微信，
+      # 内容 = 四大模型 + 行情趋势 + 当日异常。各模型/前置层/自检的推送已静默，
+      # 这里统一发一条；流水线若在 16:00 前收尾，最多等 10 分钟再发。
+      # 若本步骤已过窗口（如延迟到 17:30 后），由独立 daily-digest.yml 兜底。
+      - name: 收盘后合并推送（四模型 + 行情趋势，一条）
+        if: always()
+        env:
+          PUSHPLUS_TOKEN: ${{ secrets.PUSHPLUS_TOKEN }}
+          SERVERCHAN_SENDKEY: ${{ secrets.SERVERCHAN_SENDKEY }}
+        run: python3 common/daily_digest.py --wait-window 600
+
+      # 汇总推送成功后写 common/state/push_dedup/digest_<date>.json；必须回写，
+      # 否则 16:40 的 daily-digest.yml 看不到标记会重复推送一次。
+      - name: 回写推送去重标记（防同日二次推送）
+        if: always()
+        run: |
+          git config user.name "a-share-bot"
+          git config user.email "a-share-bot@users.noreply.github.com"
+          git add common/state/push_dedup 2>/dev/null || true
+          if git diff --cached --quiet; then
+            echo "无推送标记变更"
+            exit 0
+          fi
+          git commit -m "digest dedup: $(date -u +%F) [skip ci]" || true
+          git pull --rebase origin main || true
+          git push || echo "推送标记失败（最多导致 16:40 兜底重复一次）"

@@ -187,7 +187,7 @@
 - 收盘后（15:45 起）检查：行情库最新分片 == 北京当日；怡达/莲花/破位/奥雅当天都有落盘。
 - 用「当日必写」的文件做证，避免模型 0 信号被误判：怡达/莲花看 `recommendations/<model>/<今日>.json`，
   破位看 `powei/state/summary.json` 的 `date`，奥雅看 `stock-v3/今日推荐.json` 的 `base_date`。
-- 有缺口 → 写入 Step Summary、发一条微信告警，并让 job 变红（由失败通知聚合成一条）；非交易日或未到点自动跳过。
+- 有缺口 → 写入 Step Summary，并把缺口并入收盘后那一条汇总推送（2026-12-16 起不再单独发微信），同时让 job 变红；非交易日或未到点自动跳过。
 
 ### 10.4 莲花台账回写修复
 
@@ -235,4 +235,60 @@
   - **每日**：`theme_store.compute_daily()` 用当日行情库重算题材涨跌、上涨占比、龙头/跟风（纯离线）；
   - **重建**：周六全量重建成员库；若成员库缺失或库龄 ≥ `THEME_REBUILD_DAYS`（默认 7 天，周六那次没跑也不会长期停在旧库）；
   - `meta.themes` 记录重建/每日计算/库龄与日期不一致（`stale`）状态，供 Step Summary 与告警排查。
+
+## 十二、推送收敛：每日收盘后只发一条（2026-12-16 起）
+
+> 用户要求：只保留每日收盘后（下午四~五点）一次推送，内容 = 四大模型 + 行情趋势；其它时间、其它模型的推送全部停掉。
+
+### 12.1 唯一时间窗
+
+- 窗口：**北京时间 周一~五 16:00–17:30（闭区间）**，周末/假日不推。
+- 实现在 `common/push_guard.py`：`window_open()` / `silent()` / `allow()` / `guard()`。
+- 窗口外或静默时，推送入口**直接返回、不联网**，选股 / 台账 / 回溯 / 入库完全不受影响。
+
+### 12.2 开关
+
+| 环境变量 | 作用 |
+|---|---|
+| `PUSH_SILENT=1` | 模型级推送只算不发（独立 workflow 默认带上） |
+| `PUSH_DIGEST_ONLY=1` | 同 `PUSH_SILENT`，语义为「并入汇总推送」（主流水线各模型步骤带上） |
+| `PUSH_FORCE=1` | 绕过时间窗/静默/去重（人工补发用） |
+
+### 12.3 收敛后的唯一推送：common/daily_digest.py
+
+一条消息包含：
+
+- **行情趋势**：上证 / 创业板指 / 科创50 最新收盘与涨跌幅（读 `common/state/index_daily.json`）；
+- **四大模型**：怡达、莲花、破位、奥雅当日信号数 + Top5（0 信号显式写「今日无信号」，未落盘显式写「未落盘」）；
+- **当日异常**：前置层降级/告警、模型放行未过、行情库未落到当日、四模型台账缺口、当日 Actions 失败次数；
+- 按天去重（`common/state/push_dedup/digest_<date>.json`），重跑/多触发只发一次。
+
+发送时机：`a-share-pipeline.yml` 末尾「收盘后合并推送」步骤（16:00 前收尾时最多等 10 分钟）；
+兜底 `daily-digest.yml` 16:40 / 17:10 各一次（窗口外自动跳过，不会重复发）。
+
+### 12.4 各推送入口的闸门位置
+
+| 入口 | 文件 |
+|---|---|
+| 统一告警通道（含 prefilter / daily_guard / failure-notify / 题材雷达） | `common/notify.py` 的 `pushplus()` / `serverchan()` / `send_alert()` |
+| 怡达 / 莲花 | 同上（走 `send_alert`） |
+| 破位 | `powei/run.py push()` |
+| 奥雅 | `stock-v3/wechat_push.py push()`（被拦截视为「已处理」，避免 watchdog 反复补派） |
+| 领湃 | `lingpei/领湃工具箱.py push()/push_once()`（被拦截也写「已处理」标记，供兜底判定） |
+| 低位上影 / 低位上影2 / 高位上影 / 善水 / 易点 / 行业趋势 / 美股 | 各自 `push*` 函数入口 |
+| 凯众 | 原有 `KZ_PUSH_DISABLED=1` 停用，保持不变 |
+
+### 12.5 其它 workflow 的处理
+
+| workflow | 处理 |
+|---|---|
+| `failure-notify.yml` | 只记录/计数（`PUSH_SILENT=1`），失败次数由当日汇总带出 |
+| `pipeline-reminder.yml` | 17:00 提醒改为只写 Step Summary，不再单独发微信 |
+| `watchdog.yml` / `fallback-2300.yml` | 只补跑数据，不推送（模型推送已静默） |
+| `theme-radar.yml` / `industry-trend-*.yml` / `us-radar-picker.yml` | 照常计算与入库，`PUSH_SILENT=1` 不发微信 |
+
+### 12.6 回滚
+
+- 临时恢复某模型推送：在该 workflow 的步骤 env 删掉 `PUSH_SILENT`，并设 `PUSH_FORCE=1`。
+- 整体恢复旧行为：回滚本节涉及提交即可（`push_guard.py` 闸门函数、`daily_digest.py`、workflow env）。
 

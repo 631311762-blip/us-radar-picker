@@ -1,5 +1,7 @@
 name: A股流水线·17点未运行提醒
-# 作用：北京 17:00 时，若当日「主流水线」仍未成功运行、也不在运行中，则用 PushPlus 微信提醒。
+# 作用：北京 17:00 时，若当日「主流水线」仍未成功运行、也不在运行中，则记录一条提醒。
+# 2026-12-16 起：提醒**不再单独发微信**（每日只保留收盘后一条汇总），
+#   未运行缺口会出现在 common/daily_digest.py 的「当日异常」里；本文件仅写 Step Summary。
 # 触发：
 #   1) 主要靠 cron-job.org 在 17:00 准时 dispatch 本 workflow（GitHub 自带 schedule 会延迟 12~15h，不可靠）。
 #   2) schedule 仅作兜底，并带「时间窗保护」：若被 GitHub 延迟到 16~22 点之外 / 周末才触发，则自动跳过，避免误报。
@@ -102,36 +104,20 @@ jobs:
               emit('true', status)
           PY
 
-      - name: PushPlus 微信提醒
+      - name: 未运行提醒（2026-12-16 起不再单独发微信，仅在 Step Summary 记录）
         if: steps.check.outputs.alert == 'true' && github.event.inputs.dry_run != 'true'
         env:
-          PUSHPLUS_TOKEN: ${{ secrets.PUSHPLUS_TOKEN }}
           STATUS: ${{ steps.check.outputs.status }}
           TODAY: ${{ steps.check.outputs.today }}
           RUN_URL: https://github.com/${{ github.repository }}/actions/workflows/a-share-pipeline.yml
         run: |
-          python3 - <<'PY'
-          import os, json, urllib.parse, urllib.request
-
-          tok = os.environ.get('PUSHPLUS_TOKEN', '').strip()
-          if not tok:
-              print('未配置 PUSHPLUS_TOKEN，跳过发送'); raise SystemExit
-          today = os.environ.get('TODAY', '')
-          status = os.environ.get('STATUS', '')
-          title = '⚠️ A股流水线 %s 17:00 尚未运行' % today
-          content = (
-              '截至今天 17:00，四大模型主流水线还没有成功运行（当前状态：%s）。\n\n'
-              '请尽快到 GitHub 手动触发：\n%s\n\n'
-              '若已配置 cron-job.org 自动触发，可点上方链接查看运行记录。'
-          ) % (status, os.environ.get('RUN_URL', ''))
-          data = urllib.parse.urlencode(
-              {'token': tok, 'title': title, 'content': content, 'template': 'txt'}).encode()
-          req = urllib.request.Request(
-              'http://www.pushplus.plus/send', data=data,
-              headers={'Content-Type': 'application/x-www-form-urlencoded',
-                       'User-Agent': 'pipeline-reminder'}, method='POST')
-          body = urllib.request.urlopen(req, timeout=20).read().decode('utf-8', 'ignore')
-          print('PushPlus 响应:', body[:200])
-          if json.loads(body).get('code') != 200:
-              raise SystemExit('PushPlus 发送失败')
-          PY
+          # 用户要求：每日只保留收盘后一条汇总推送（16:00–17:30）。
+          # 流水线未成功运行时，当日缺口会出现在该条汇总的「当日异常」里，
+          # 因此本提醒不再单独发微信，仅写入 Step Summary 便于排查。
+          {
+            echo "### A股流水线 $TODAY 17:00 尚未成功运行"
+            echo ""
+            echo "- 当前状态：$STATUS"
+            echo "- 运行记录：$RUN_URL"
+            echo "- 微信推送已收敛为「收盘后一条」，本条不再单独发送。"
+          } >> "$GITHUB_STEP_SUMMARY"

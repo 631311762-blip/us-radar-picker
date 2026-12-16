@@ -42,6 +42,24 @@ KEEP_DAYS = 30
 _REPO_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DEFAULT_DEDUP_FILE = os.path.join(_REPO_ROOT, "state", "failure_notify.json")
 
+# 推送闸门（时间窗 / 静默 / 去重）：两种导入方式都要兼容 —— 包内 `from . import`
+# 与脚本方式把 common/ 加进 sys.path 后 `import push_guard`。
+try:
+    from . import push_guard as _guard
+except Exception:                              # noqa: BLE001
+    try:
+        import push_guard as _guard            # type: ignore
+    except Exception:                          # noqa: BLE001
+        _guard = None
+
+
+def _gate(channel, bypass_gate=False):
+    """渠道级闸门：窗口外/静默/当日已推过则不联网，返回 (是否放行, 说明)。"""
+    if bypass_gate or _guard is None:
+        return True, "bypass"
+    ok, reason = _guard.allow(channel)
+    return ok, reason
+
 
 def _now():
     return datetime.datetime.now(BJT).isoformat(timespec="seconds")
@@ -63,7 +81,10 @@ def _post(url, payload, content_type="application/x-www-form-urlencoded"):
         return resp.read().decode("utf-8", "ignore")
 
 
-def pushplus(title, content):
+def pushplus(title, content, bypass_gate=False):
+    ok, why = _gate("pushplus", bypass_gate)
+    if not ok:
+        return False, "闸门拦截(%s)" % why
     token = (os.environ.get("PUSHPLUS_TOKEN") or "").strip()
     if not token:
         return False, "未配置 PUSHPLUS_TOKEN"
@@ -79,7 +100,10 @@ def pushplus(title, content):
     return False, "响应异常: %s" % body[:120]
 
 
-def serverchan(title, content):
+def serverchan(title, content, bypass_gate=False):
+    ok, why = _gate("serverchan", bypass_gate)
+    if not ok:
+        return False, "闸门拦截(%s)" % why
     key = (os.environ.get("SERVERCHAN_SENDKEY") or "").strip()
     if not key:
         return False, "未配置 SERVERCHAN_SENDKEY"
@@ -93,12 +117,15 @@ def serverchan(title, content):
     return False, "响应异常: %s" % body[:120]
 
 
-def send_alert(title, content):
-    """尽最大努力发一条告警，返回 (是否成功, 明细)。绝不抛异常。"""
+def send_alert(title, content, bypass_gate=False):
+    """尽最大努力发一条告警，返回 (是否成功, 明细)。绝不抛异常。
+
+    时间窗/静默闸门同样生效（bypass_gate=True 仅供汇总推送等明确放行的场景）。
+    """
     details = []
     for name, fn in (("pushplus", pushplus), ("serverchan", serverchan)):
         try:
-            ok, msg = fn(title, content)
+            ok, msg = fn(title, content, bypass_gate=bypass_gate)
         except Exception as exc:               # 网络/解析异常一律降级为「未送达」
             ok, msg = False, "异常 %s" % exc
         details.append("%s=%s(%s)" % (name, ok, msg))

@@ -1,0 +1,77 @@
+name: 收盘后合并推送（四模型 + 行情趋势）
+
+# =========================================================================
+# 2026-12-16 用户要求：每日只在收盘后（下午四~五点）收到 **一条** 微信，
+# 内容 = 四大模型（怡达/莲花/破位/奥雅）+ 当日行情趋势；其它时间/其它模型的
+# 推送全部停掉（见 common/push_guard.py 的推送闸门）。
+#
+# 本 workflow 是「一条推送」的兜底通道：
+#   · 主路径：a-share-pipeline.yml 末尾的「收盘后合并推送」步骤（能读到
+#     prefilter 的 meta.json 告警，信息最全）。
+#   · 本文件：若主流水线在 16:00 前收尾（步骤因未到窗口跳过）或当日没跑，
+#     16:40 / 17:10 各补一次；push_guard 按天去重，绝不会重复发。
+#
+# 时间窗硬约束：仅工作日 16:00–17:30（北京）发送，窗口外直接跳过。
+# 与仓库其它定时一致，建议同时用 cron-job.org 在 16:40 准点 dispatch 本文件
+#（GitHub 自带 schedule 会延迟 12~15 小时，仅作兜底）。
+# =========================================================================
+
+on:
+  schedule:
+    - cron: "40 8 * * 1-5"   # 北京 16:40 兜底
+    - cron: "10 9 * * 1-5"   # 北京 17:10 兜底
+  workflow_dispatch:
+    inputs:
+      force:
+        description: "忽略时间窗/去重，立即补发一条（人工排障用）"
+        required: false
+        default: "false"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: daily-digest
+  cancel-in-progress: false
+
+jobs:
+  digest:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      TZ: Asia/Shanghai
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: 发送合并推送（窗口内且当日未发过才发）
+        env:
+          PUSHPLUS_TOKEN: ${{ secrets.PUSHPLUS_TOKEN }}
+          SERVERCHAN_SENDKEY: ${{ secrets.SERVERCHAN_SENDKEY }}
+        run: |
+          if [ "${{ github.event.inputs.force }}" = "true" ]; then
+            python3 common/daily_digest.py --force
+          else
+            python3 common/daily_digest.py
+          fi
+
+      - name: 回写去重标记（跨 runner 生效，防同日二次推送）
+        if: always()
+        run: |
+          git config user.name "daily-digest-bot"
+          git config user.email "daily-digest-bot@users.noreply.github.com"
+          git add common/state/push_dedup 2>/dev/null || true
+          if git diff --cached --quiet; then
+            echo "无去重标记变更"
+            exit 0
+          fi
+          for i in 1 2 3; do
+            git commit -m "digest: push dedup $(date -u +%F) [skip ci]" && break
+            echo "commit 失败，第 $i 次重试..."
+            sleep 3
+          done
+          git pull --rebase origin main || true
+          git push || echo "去重标记回写失败（不影响本次推送，最多导致下次重复一次）"

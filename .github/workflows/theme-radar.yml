@@ -38,6 +38,7 @@ jobs:
       - name: 运行题材启动雷达并推送
         env:
           PUSHPLUS_TOKEN: ${{ secrets.PUSHPLUS_TOKEN }}
+          PUSH_SILENT: "1"   # 2026-12-16 推送收敛：题材雷达只算不发
           TZ: Asia/Shanghai
         run: |
           python3 theme_radar/daily_radar.py

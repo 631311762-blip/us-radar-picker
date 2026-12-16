@@ -86,6 +86,7 @@ jobs:
         env:
           PUSHPLUS_TOKEN: ${{ secrets.PUSHPLUS_TOKEN }}
           SERVERCHAN_SENDKEY: ${{ secrets.SERVERCHAN_SENDKEY }}
+          PUSH_SILENT: "1"   # 2026-12-16 推送收敛：前置层只算不发
           KZ_DATA_DIR: kaizhong/state
           KLINE_BATCH_BUDGET: ${{ vars.KLINE_BATCH_BUDGET || '300' }}
           LIST_FETCH_DEADLINE: ${{ vars.LIST_FETCH_DEADLINE || '300' }}
@@ -96,6 +97,7 @@ jobs:
         env:
           PUSHPLUS_TOKEN: ${{ secrets.PUSHPLUS_TOKEN }}
           SERVERCHAN_SENDKEY: ${{ secrets.SERVERCHAN_SENDKEY }}
+          PUSH_SILENT: "1"   # 2026-12-16 推送收敛：只算不发
           UNIVERSE_JSON: common/state/universe.json
         run: python3 high_shadow/high_shadow_screener.py --mode review
 

@@ -221,6 +221,18 @@ def f10_batch(codes):
 
 
 # ------------------------------------------------------------------ 推送
+def _push_allowed(tag="lingpei"):
+    """统一推送闸门（2026-12-16）：工作日 16:00–17:30 之外 / 静默时只算不发。"""
+    try:
+        import sys as _sys
+        _sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "common"))
+        import push_guard
+        return push_guard.guard(tag)
+    except Exception as e:
+        print("[推送] 闸门加载失败，按允许处理: %s" % e)
+        return True
+
+
 def push(title, content, template="markdown"):
     try:                       # 临近财报/预告：微信推送加醒目标识（离线读本地日历）
         import sys as _sys
@@ -229,6 +241,8 @@ def push(title, content, template="markdown"):
         title, content = _rr.decorate(title, content, template)
     except Exception:
         pass
+    if not _push_allowed():
+        return False
     if not PUSHPLUS_TOKEN:
         print("[推送] 未配置 PUSHPLUS_TOKEN，仅打印")
         print(content)
@@ -318,6 +332,11 @@ def push_once(title, content, template="markdown", kind="signal"):
     if push_muted() and not force:
         print("[推送静默] 用户已暂停微信推送，本次不发微信（已写去重标记供兜底识别）")
         _write_push_dedup(key, p, rec, "|muted")
+        return False
+    # 统一推送闸门（2026-12-16）：窗口外/静默同样只写「已处理」标记，避免
+    # watchdog/23点兜底因「未推送」判定反复补派本模型。
+    if not _push_allowed():
+        _write_push_dedup(key, p, rec, "|silent")
         return False
     ok = push(title, content, template)
     if ok:

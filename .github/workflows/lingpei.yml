@@ -33,6 +33,7 @@ jobs:
       - name: 运行领湃三步流程（自身代码路径）
         env:
           PUSHPLUS_TOKEN: ${{ secrets.PUSHPLUS_TOKEN }}
+          PUSH_SILENT: "1"   # 2026-12-16 推送收敛：模型只算不发，收盘后由汇总消息统一推
           STATE_DIR: lingpei/state
           TZ: Asia/Shanghai
         working-directory: lingpei

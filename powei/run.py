@@ -984,6 +984,14 @@ def op_plan(bars, sig):
 
 # ============================ 推送（PushPlus, 与仓库统一） ============================
 def push(title, content):
+    # 统一推送闸门（2026-12-16）：只允许工作日 16:00–17:30 由汇总消息统一发一条；
+    # 模型自己在此只算不发。PUSH_FORCE=1 可强制放行（紧急补发）。
+    try:
+        import push_guard as _pg
+    except Exception:
+        _pg = None
+    if _pg is not None and not _pg.guard("powei"):
+        return False
     token = (os.environ.get("PUSHPLUS_TOKEN") or "").strip()
     if not token:
         print("[推送] 未配置 PUSHPLUS_TOKEN，仅打印")

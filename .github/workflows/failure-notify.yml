@@ -7,8 +7,9 @@ name: 失败通知聚合
 #       加上 6 次 cancelled，体感成了「每天都失败」。
 #
 # 作用：监听下列工作流 completed 事件，只对 conclusion=failure 做出反应；
-#       同一天（北京时间）的多次失败聚合成 **一条** PushPlus / Server酱 告警，
-#       后续失败只累加计数并写入去重状态文件，不再重复推送。
+#       同一天（北京时间）的多次失败只累加计数并写入去重状态文件。
+#       2026-12-16 起推送收敛：本 workflow **只记录不推送**（PUSH_SILENT=1），
+#       当日失败次数由收盘后那一条汇总（common/daily_digest.py）带出。
 #       去重状态 state/failure_notify.json 回写入库，跨 runner 持久生效。
 #
 # 重要边界：本 workflow **管不到 GitHub 账户自带的失败邮件** —— 那是账户级
@@ -64,6 +65,9 @@ jobs:
         env:
           PUSHPLUS_TOKEN: ${{ secrets.PUSHPLUS_TOKEN }}
           SERVERCHAN_SENDKEY: ${{ secrets.SERVERCHAN_SENDKEY }}
+          # 2026-12-16 推送收敛：失败只「记录 + 计数」，不再即时发微信；
+          # 当日失败次数由收盘后那一条汇总（common/daily_digest.py）带出。
+          PUSH_SILENT: "1"
           WF_NAME: ${{ github.event.workflow_run.name }}
           RUN_ID: ${{ github.event.workflow_run.id }}
           RUN_URL: ${{ github.event.workflow_run.html_url }}

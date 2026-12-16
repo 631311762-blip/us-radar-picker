@@ -49,6 +49,13 @@ PSH = CFG.get("push", {})     # 可选微信推送层；旧版 config 缺该段�
 KLINE_COUNT = 160          # 共享K线缓存单只读取根数（低位判定需 >= 61）
 RECO_DIR = os.path.join(BASE_DIR, "..", "common", "state", "recommendations", "low_shadow2")
 
+# 统一推送闸门（2026-12-16）：非工作日 16:00–17:30 / 静默时只算不发。
+try:
+    sys.path.insert(0, os.path.join(BASE_DIR, "..", "common"))
+    import push_guard as _PG
+except Exception:              # noqa: BLE001
+    _PG = None
+
 # ----------------------------------------------------------------------------
 # 数据入口（会被 adapter.install 强制替换为共同前置层版本；未就绪则用下方兜底）
 # ----------------------------------------------------------------------------
@@ -268,6 +275,9 @@ def push_wechat(title, content, force=False):
     token = (os.environ.get("PUSHPLUS_TOKEN") or "").strip()
     sckey = (os.environ.get("SERVERCHAN_SENDKEY") or os.environ.get("FTQQ_KEY") or "").strip()
     template = PSH.get("template", "markdown")
+    # 统一推送闸门（2026-12-16）：非工作日 16:00–17:30 / 静默时只算不发。
+    if _PG and not _PG.guard("low_shadow2", force=force):
+        return False, "推送已拦截（不在规定时间/已静默）"
     channel = (PSH.get("channel") or "pushplus").lower()
     fallback = bool(PSH.get("fallback_on_failure", True))
     order = ["pushplus", "serverchan"] if channel == "pushplus" else ["serverchan", "pushplus"]

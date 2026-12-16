@@ -46,6 +46,7 @@ jobs:
       - name: 运行怡达模型（只读行情库）
         env:
           PUSHPLUS_TOKEN: ${{ secrets.PUSHPLUS_TOKEN }}
+          PUSH_SILENT: "1"   # 2026-12-16 推送收敛：只算不发
           COMMON_OFFLINE: "1"
           TZ: Asia/Shanghai
         run: python3 yida/daily_yida.py

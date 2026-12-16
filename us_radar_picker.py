@@ -1054,6 +1054,15 @@ def format_message(today, base_date, radar, main, watch, avoid, review):
 
 
 def push(title, content):
+    # 统一推送闸门（2026-12-16）：非工作日 16:00–17:30 / 静默时只算不发。
+    try:
+        import sys as _sys
+        _sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "common"))
+        import push_guard as _pg
+    except Exception:
+        _pg = None
+    if _pg is not None and not _pg.guard("us_radar_picker"):
+        return False
     ok = False
     if PUSHPLUS_TOKEN:
         try:
