@@ -1016,6 +1016,44 @@ def push(title, content):
         return False
 
 
+def push_focus1(title, content):
+    """破位重点1单独重点推送（2026-12-17 用户要求：一旦命中常山北明式形态，
+    在常规汇总之外再单独推一条醒目提醒，用户必买）。
+
+    与主推送的区别：
+      - 独立去重 tag = 'powei_focus1'，与主汇总 'powei' 互不干扰；
+      - 同样受时间窗 / 静默开关控制（不在窗口内或被静默则不推，避免半夜打扰）；
+      - 发送成功后写去重标记，同一自然日只推一条重点1提醒；
+      - PUSH_FORCE=1 可强制放行（紧急补发）。
+    """
+    try:
+        import push_guard as _pg
+    except Exception:
+        _pg = None
+    if _pg is not None and not _pg.guard("powei_focus1"):
+        return False
+    token = (os.environ.get("PUSHPLUS_TOKEN") or "").strip()
+    if not token:
+        print("[重点1推送] 未配置 PUSHPLUS_TOKEN，仅打印")
+        print(content)
+        return False
+    try:
+        import requests
+        r = requests.post("https://www.pushplus.plus/send", json={
+            "token": token, "title": title,
+            "content": content, "template": "markdown",
+        }, timeout=15)
+        j = r.json()
+        ok = j.get("code") == 200
+        print("[重点1推送] code=%s msg=%s" % (j.get("code"), j.get("msg")))
+        if ok and _pg is not None:
+            _pg.mark_pushed("powei_focus1", note="破位重点1命中单独提醒")
+        return ok
+    except Exception as e:  # noqa: BLE001
+        print("[重点1推送] 异常: %s" % e)
+        return False
+
+
 # ============================ 归档 / 状态回写 ============================
 def write_state(cands, today):
     # archive json + csv
@@ -1468,6 +1506,20 @@ def _push_report(top_picks, today, positions=None, skipped=0, gapdown_picks=None
     lines += ["", ORIGINAL_SAMPLES,
               "退出规则：收盘跌破止损价即结束观察；持有满%d个交易日自然到期。二次确认为优先级提示非买点。非投资建议。" % HOLD_DAYS]
     push("%s %s（精选%d只）" % (MODEL_LABEL, today, len(top_picks)), "\n".join(lines))
+
+    # 2026-12-17 用户要求：破位重点1命中时，在常规汇总之外单独再推一条醒目提醒（必买清单）。
+    # 全市场回测验证重点1为唯一有效形态（牛股率14.3%/3日胜率56.2%），故单列重点推送。
+    if gapdown_picks:
+        f1 = ["# ★ 破位重点1 · 单独重点提醒",
+              "**%s 命中 %d 只常山北明式形态（全市场验证：牛股率14.3%%，3日胜率56.2%%）**" % (today, len(gapdown_picks)),
+              "", "**操作**：低开日次日开盘买；持有3日为主、冲高止盈；跌破成本线(提示日收盘)止损；10日必走。", ""]
+        for g in gapdown_picks:
+            f1.append("- **%s %s%s** ｜ 提示日%s ｜ 今日跳空低开%+.1f%%(盘低%+.1f%%) ｜ 最低%.2f贴成本线%+.1f%% ｜ 平台%.1fx→今日%.1fx缩量" % (
+                g["code"], g["name"], _theme_mark(g["code"]), g["sig_day"][5:], g["gap_open"], g["gap_low"],
+                g["low"], g["floor_pct"], g["plat_avg"], g["gd_vr"]))
+        f1 += ["", "形态：涨停放量→天量平台→大跳空低开缩量→回踩成本线双优区(-8%~+2%)→有承接痕迹(排一字跌停)。",
+               "风险：约32%概率大亏，务必严格止损；本提醒为模型信号非投资建议。"]
+        push_focus1("★破位重点1·必买提醒 %s（%d只）" % (today, len(gapdown_picks)), "\n".join(f1))
 
 
 def run_backtest(ctx):
