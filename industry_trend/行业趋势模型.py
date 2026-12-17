@@ -73,14 +73,15 @@ MODEL_LOOKBACK   = {"yida": 3, "lotus": 3, "powei": 5, "stock-v3": 5}
 USE_THEME_RADAR  = True      # 第三块；失败自动降级为①②两块
 SEASON_TOP_N     = 6         # ①当前月历史季节性排名前N的题材命中
 SEASON_MIN_WIN   = 50        # ①季节性命中要求历史胜率≥该值(%)
-ETF_GOLDEN_MAX_AGE = 5       # ②题材ETF金叉有效天数
+ETF_GOLDEN_MAX_AGE = 5       # ②缩量回踩放量信号有效天数（原金叉天数，2026-12-17改）
+PULLBACK_VOL_MULT = 1.3      # ②放量门槛：今量>前3日均量×1.3（回测口径）
 # 题材口径：True=同花顺375概念（覆盖热点概念）；False=原33行业ETF（可回退）
 CONCEPT_MODE     = True
 # 候选模型：False=只用破位/莲花/奥雅三大模型（怡达样本过多，默认剔除）；True=四大模型全用
 USE_YIDA         = False
 MODEL_PICK_NAMES = "破位/莲花/奥雅三大模型" if not USE_YIDA else "怡达/破位/莲花/奥雅四大模型"
-BLOCK2_NAME      = "题材指数趋势" if CONCEPT_MODE else "题材ETF趋势"   # 块②展示名
-BLOCK2_SHORT     = "②指数" if CONCEPT_MODE else "②ETF"               # 块②短标签
+BLOCK2_NAME      = "题材资金启动" if CONCEPT_MODE else "题材ETF趋势"   # 块②展示名（2026-12-17改回踩放量）
+BLOCK2_SHORT     = "②放量" if CONCEPT_MODE else "②ETF"               # 块②短标签
 # 概念模式：金叉概念太多(普涨时近200个)，按新鲜度取TOP-N才有筛选意义
 CONCEPT_GOLDEN_TOP_N = 8
 # ===== 个股强弱判定口径（2026-12-09 重构）=====
@@ -499,51 +500,59 @@ def season_themes(month=None):
 
 
 def etf_golden_themes():
-    """【块② 题材ETF趋势】返回 MA5金叉MA10（或多头排列）的题材集合 + 明细。
+    """【块② 题材资金启动】缩量回踩后放量（2026-12-17 用户定稿，替代滞后的MA5金叉）。
 
-    用本地 ETF 日线缓存（etf_daily_qfq.json.gz），对33题材ETF逐一算均线。
-    命中 = 最近 ETF_GOLDEN_MAX_AGE 日内金叉，或 MA5>MA10 多头排列。
-    返回 (themes_set, detail_dict{theme:{金叉,金叉天数,MA5偏离,趋势}})。
+    判定（题材指数日线，三条件）：
+      ① 昨日回踩：昨收 < 前日收
+      ② 今日转涨：今收 > 昨收
+      ③ 今日放量：今量 > 前3日均量 × 1.3（PULLBACK_VOL_MULT）
+    信号在最近 ETF_GOLDEN_MAX_AGE 日内有效，按新鲜度取 TOP-N。
+
+    为什么替代金叉：回测25,649个金叉事件后5日仅+0.24%/胜率50%（滞后，
+    提示时龙头近5日已涨18.8%）；回踩放量7,563样本后5日+0.68%/胜率52%，
+    且信号时题材前5日仅+0.93%（早期）——真正抓"资金进攻第一天"。
+
+    返回 (themes_set, detail_dict{theme:{放量,放量天数,量比,回踩幅度,趋势}})。
     """
     cache = load_etf_cache() or {}
     hit, detail = set(), {}
-    ranked = []   # (排序键, theme, detail)：概念模式按新鲜度取TOP-N
+    ranked = []   # (排序键, theme, detail)
     for code, info in cache.items():
         theme = info.get("theme", "")
         bars = info.get("bars", [])
         if not theme or len(bars) < 15:
             continue
         closes = [float(b["c"]) for b in bars]
-        ma5 = sum(closes[-5:]) / 5.0
-        ma10 = sum(closes[-10:]) / 10.0
-        # 金叉：最近N日内 MA5上穿MA10
-        golden, age = False, 999
-        for i in range(-ETF_GOLDEN_MAX_AGE, 0):
-            if len(closes) + i - 11 < 0:
+        vols = [float(b.get("v", 0)) for b in bars]
+        n = len(closes)
+        # 找最近一次"缩量回踩后放量"信号
+        burst, age, volr, pull = False, 999, 0.0, 0.0
+        for i in range(n - 1, max(4, n - 1 - ETF_GOLDEN_MAX_AGE), -1):
+            if i < 4:
                 continue
-            m5i = sum(closes[len(closes)+i-4:len(closes)+i+1]) / 5.0
-            m10i = sum(closes[len(closes)+i-9:len(closes)+i+1]) / 10.0
-            m5p = sum(closes[len(closes)+i-5:len(closes)+i]) / 5.0
-            m10p = sum(closes[len(closes)+i-10:len(closes)+i]) / 10.0
-            if m5i > m10i and m5p <= m10p:
-                golden, age = True, abs(i)
+            today_up = closes[i] > closes[i - 1]
+            yest_down = closes[i - 1] < closes[i - 2]
+            avg3 = sum(vols[i - 3:i]) / 3.0
+            vol_ok = avg3 > 0 and vols[i] > avg3 * PULLBACK_VOL_MULT
+            if today_up and yest_down and vol_ok:
+                burst, age = True, n - 1 - i
+                volr = vols[i] / avg3 if avg3 > 0 else 0
+                pull = (closes[i - 1] / closes[i - 2] - 1) * 100   # 昨日回踩幅度
                 break
-        bull = ma5 > ma10
-        if not (golden or bull):
+        if not burst:
             continue
-        dev = round((ma5/ma10-1)*100, 2) if ma10 else 0
-        d = {"金叉": golden, "金叉天数": age if golden else None,
-             "MA5偏离": dev, "趋势": "金叉" if golden else "多头排列"}
-        if CONCEPT_MODE:
-            # 排序：金叉优先(0) > 纯多头(1)；金叉天数越近越前；偏离越小(刚启动)越前
-            key = (0 if golden else 1, age if golden else 99, abs(dev))
-            ranked.append((key, theme, d))
-        else:
-            hit.add(theme)
-            detail[theme] = d
+        d = {"放量": True, "放量天数": age, "量比": round(volr, 2),
+             "回踩幅度": round(pull, 2), "趋势": "回踩放量"}
+        # 排序：信号越近越前；量比越大（资金越猛）越前
+        key = (age, -volr)
+        ranked.append((key, theme, d))
     if CONCEPT_MODE:
         ranked.sort(key=lambda x: x[0])
         for _, theme, d in ranked[:CONCEPT_GOLDEN_TOP_N]:
+            hit.add(theme)
+            detail[theme] = d
+    else:
+        for key, theme, d in ranked:
             hit.add(theme)
             detail[theme] = d
     return hit, detail
@@ -1183,26 +1192,32 @@ def resonance_pipeline(radar=None, radar_ok=False, radar_err="", repo_root=None,
     与旧 analyze_three_blocks 的区别：旧的是"四模型选票→看题材命中"，
     新的是"先选共振题材→取成分股→现场跑四模型匹配→标识强弱"。
 
-    共振题材 = ①历史强势 AND ②指数金叉（③只用蓄势预警作标记，不否决共振）。
+    共振题材 = ②回踩放量为主（①历史强势/③蓄势预警作标记，不否决）。
     返回 (blocks, meta)，结构与 analyze_three_blocks 一致，供 build_daily_push 复用。
     """
     radar = radar or {}
     if month is None:
         month = datetime.now().month
 
-    # ===== 第一步：共振题材（①历史 AND ②指数金叉）=====
+    # ===== 第一步：共振题材（②回踩放量为主，①历史强势/③蓄势作过滤标记）=====
+    # 2026-12-17 用户定稿：回踩放量优先（资金刚启动），①不再硬性交集（否则经常空仓），
+    # 改为标记"①历史强势"作加分过滤；③只用蓄势预警作标记。
     season_set, season_detail = season_themes(month)
     etf_set, etf_detail = etf_golden_themes()
     start_themes = set(radar.get("themes", []))
     watch_themes = set(w.get("theme") for w in radar.get("watchlist", []) if w.get("theme"))
-    resonance = season_set & etf_set          # ①∩② 必须同时满足
-    # ③第三块只用「蓄势预警」作标记（2026-12-17 用户定稿：不用雷达启动题材）。
-    # 蓄势=上涨占比快速抬升但尚未启动的题材，提前1天预警；不否决共振，仅作标记。
+    resonance = set(etf_set)                  # 主集合=②回踩放量题材
     radar_mark = {}
     for t in resonance:
-        radar_mark[t] = ["③蓄势预警"] if t in watch_themes else []
-    print("[共振] ①%d ②%d → 共振题材%d个: %s" % (
-        len(season_set), len(etf_set), len(resonance), sorted(resonance)))
+        marks = []
+        if t in season_set:
+            marks.append("①历史强势")
+        if t in watch_themes:
+            marks.append("③蓄势预警")
+        radar_mark[t] = marks
+    print("[共振] ②回踩放量%d个(主) | 其中①历史强势%d个、③蓄势%d个 → 共振题材%d个: %s" % (
+        len(etf_set), len(set(etf_set) & season_set), len(set(etf_set) & watch_themes),
+        len(resonance), sorted(resonance)))
 
     # ===== 第二步：共振题材成分股 → 现场跑四模型匹配 =====
     members = load_sector_members()
@@ -1267,9 +1282,10 @@ def resonance_pipeline(radar=None, radar_ok=False, radar_err="", repo_root=None,
         # 该票落在哪些共振题材（取第一个作主题材）
         my_res = code_themes.get(code, [])
         theme = my_res[0] if my_res else ""
-        # 命中块：题材已在①∩② → block1/block2=True；③只用蓄势预警(用户定稿)或龙头
-        block1 = bool(my_res)
+        # 命中块（2026-12-17 回踩放量优先）：题材来自②回踩放量 → block2=True；
+        # block1=题材同时在①历史强势里；block3=③蓄势预警或龙头
         block2 = bool(my_res)
+        block1 = any(t in season_set for t in my_res)
         is_leader = code in leader_codes
         block3 = is_leader or any(t in watch_themes for t in my_res)
         hit_count = sum([block1, block2, block3])
@@ -1748,7 +1764,7 @@ def build_daily_push(resonance_list=None, emphasized=None, stats=None,
             _ut = _unified_tags.get(_b["code"], "")
             _parts = _ut.split("·")
             _up_stage = _parts[2] if len(_parts) >= 3 else ""
-            if _up_stage in ("涨少", "跟涨持平"):
+            if _up_stage in ("涨少", "跟涨持平", "题材联动弱", "走势不明"):
                 _drop_weak.append(_b)
             else:
                 _kept.append(_b)
@@ -1761,7 +1777,7 @@ def build_daily_push(resonance_list=None, emphasized=None, stats=None,
             cnt[_k] = cnt.get(_k, 0) + 1
         lines.append("")
         if meta.get("resonance_themes") is not None:
-            lines.append("🎯【共振研判】①历史强势 AND ②指数金叉 选共振题材 → 成分股现场跑四模型 → 强弱筛选（③蓄势预警作标记）")
+            lines.append("🎯【共振研判】②回踩放量选题材(①历史强势/③蓄势作标记) → 成分股现场跑四模型 → 强弱筛选")
         else:
             lines.append("🎯【三块研判】①历史行业经验 ②%s ③题材启动雷达（满足任一即推荐，全中=绝佳）" % BLOCK2_NAME)
         # 样本新鲜度检查（2026-12-16）：明示各模型样本日期与当日基准是否一致
@@ -1781,25 +1797,28 @@ def build_daily_push(resonance_list=None, emphasized=None, stats=None,
         season_bulls = meta.get("season_bulls", {})
         season_week = meta.get("season_week", {})
         radar_mark = meta.get("radar_mark", {})
-        # 新架构：优先展示共振题材（①∩②）；旧架构无 resonance 字段时回退到全部①题材
+        # 新架构：展示共振题材（②回踩放量为主，标注①历史强势/③蓄势）；旧架构回退到全部①题材
         show_themes = resonance if resonance is not None else meta.get("season_themes", [])
-        label = "共振题材(①历史强势∩②指数金叉)" if resonance is not None else "%s月历史强势" % meta.get("season_month", "")
+        label = "共振题材(②回踩放量为主,①历史强势/③蓄势作标记)" if resonance is not None else "%s月历史强势" % meta.get("season_month", "")
         if show_themes:
-            lines.append("   · ①+②%s %d 个：" % (label, len(show_themes)))
+            lines.append("   · %s %d 个：" % (label, len(show_themes)))
             for t in show_themes[:8]:
                 bd = season_bulls.get(t, {})
                 ym = bd.get("每年最大", {})
-                ys = "/".join("%s:%+.0f%%" % (y[2:], ym.get(y, 0)) for y in HIST_BULL_YEARS)
+                # 只在有历史牛股数据时显示历年（非①历史强势题材无此数据，避免全0）
+                has_hist = any(ym.get(y, 0) for y in HIST_BULL_YEARS)
+                ys = "/".join("%s:%+.0f%%" % (y[2:], ym.get(y, 0)) for y in HIST_BULL_YEARS) if has_hist else ""
                 wk = season_week.get(t, {})
                 wk_pct = wk.get("本周涨跌")
-                wk_txt = ("本周%+.1f%%" % wk_pct) if wk_pct is not None else "本周-"
+                wk_txt = ("本周%+.1f%%" % wk_pct) if wk_pct is not None else ""
                 marks = "/".join(radar_mark.get(t, []))
                 mark_txt = (" | %s" % marks) if marks else ""
-                lines.append("      · %s 历年[%s] | %s%s" % (t, ys, wk_txt, mark_txt))
+                mid = (" 历年[%s]" % ys) if ys else ""
+                lines.append("      · %s%s%s%s" % (t, mid, (" | " + wk_txt) if wk_txt else "", mark_txt))
         else:
-            lines.append("   · ①+②共振题材：无（①历史强势与②指数金叉无交集）")
+            lines.append("   · 共振题材：无（今日无回踩放量题材）")
         etf_th = meta.get("etf_themes", [])
-        lines.append("   · ②题材指数均线金叉/多头 %d 个%s" % (
+        lines.append("   · ②题材缩量回踩后放量 %d 个%s" % (
             meta.get("etf_count", 0), ("：" + "、".join(etf_th[:8])) if etf_th else ""))
         if meta.get("radar_ok"):
             ths = meta.get("radar_themes", [])
@@ -1957,8 +1976,7 @@ def build_daily_push(resonance_list=None, emphasized=None, stats=None,
             lines.append("📌 命中统计：" + "；".join(
                 "%s %d/%d" % (m, s["in_resonant"], s["total"]) for m, s in stats.items()))
     lines.append("")
-    lines.append("（新架构：先选共振题材=①历史强势(季节性TOP6+历史同月翻倍牛股) AND ②%s=%s MA5金叉，③只用蓄势预警作标记；再取共振题材全部成分股现场跑破位/莲花/怡达/奥雅四模型detect匹配；最后按领涨+抗跌判强弱，标签=题材·R数值·涨段·跌段·强势标注，剔除跟风弱势；涨段=龙头(超题材≥10%%)/领涨(5~10%%)/跟涨持平(0~5%%)/涨少(≤0)，仅展示✅强相关且涨段龙头/领涨；非投资建议）" % (
-        BLOCK2_NAME, "概念指数" if CONCEPT_MODE else "题材ETF"))
+    lines.append("（新架构：先选共振题材=缩量回踩后放量(昨跌今涨+今量>前3日均量1.3倍,比金叉提前3日)为主，①历史强势(季节性TOP6+历史同月翻倍牛股)/③蓄势预警作标记；再取共振题材全部成分股现场跑破位/莲花/怡达/奥雅四模型detect匹配；最后按领涨+抗跌判强弱，标签=题材·R数值·涨段·跌段·强势标注，剔除跟风弱势；涨段=龙头(超题材≥10%%)/领涨(5~10%%)/跟涨持平(0~5%%)/涨少(≤0)，仅展示✅强相关且涨段龙头/领涨；非投资建议）")
     return "\n".join(lines)
 
 
