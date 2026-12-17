@@ -1,7 +1,7 @@
 {
   "start_date": "2026-11-21",
   "init_count": 26,
-  "last_record": "2026-12-17",
+  "last_record": "2026-12-18",
   "stats": {
     "live": {
       "S": {
@@ -17,7 +17,7 @@
         "r10_n": 1
       },
       "A": {
-        "n": 19,
+        "n": 20,
         "r3_win": 31.6,
         "r3_avg": -0.18,
         "r3_n": 19,
@@ -105,8 +105,8 @@
     }
   },
   "promote_ready": false,
-  "gate_reason": "live 核心样本 20/30，未达标",
-  "live_count": 47,
+  "gate_reason": "live 核心样本 21/30，未达标",
+  "live_count": 48,
   "hist_count": 26,
-  "last_evaluate": "2026-12-17"
+  "last_evaluate": "2026-12-18"
 }
