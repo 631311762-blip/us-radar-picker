@@ -522,18 +522,6 @@ def build_push(ctx, picks, universe_n, tip_date, retrace_hits, track_groups, tra
         st = strength.get(_c, "")
         return "｜" + (base + "·" + st if st else base)
 
-    def _qty_tag(p):
-        """V1.10 量能/间隔标识（回溯统计优势，不影响选股）：
-        提示日量比∈[0.4,1.0)→'量比X.XX优'；5~6日间隔→'间隔5/6日★'。"""
-        tags = []
-        vrt = p.get("vr_tip")
-        if vrt is not None:
-            tags.append("量比%.2f%s" % (vrt, "优" if 0.4 <= vrt < 1.0 else ""))
-        gp = p.get("gap")
-        if gp is not None and gp >= 5:
-            tags.append("间隔%d日★" % gp)
-        return ("｜" + "·".join(tags)) if tags else ""
-
     n_fierce = sum(1 for p in picks if p.get("level") == "洗盘坑")
     title = "莲花平台 · %s 精选池%d（温和%d/洗盘%d）｜莲花重点%d" % (
         tip_date, len(lean), len(lean) - n_fierce, n_fierce, len(retrace_hits))
@@ -544,15 +532,14 @@ def build_push(ctx, picks, universe_n, tip_date, retrace_hits, track_groups, tra
     if lean:
         for p in lean[:6]:
             if p.get("level") == "洗盘坑":
-                # 凶狠洗盘加速型：涨停→天量阴线→跳空坑→坑日买
-                lines.append("%s %s｜凶狠洗盘·涨停%s 跳空%+.1f%% 坑日%.2f买%s" % (
-                    p["code"], p["name"], p.get("big_day", "")[5:],
-                    p.get("gap", 0), p.get("dip_close", 0), _theme(p["code"])))
+                # 凶狠洗盘加速型：标识统一为「类型简标 + 行业趋势两段式」
+                lines.append("%s %s｜洗盘%s" % (
+                    p["code"], p["name"], _theme(p["code"])))
             else:
-                # 温和回踩型：原莲花四闸门
-                lines.append("%s %s｜温和回踩·涨幅%+.2f%% 深度%.0f%% 萎缩比%.2f%s%s" % (
-                    p["code"], p["name"], p["tip_pct"], p["depth"], p["shrink"],
-                    _theme(p["code"]), _qty_tag(p)))
+                # 温和回踩型：标识统一为「类型简标 + 行业趋势两段式」
+                # 2026-12-17 用户要求：删掉深度/萎缩比/量比/间隔等细节，与全模型标识统一
+                lines.append("%s %s｜温和%s" % (
+                    p["code"], p["name"], _theme(p["code"])))
         if len(lean) > 6:
             lines.append("…等%d只（详见台账）" % len(lean))
     else:
