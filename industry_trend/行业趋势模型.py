@@ -1837,16 +1837,12 @@ def build_daily_push(resonance_list=None, emphasized=None, stats=None,
             if fade:
                 lines.append("   · ③⚠️广度退潮(一日游) %d 个：%s" % (
                     len(fade), "、".join(fade[:6])))
-            # 蓄势预警（提前1天）——始终展示该项，无信号也明确说明（2026-12-10 用户要求）
+            # 蓄势预警（提前1天）——2026-12-17 用户要求简化：只报数量+题材名，明细不再展示
             watch = meta.get("radar_watch", [])
             if watch:
-                wtxt = ["%s(上涨%.0f%%,+%.0fpct%s)" % (
-                    w["theme"], w.get("up") or 0, w["rising"] or 0,
-                    ("/龙头" + w["leader_name"]) if w.get("leader_name") else "")
-                    for w in watch[:8] if w.get("theme")]
-                lines.append("   · ③蓄势预警·明日或启动 %d 个：%s" % (len(watch), "、".join(wtxt)))
+                lines.append("   · ③蓄势预警 %d 个" % len(watch))
             else:
-                lines.append("   · ③蓄势预警·明日或启动：无（今日无广泛性聚集未启动题材）")
+                lines.append("   · ③蓄势预警：无")
         else:
             lines.append("   · ③题材雷达：本次不可用（%s），今日仅按①②研判" %
                          meta.get("radar_err", "未知原因"))
@@ -1915,39 +1911,27 @@ def build_daily_push(resonance_list=None, emphasized=None, stats=None,
                     ("·" + _st) if _st else ""))
             if len(great) > 15:
                 lines.append("  …… 另有 %d 只" % (len(great) - 15))
-        if double_list:
+        # 2026-12-17 用户要求：双确认与单信号合并同一栏，后面标识命中几块即可
+        merged_list = (double_list or []) + (single_list or [])
+        if merged_list:
             lines.append("")
-            lines.append("⭐【双确认 · 中两块】%d只：" % len(double_list))
-            for b in double_list[:15]:
+            lines.append("⭐【今日推荐】%d只（双确认在前，末尾标识命中块数）：" % len(merged_list))
+            def merged_key(b):
+                hc = int(b.get("hit_count") or 0)
+                return (-hc, -int(b["block3"]), -int(b["block2"]), -(b["score"] or 0))
+            for b in sorted(merged_list, key=merged_key)[:25]:
                 tags = []
                 if b["block1"]: tags.append("①历史")
                 if b["block2"]: tags.append(BLOCK2_SHORT)
                 if b["block3"]: tags.append("③启动")
+                hit_lbl = "双确认" if int(b.get("hit_count") or 0) >= 2 else "单信号"
                 _st = strength_tag(b)
-                lines.append("  • %s(%s) ｜ %s ｜ %s ｜ %s ｜ %s%s" % (
+                lines.append("  • %s(%s) ｜ %s ｜ %s ｜ %s ｜ %s·%s%s" % (
                     b["name"] or b["code"], b["code"], "+".join(tags),
-                    rel_tag(b), entry_tag(b), b["model"],
+                    rel_tag(b), entry_tag(b), b["model"], hit_lbl,
                     ("·" + _st) if _st else ""))
-            if len(double_list) > 15:
-                lines.append("  …… 另有 %d 只" % (len(double_list) - 15))
-        if single_list:
-            lines.append("")
-            lines.append("📍【单信号 · 中一块】%d只（按题材信号优先级展示）：" % len(single_list))
-            # 优先级：③启动 > ②ETF > ①历史；同类按分数
-            def single_key(b):
-                return (-int(b["block3"]), -int(b["block2"]), -(b["score"] or 0))
-            for b in sorted(single_list, key=single_key)[:20]:
-                tags = []
-                if b["block1"]: tags.append("①历史")
-                if b["block2"]: tags.append(BLOCK2_SHORT)
-                if b["block3"]: tags.append("③启动")
-                _st = strength_tag(b)
-                lines.append("  • %s(%s) ｜ %s ｜ %s ｜ %s ｜ %s%s" % (
-                    b["name"] or b["code"], b["code"], "+".join(tags),
-                    rel_tag(b), entry_tag(b), b["model"],
-                    ("·" + _st) if _st else ""))
-            if len(single_list) > 20:
-                lines.append("  …… 另有 %d 只" % (len(single_list) - 20))
+            if len(merged_list) > 25:
+                lines.append("  …… 另有 %d 只" % (len(merged_list) - 25))
         if not blocks:
             lines.append("")
             _src = "共振题材成分股四模型匹配" if meta.get("resonance_themes") is not None else MODEL_PICK_NAMES
@@ -2034,7 +2018,8 @@ def run_daily(do_push=True, repo_root=None, use_radar=None):
             _pt.record_picks(meta.get("pushed_blocks", []), _base_date, repo_root=repo_root)
         _track = _pt.build_tracking_text(repo_root=repo_root, asof=_base_date or None)
         if _track:
-            text = text.rstrip() + "\n\n" + _track   # 跟踪段附在推送末尾
+            # 2026-12-17 用户要求：历史跟踪单独一栏，与今日新增明确分开
+            text = text.rstrip() + "\n\n─────────────\n\n" + _track
     except Exception as _e:
         print("[tracker] 跟踪模块异常(不影响主推送): %s" % str(_e)[:80], file=sys.stderr)
     report["total_candidates"] = meta["total"]
