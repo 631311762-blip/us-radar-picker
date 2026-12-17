@@ -312,15 +312,24 @@ def predict(code, buy_date, window=WINDOW, sim_threshold=SIM_DEFAULT,
                 "ret": round(med, 2),
             },
         }
-    # 综合判定：仅提示，给出方向性结论
+    # 综合判定：基于【分布】而非单一均值/胜率（2026-12-17 升级）
+    # 核心看三点：中位数(典型情况) + 上下行空间(优50/差50比) + 尾部风险(亏>3%占比)
     d3, d5 = result["d3"], result["d5"]
-    if d3.get("avg_ret", 0) > 0 and d5.get("avg_ret", 0) > 0 and \
-       d3.get("win_rate", 0) >= 55 and d5.get("win_rate", 0) >= 55:
-        result["verdict"] = "偏多（相似样本3/5日均为正期望）"
-    elif d3.get("avg_ret", 0) < 0 or d5.get("avg_ret", 0) < 0:
-        result["verdict"] = "偏空（相似样本期望为负，谨慎）"
+    med5 = d5.get("median_ret", 0)
+    med3 = d3.get("median_ret", 0)
+    up5 = d5.get("best50", {}).get("avg_ret", 0)      # 5日上行空间
+    down5 = d5.get("worst50", {}).get("avg_ret", 0)   # 5日下行风险（负值）
+    tail = d5.get("loss_rate", 0)                      # 亏>3%占比
+    reward_risk = (up5 / abs(down5)) if down5 else 0  # 上下行比
+
+    if med5 > 0.5 and reward_risk >= 1.2 and tail < 25:
+        result["verdict"] = "偏多（中位为正+上下行比%.1f+尾部风险%.0f%%）" % (reward_risk, tail)
+    elif med5 > 0 and reward_risk >= 1.0:
+        result["verdict"] = "略偏多（中位%+.1f%%但尾部风险%.0f%%）" % (med5, tail)
+    elif med5 < -0.5 or (reward_risk < 0.8 and tail >= 30):
+        result["verdict"] = "偏空（中位%+.1f%%+上下行比%.1f+尾部风险%.0f%%）" % (med5, reward_risk, tail)
     else:
-        result["verdict"] = "中性（相似样本期望不明显）"
+        result["verdict"] = "中性（中位%+.1f%%/上下行比%.1f/尾部%.0f%%，无明确方向）" % (med3, reward_risk, tail)
     # top 相似样本
     hits_sorted = sorted(hits, reverse=True)[:top]
     result["top_samples"] = [
