@@ -6,56 +6,6 @@
   "top": [
     {
       "rank": 1,
-      "code": "601186",
-      "name": "中国铁建",
-      "support": 5.94,
-      "break_day": "2026-11-30",
-      "sig_day": "2026-12-14",
-      "age": 3,
-      "break_to_sig": 10,
-      "vol_ratio": 0.49,
-      "score": 11,
-      "op": {
-        "buy_offset": 2,
-        "buy_day": "提示日+2（第三天开盘）",
-        "trigger": "上影线/绿阴线；买点缩量承接·稳健型",
-        "sell_day": "买入后第 3 日（提示日+5）",
-        "t1_shape": "缩量、绿阴、带上影",
-        "t1_day": "2026-12-15",
-        "vol_ratio_t1": 0.54,
-        "vol_ratio_buy": 0.38,
-        "buy_vol_ok": true,
-        "hold3_ret": -0.0099,
-        "note": "T+1(2026-12-15): 缩量、绿阴、带上影；上影线/绿阴线；买点缩量承接·稳健型 → 买点提示日+2(量比0.38·缩量稳健)；买入后第 3 日卖出。"
-      }
-    },
-    {
-      "rank": 2,
-      "code": "600744",
-      "name": "华银电力",
-      "support": 5.58,
-      "break_day": "2026-12-02",
-      "sig_day": "2026-12-14",
-      "age": 3,
-      "break_to_sig": 8,
-      "vol_ratio": 0.56,
-      "score": 13,
-      "op": {
-        "buy_offset": 2,
-        "buy_day": "提示日+2（第三天开盘）",
-        "trigger": "上影线/绿阴线；买点缩量承接·稳健型",
-        "sell_day": "买入后第 3 日（提示日+5）",
-        "t1_shape": "缩量、绿阴",
-        "t1_day": "2026-12-15",
-        "vol_ratio_t1": 0.74,
-        "vol_ratio_buy": 0.38,
-        "buy_vol_ok": true,
-        "hold3_ret": -0.0058,
-        "note": "T+1(2026-12-15): 缩量、绿阴；上影线/绿阴线；买点缩量承接·稳健型 → 买点提示日+2(量比0.38·缩量稳健)；买入后第 3 日卖出。"
-      }
-    },
-    {
-      "rank": 3,
       "code": "600346",
       "name": "恒力石化",
       "support": 15.62,
@@ -80,7 +30,7 @@
       }
     },
     {
-      "rank": 4,
+      "rank": 2,
       "code": "601101",
       "name": "昊华能源",
       "support": 11.11,
@@ -88,8 +38,8 @@
       "sig_day": "2026-12-14",
       "age": 3,
       "break_to_sig": 8,
-      "vol_ratio": 0.24,
-      "score": 13,
+      "vol_ratio": 1.53,
+      "score": 31,
       "op": {
         "buy_offset": 1,
         "buy_day": "提示日+1（第二天）",
@@ -105,7 +55,7 @@
       }
     },
     {
-      "rank": 5,
+      "rank": 3,
       "code": "601799",
       "name": "星宇股份",
       "support": 64.6,
@@ -113,8 +63,8 @@
       "sig_day": "2026-12-15",
       "age": 2,
       "break_to_sig": 9,
-      "vol_ratio": 0.37,
-      "score": 15,
+      "vol_ratio": 1.92,
+      "score": 18,
       "op": {
         "buy_offset": 1,
         "buy_day": "提示日+1（第二天）",
@@ -130,7 +80,7 @@
       }
     },
     {
-      "rank": 6,
+      "rank": 4,
       "code": "600580",
       "name": "卧龙电驱",
       "support": 23.49,
@@ -138,8 +88,8 @@
       "sig_day": "2026-12-16",
       "age": 1,
       "break_to_sig": 9,
-      "vol_ratio": 0.19,
-      "score": 18,
+      "vol_ratio": 1.62,
+      "score": 21,
       "op": {
         "buy_offset": 2,
         "buy_day": "提示日+2（第三天开盘）",
@@ -155,7 +105,7 @@
       }
     },
     {
-      "rank": 7,
+      "rank": 5,
       "code": "600426",
       "name": "华鲁恒升",
       "support": 18.8,
@@ -163,8 +113,8 @@
       "sig_day": "2026-12-14",
       "age": 3,
       "break_to_sig": 6,
-      "vol_ratio": 0.35,
-      "score": 15,
+      "vol_ratio": 1.72,
+      "score": 18,
       "op": {
         "buy_offset": 2,
         "buy_day": "提示日+2（第三天开盘）",
@@ -180,7 +130,7 @@
       }
     },
     {
-      "rank": 8,
+      "rank": 6,
       "code": "600699",
       "name": "均胜电子",
       "support": 20.23,
@@ -188,8 +138,8 @@
       "sig_day": "2026-12-16",
       "age": 1,
       "break_to_sig": 9,
-      "vol_ratio": 0.21,
-      "score": 18,
+      "vol_ratio": 1.19,
+      "score": 17,
       "op": {
         "buy_offset": 2,
         "buy_day": "提示日+2（第三天开盘）",
@@ -205,32 +155,7 @@
       }
     },
     {
-      "rank": 9,
-      "code": "600444",
-      "name": "国机通用",
-      "support": 12.33,
-      "break_day": "2026-11-30",
-      "sig_day": "2026-12-14",
-      "age": 3,
-      "break_to_sig": 10,
-      "vol_ratio": 0.43,
-      "score": 29,
-      "op": {
-        "buy_offset": 1,
-        "buy_day": "提示日+1（第二天）",
-        "trigger": "缩量小涨；买点缩量承接·稳健型",
-        "sell_day": "买入后第 3 日（提示日+4）",
-        "t1_shape": "缩量、小涨、带上影",
-        "t1_day": "2026-12-15",
-        "vol_ratio_t1": 0.85,
-        "vol_ratio_buy": 0.85,
-        "buy_vol_ok": true,
-        "hold3_ret": 0.0997,
-        "note": "T+1(2026-12-15): 缩量、小涨、带上影；缩量小涨；买点缩量承接·稳健型 → 买点提示日+1(量比0.85·缩量稳健)；买入后第 3 日卖出。"
-      }
-    },
-    {
-      "rank": 10,
+      "rank": 7,
       "code": "603132",
       "name": "金徽股份",
       "support": 15.97,
@@ -238,7 +163,7 @@
       "sig_day": "2026-12-15",
       "age": 2,
       "break_to_sig": 7,
-      "vol_ratio": 0.17,
+      "vol_ratio": 0.93,
       "score": 17,
       "op": {
         "buy_offset": 1,
@@ -255,7 +180,7 @@
       }
     },
     {
-      "rank": 11,
+      "rank": 8,
       "code": "002646",
       "name": "天佑德酒",
       "support": 6.62,
@@ -263,8 +188,8 @@
       "sig_day": "2026-12-14",
       "age": 3,
       "break_to_sig": 9,
-      "vol_ratio": 0.22,
-      "score": 12,
+      "vol_ratio": 1.04,
+      "score": 11,
       "op": {
         "buy_offset": 2,
         "buy_day": "提示日+2（第三天开盘）",
@@ -280,7 +205,7 @@
       }
     },
     {
-      "rank": 12,
+      "rank": 9,
       "code": "000582",
       "name": "北部湾港",
       "support": 8.06,
@@ -288,8 +213,8 @@
       "sig_day": "2026-12-14",
       "age": 3,
       "break_to_sig": 6,
-      "vol_ratio": 0.26,
-      "score": 15,
+      "vol_ratio": 1.61,
+      "score": 18,
       "op": {
         "buy_offset": 2,
         "buy_day": "提示日+2（第三天开盘）",
@@ -305,7 +230,7 @@
       }
     },
     {
-      "rank": 13,
+      "rank": 10,
       "code": "002664",
       "name": "信质集团",
       "support": 13.11,
@@ -313,8 +238,8 @@
       "sig_day": "2026-12-15",
       "age": 2,
       "break_to_sig": 10,
-      "vol_ratio": 0.21,
-      "score": 14,
+      "vol_ratio": 1.22,
+      "score": 17,
       "op": {
         "buy_offset": 1,
         "buy_day": "提示日+1（第二天）",
@@ -330,7 +255,7 @@
       }
     },
     {
-      "rank": 14,
+      "rank": 11,
       "code": "002276",
       "name": "万马股份",
       "support": 9.14,
@@ -338,8 +263,8 @@
       "sig_day": "2026-12-14",
       "age": 3,
       "break_to_sig": 9,
-      "vol_ratio": 0.25,
-      "score": 12,
+      "vol_ratio": 1.87,
+      "score": 15,
       "op": {
         "buy_offset": 1,
         "buy_day": "提示日+1（第二天）",
@@ -355,82 +280,7 @@
       }
     },
     {
-      "rank": 15,
-      "code": "002891",
-      "name": "中宠股份",
-      "support": 26.94,
-      "break_day": "2026-11-30",
-      "sig_day": "2026-12-14",
-      "age": 3,
-      "break_to_sig": 10,
-      "vol_ratio": 0.4,
-      "score": 11,
-      "op": {
-        "buy_offset": 2,
-        "buy_day": "提示日+2（第三天开盘）",
-        "trigger": "上影线/绿阴线；买点缩量承接·稳健型",
-        "sell_day": "买入后第 3 日（提示日+5）",
-        "t1_shape": "放量、小涨、带上影",
-        "t1_day": "2026-12-15",
-        "vol_ratio_t1": 1.0,
-        "vol_ratio_buy": 0.57,
-        "buy_vol_ok": true,
-        "hold3_ret": -0.0416,
-        "note": "T+1(2026-12-15): 放量、小涨、带上影；上影线/绿阴线；买点缩量承接·稳健型 → 买点提示日+2(量比0.57·缩量稳健)；买入后第 3 日卖出。"
-      }
-    },
-    {
-      "rank": 16,
-      "code": "002075",
-      "name": "沙钢股份",
-      "support": 3.27,
-      "break_day": "2026-12-01",
-      "sig_day": "2026-12-15",
-      "age": 2,
-      "break_to_sig": 10,
-      "vol_ratio": 0.44,
-      "score": 14,
-      "op": {
-        "buy_offset": 2,
-        "buy_day": "提示日+2（第三天开盘）",
-        "trigger": "上影线/绿阴线；买点缩量承接·稳健型",
-        "sell_day": "买入后第 3 日（提示日+5）",
-        "t1_shape": "缩量、绿阴",
-        "t1_day": "2026-12-16",
-        "vol_ratio_t1": 0.54,
-        "vol_ratio_buy": 0.35,
-        "buy_vol_ok": true,
-        "hold3_ret": null,
-        "note": "T+1(2026-12-16): 缩量、绿阴；上影线/绿阴线；买点缩量承接·稳健型 → 买点提示日+2(量比0.35·缩量稳健)；买入后第 3 日卖出。"
-      }
-    },
-    {
-      "rank": 17,
-      "code": "001382",
-      "name": "新亚电缆",
-      "support": 14.73,
-      "break_day": "2026-12-01",
-      "sig_day": "2026-12-14",
-      "age": 3,
-      "break_to_sig": 9,
-      "vol_ratio": 0.62,
-      "score": 12,
-      "op": {
-        "buy_offset": 2,
-        "buy_day": "提示日+2（第三天开盘）",
-        "trigger": "上影线/绿阴线；买点缩量承接·稳健型",
-        "sell_day": "买入后第 3 日（提示日+5）",
-        "t1_shape": "缩量、绿阴",
-        "t1_day": "2026-12-15",
-        "vol_ratio_t1": 0.58,
-        "vol_ratio_buy": 0.42,
-        "buy_vol_ok": true,
-        "hold3_ret": 0.0792,
-        "note": "T+1(2026-12-15): 缩量、绿阴；上影线/绿阴线；买点缩量承接·稳健型 → 买点提示日+2(量比0.42·缩量稳健)；买入后第 3 日卖出。"
-      }
-    },
-    {
-      "rank": 18,
+      "rank": 12,
       "code": "002611",
       "name": "东方精工",
       "support": 13.15,
@@ -438,8 +288,8 @@
       "sig_day": "2026-12-15",
       "age": 2,
       "break_to_sig": 7,
-      "vol_ratio": 0.22,
-      "score": 34,
+      "vol_ratio": 1.05,
+      "score": 33,
       "op": {
         "buy_offset": 1,
         "buy_day": "提示日+1（第二天）",
@@ -455,7 +305,7 @@
       }
     },
     {
-      "rank": 19,
+      "rank": 13,
       "code": "001388",
       "name": "信通电子",
       "support": 19.57,
@@ -463,7 +313,7 @@
       "sig_day": "2026-12-14",
       "age": 3,
       "break_to_sig": 6,
-      "vol_ratio": 0.13,
+      "vol_ratio": 0.67,
       "score": 15,
       "op": {
         "buy_offset": 2,
@@ -480,32 +330,7 @@
       }
     },
     {
-      "rank": 20,
-      "code": "300888",
-      "name": "稳健医疗",
-      "support": 29.05,
-      "break_day": "2026-12-01",
-      "sig_day": "2026-12-14",
-      "age": 3,
-      "break_to_sig": 9,
-      "vol_ratio": 0.57,
-      "score": 12,
-      "op": {
-        "buy_offset": 1,
-        "buy_day": "提示日+1（第二天）",
-        "trigger": "缩量小涨；买点缩量承接·稳健型",
-        "sell_day": "买入后第 3 日（提示日+4）",
-        "t1_shape": "缩量、小涨、带上影",
-        "t1_day": "2026-12-15",
-        "vol_ratio_t1": 0.75,
-        "vol_ratio_buy": 0.75,
-        "buy_vol_ok": true,
-        "hold3_ret": -0.0487,
-        "note": "T+1(2026-12-15): 缩量、小涨、带上影；缩量小涨；买点缩量承接·稳健型 → 买点提示日+1(量比0.75·缩量稳健)；买入后第 3 日卖出。"
-      }
-    },
-    {
-      "rank": 21,
+      "rank": 14,
       "code": "300926",
       "name": "博俊科技",
       "support": 14.83,
@@ -513,8 +338,8 @@
       "sig_day": "2026-12-15",
       "age": 2,
       "break_to_sig": 10,
-      "vol_ratio": 0.26,
-      "score": 14,
+      "vol_ratio": 1.9,
+      "score": 17,
       "op": {
         "buy_offset": 1,
         "buy_day": "提示日+1（第二天）",
@@ -530,7 +355,7 @@
       }
     },
     {
-      "rank": 22,
+      "rank": 15,
       "code": "300705",
       "name": "九典制药",
       "support": 10.38,
@@ -538,8 +363,8 @@
       "sig_day": "2026-12-16",
       "age": 1,
       "break_to_sig": 4,
-      "vol_ratio": 0.43,
-      "score": 23,
+      "vol_ratio": 2.47,
+      "score": 26,
       "op": {
         "buy_offset": 2,
         "buy_day": "提示日+2（第三天开盘）",
@@ -555,7 +380,7 @@
       }
     },
     {
-      "rank": 23,
+      "rank": 16,
       "code": "300276",
       "name": "三丰智能",
       "support": 5.79,
@@ -563,8 +388,8 @@
       "sig_day": "2026-12-15",
       "age": 2,
       "break_to_sig": 6,
-      "vol_ratio": 0.27,
-      "score": 18,
+      "vol_ratio": 2.15,
+      "score": 21,
       "op": {
         "buy_offset": 1,
         "buy_day": "提示日+1（第二天）",
@@ -580,32 +405,7 @@
       }
     },
     {
-      "rank": 24,
-      "code": "300218",
-      "name": "安利股份",
-      "support": 11.82,
-      "break_day": "2026-12-04",
-      "sig_day": "2026-12-15",
-      "age": 2,
-      "break_to_sig": 7,
-      "vol_ratio": 0.46,
-      "score": 17,
-      "op": {
-        "buy_offset": 1,
-        "buy_day": "提示日+1（第二天）",
-        "trigger": "缩量小涨；买点缩量承接·稳健型",
-        "sell_day": "买入后第 3 日（提示日+4）",
-        "t1_shape": "缩量、小涨、带上影",
-        "t1_day": "2026-12-16",
-        "vol_ratio_t1": 0.88,
-        "vol_ratio_buy": 0.88,
-        "buy_vol_ok": true,
-        "hold3_ret": -0.0109,
-        "note": "T+1(2026-12-16): 缩量、小涨、带上影；缩量小涨；买点缩量承接·稳健型 → 买点提示日+1(量比0.88·缩量稳健)；买入后第 3 日卖出。"
-      }
-    },
-    {
-      "rank": 25,
+      "rank": 17,
       "code": "301221",
       "name": "光庭信息",
       "support": 24.8,
@@ -613,8 +413,8 @@
       "sig_day": "2026-12-16",
       "age": 1,
       "break_to_sig": 8,
-      "vol_ratio": 0.23,
-      "score": 21,
+      "vol_ratio": 2.27,
+      "score": 24,
       "op": {
         "buy_offset": 2,
         "buy_day": "提示日+2（第三天开盘）",
@@ -630,7 +430,7 @@
       }
     },
     {
-      "rank": 26,
+      "rank": 18,
       "code": "300807",
       "name": "天迈科技",
       "support": 28.41,
@@ -638,8 +438,8 @@
       "sig_day": "2026-12-16",
       "age": 1,
       "break_to_sig": 5,
-      "vol_ratio": 0.21,
-      "score": 22,
+      "vol_ratio": 1.83,
+      "score": 25,
       "op": {
         "buy_offset": 2,
         "buy_day": "提示日+2（第三天开盘）",
@@ -655,32 +455,7 @@
       }
     },
     {
-      "rank": 27,
-      "code": "300376",
-      "name": "易事特",
-      "support": 3.8,
-      "break_day": "2026-11-30",
-      "sig_day": "2026-12-14",
-      "age": 3,
-      "break_to_sig": 10,
-      "vol_ratio": 0.48,
-      "score": 14,
-      "op": {
-        "buy_offset": 2,
-        "buy_day": "提示日+2（第三天开盘）",
-        "trigger": "上影线/绿阴线；买点缩量承接·稳健型",
-        "sell_day": "买入后第 3 日（提示日+5）",
-        "t1_shape": "放量、上涨、带上影",
-        "t1_day": "2026-12-15",
-        "vol_ratio_t1": 1.28,
-        "vol_ratio_buy": 0.85,
-        "buy_vol_ok": true,
-        "hold3_ret": -0.0123,
-        "note": "T+1(2026-12-15): 放量、上涨、带上影；上影线/绿阴线；买点缩量承接·稳健型 → 买点提示日+2(量比0.85·缩量稳健)；买入后第 3 日卖出。"
-      }
-    },
-    {
-      "rank": 28,
+      "rank": 19,
       "code": "301121",
       "name": "紫建电子",
       "support": 35.21,
@@ -688,7 +463,7 @@
       "sig_day": "2026-12-15",
       "age": 2,
       "break_to_sig": 10,
-      "vol_ratio": 0.13,
+      "vol_ratio": 0.89,
       "score": 14,
       "op": {
         "buy_offset": 2,
@@ -705,32 +480,7 @@
       }
     },
     {
-      "rank": 29,
-      "code": "300509",
-      "name": "新美星",
-      "support": 7.57,
-      "break_day": "2026-12-01",
-      "sig_day": "2026-12-15",
-      "age": 2,
-      "break_to_sig": 10,
-      "vol_ratio": 0.55,
-      "score": 14,
-      "op": {
-        "buy_offset": 2,
-        "buy_day": "提示日+2（第三天开盘）",
-        "trigger": "上影线/绿阴线；买点缩量承接·稳健型",
-        "sell_day": "买入后第 3 日（提示日+5）",
-        "t1_shape": "缩量、绿阴、带上影",
-        "t1_day": "2026-12-16",
-        "vol_ratio_t1": 0.95,
-        "vol_ratio_buy": 0.56,
-        "buy_vol_ok": true,
-        "hold3_ret": null,
-        "note": "T+1(2026-12-16): 缩量、绿阴、带上影；上影线/绿阴线；买点缩量承接·稳健型 → 买点提示日+2(量比0.56·缩量稳健)；买入后第 3 日卖出。"
-      }
-    },
-    {
-      "rank": 30,
+      "rank": 20,
       "code": "301616",
       "name": "浙江华业",
       "support": 30.56,
@@ -738,8 +488,8 @@
       "sig_day": "2026-12-14",
       "age": 3,
       "break_to_sig": 6,
-      "vol_ratio": 0.2,
-      "score": 17,
+      "vol_ratio": 1.23,
+      "score": 20,
       "op": {
         "buy_offset": 1,
         "buy_day": "提示日+1（第二天）",
@@ -753,7 +503,257 @@
         "hold3_ret": -0.0291,
         "note": "T+1(2026-12-15): 放量、上涨；其它（次日观察，满足缩量小涨即买；若收上影/阴线则转第三日低开买）；买点放量·量能优先层 → 买点提示日+1(量比2.64·量能优先层)；买入后第 3 日卖出。"
       }
+    },
+    {
+      "rank": 21,
+      "code": "688223",
+      "name": "晶科能源",
+      "support": 3.72,
+      "break_day": "2026-12-07",
+      "sig_day": "2026-12-14",
+      "age": 3,
+      "break_to_sig": 5,
+      "vol_ratio": 0.06,
+      "score": 18,
+      "op": {
+        "buy_offset": 2,
+        "buy_day": "提示日+2（第三天开盘）",
+        "trigger": "上影线/绿阴线；买点放量·量能优先层",
+        "sell_day": "买入后第 3 日（提示日+5）",
+        "t1_shape": "放量、小涨、带上影",
+        "t1_day": "2026-12-15",
+        "vol_ratio_t1": 76.42,
+        "vol_ratio_buy": 77.8,
+        "buy_vol_ok": false,
+        "hold3_ret": 0.0295,
+        "note": "T+1(2026-12-15): 放量、小涨、带上影；上影线/绿阴线；买点放量·量能优先层 → 买点提示日+2(量比77.80·量能优先层)；买入后第 3 日卖出。"
+      }
+    },
+    {
+      "rank": 22,
+      "code": "601186",
+      "name": "中国铁建",
+      "support": 5.94,
+      "break_day": "2026-11-30",
+      "sig_day": "2026-12-14",
+      "age": 3,
+      "break_to_sig": 10,
+      "vol_ratio": 2.5,
+      "score": 14,
+      "op": {
+        "buy_offset": 2,
+        "buy_day": "提示日+2（第三天开盘）",
+        "trigger": "上影线/绿阴线；买点缩量承接·稳健型",
+        "sell_day": "买入后第 3 日（提示日+5）",
+        "t1_shape": "缩量、绿阴、带上影",
+        "t1_day": "2026-12-15",
+        "vol_ratio_t1": 0.54,
+        "vol_ratio_buy": 0.38,
+        "buy_vol_ok": true,
+        "hold3_ret": -0.0099,
+        "note": "T+1(2026-12-15): 缩量、绿阴、带上影；上影线/绿阴线；买点缩量承接·稳健型 → 买点提示日+2(量比0.38·缩量稳健)；买入后第 3 日卖出。"
+      }
+    },
+    {
+      "rank": 23,
+      "code": "600027",
+      "name": "华电国际",
+      "support": 5.06,
+      "break_day": "2026-12-09",
+      "sig_day": "2026-12-14",
+      "age": 3,
+      "break_to_sig": 3,
+      "vol_ratio": 1.63,
+      "score": 21,
+      "op": {
+        "buy_offset": 2,
+        "buy_day": "提示日+2（第三天开盘）",
+        "trigger": "上影线/绿阴线；买点缩量承接·稳健型",
+        "sell_day": "买入后第 3 日（提示日+5）",
+        "t1_shape": "缩量、绿阴、带上影",
+        "t1_day": "2026-12-15",
+        "vol_ratio_t1": 0.46,
+        "vol_ratio_buy": 0.38,
+        "buy_vol_ok": true,
+        "hold3_ret": -0.0117,
+        "note": "T+1(2026-12-15): 缩量、绿阴、带上影；上影线/绿阴线；买点缩量承接·稳健型 → 买点提示日+2(量比0.38·缩量稳健)；买入后第 3 日卖出。"
+      }
+    },
+    {
+      "rank": 24,
+      "code": "600744",
+      "name": "华银电力",
+      "support": 5.58,
+      "break_day": "2026-12-02",
+      "sig_day": "2026-12-14",
+      "age": 3,
+      "break_to_sig": 8,
+      "vol_ratio": 2.7,
+      "score": 16,
+      "op": {
+        "buy_offset": 2,
+        "buy_day": "提示日+2（第三天开盘）",
+        "trigger": "上影线/绿阴线；买点缩量承接·稳健型",
+        "sell_day": "买入后第 3 日（提示日+5）",
+        "t1_shape": "缩量、绿阴",
+        "t1_day": "2026-12-15",
+        "vol_ratio_t1": 0.74,
+        "vol_ratio_buy": 0.38,
+        "buy_vol_ok": true,
+        "hold3_ret": -0.0058,
+        "note": "T+1(2026-12-15): 缩量、绿阴；上影线/绿阴线；买点缩量承接·稳健型 → 买点提示日+2(量比0.38·缩量稳健)；买入后第 3 日卖出。"
+      }
+    },
+    {
+      "rank": 25,
+      "code": "603351",
+      "name": "威尔药业",
+      "support": 26.36,
+      "break_day": "2026-11-30",
+      "sig_day": "2026-12-14",
+      "age": 3,
+      "break_to_sig": 10,
+      "vol_ratio": 1.08,
+      "score": 10,
+      "op": {
+        "buy_offset": 1,
+        "buy_day": "提示日+1（第二天）",
+        "trigger": "缩量小涨；买点缩量承接·稳健型",
+        "sell_day": "买入后第 3 日（提示日+4）",
+        "t1_shape": "缩量、小涨、带上影",
+        "t1_day": "2026-12-15",
+        "vol_ratio_t1": 0.66,
+        "vol_ratio_buy": 0.66,
+        "buy_vol_ok": true,
+        "hold3_ret": -0.0255,
+        "note": "T+1(2026-12-15): 缩量、小涨、带上影；缩量小涨；买点缩量承接·稳健型 → 买点提示日+1(量比0.66·缩量稳健)；买入后第 3 日卖出。"
+      }
+    },
+    {
+      "rank": 26,
+      "code": "600720",
+      "name": "中交设计",
+      "support": 4.73,
+      "break_day": "2026-12-02",
+      "sig_day": "2026-12-14",
+      "age": 3,
+      "break_to_sig": 8,
+      "vol_ratio": 2.17,
+      "score": 16,
+      "op": {
+        "buy_offset": 2,
+        "buy_day": "提示日+2（第三天开盘）",
+        "trigger": "上影线/绿阴线；买点缩量承接·稳健型",
+        "sell_day": "买入后第 3 日（提示日+5）",
+        "t1_shape": "缩量、绿阴",
+        "t1_day": "2026-12-15",
+        "vol_ratio_t1": 0.61,
+        "vol_ratio_buy": 0.35,
+        "buy_vol_ok": true,
+        "hold3_ret": -0.0108,
+        "note": "T+1(2026-12-15): 缩量、绿阴；上影线/绿阴线；买点缩量承接·稳健型 → 买点提示日+2(量比0.35·缩量稳健)；买入后第 3 日卖出。"
+      }
+    },
+    {
+      "rank": 27,
+      "code": "600444",
+      "name": "国机通用",
+      "support": 12.33,
+      "break_day": "2026-11-30",
+      "sig_day": "2026-12-14",
+      "age": 3,
+      "break_to_sig": 10,
+      "vol_ratio": 2.96,
+      "score": 32,
+      "op": {
+        "buy_offset": 1,
+        "buy_day": "提示日+1（第二天）",
+        "trigger": "缩量小涨；买点缩量承接·稳健型",
+        "sell_day": "买入后第 3 日（提示日+4）",
+        "t1_shape": "缩量、小涨、带上影",
+        "t1_day": "2026-12-15",
+        "vol_ratio_t1": 0.85,
+        "vol_ratio_buy": 0.85,
+        "buy_vol_ok": true,
+        "hold3_ret": 0.0997,
+        "note": "T+1(2026-12-15): 缩量、小涨、带上影；缩量小涨；买点缩量承接·稳健型 → 买点提示日+1(量比0.85·缩量稳健)；买入后第 3 日卖出。"
+      }
+    },
+    {
+      "rank": 28,
+      "code": "002128",
+      "name": "电投能源",
+      "support": 26.65,
+      "break_day": "2026-12-11",
+      "sig_day": "2026-12-14",
+      "age": 3,
+      "break_to_sig": 1,
+      "vol_ratio": 1.77,
+      "score": 23,
+      "op": {
+        "buy_offset": 2,
+        "buy_day": "提示日+2（第三天开盘）",
+        "trigger": "上影线/绿阴线；买点缩量承接·稳健型",
+        "sell_day": "买入后第 3 日（提示日+5）",
+        "t1_shape": "缩量、绿阴、带上影",
+        "t1_day": "2026-12-15",
+        "vol_ratio_t1": 0.46,
+        "vol_ratio_buy": 0.36,
+        "buy_vol_ok": true,
+        "hold3_ret": -0.0075,
+        "note": "T+1(2026-12-15): 缩量、绿阴、带上影；上影线/绿阴线；买点缩量承接·稳健型 → 买点提示日+2(量比0.36·缩量稳健)；买入后第 3 日卖出。"
+      }
+    },
+    {
+      "rank": 29,
+      "code": "002891",
+      "name": "中宠股份",
+      "support": 26.94,
+      "break_day": "2026-11-30",
+      "sig_day": "2026-12-14",
+      "age": 3,
+      "break_to_sig": 10,
+      "vol_ratio": 2.77,
+      "score": 14,
+      "op": {
+        "buy_offset": 2,
+        "buy_day": "提示日+2（第三天开盘）",
+        "trigger": "上影线/绿阴线；买点缩量承接·稳健型",
+        "sell_day": "买入后第 3 日（提示日+5）",
+        "t1_shape": "放量、小涨、带上影",
+        "t1_day": "2026-12-15",
+        "vol_ratio_t1": 1.0,
+        "vol_ratio_buy": 0.57,
+        "buy_vol_ok": true,
+        "hold3_ret": -0.0416,
+        "note": "T+1(2026-12-15): 放量、小涨、带上影；上影线/绿阴线；买点缩量承接·稳健型 → 买点提示日+2(量比0.57·缩量稳健)；买入后第 3 日卖出。"
+      }
+    },
+    {
+      "rank": 30,
+      "code": "002075",
+      "name": "沙钢股份",
+      "support": 3.27,
+      "break_day": "2026-12-01",
+      "sig_day": "2026-12-15",
+      "age": 2,
+      "break_to_sig": 10,
+      "vol_ratio": 3.49,
+      "score": 17,
+      "op": {
+        "buy_offset": 2,
+        "buy_day": "提示日+2（第三天开盘）",
+        "trigger": "上影线/绿阴线；买点缩量承接·稳健型",
+        "sell_day": "买入后第 3 日（提示日+5）",
+        "t1_shape": "缩量、绿阴",
+        "t1_day": "2026-12-16",
+        "vol_ratio_t1": 0.54,
+        "vol_ratio_buy": 0.35,
+        "buy_vol_ok": true,
+        "hold3_ret": null,
+        "note": "T+1(2026-12-16): 缩量、绿阴；上影线/绿阴线；买点缩量承接·稳健型 → 买点提示日+2(量比0.35·缩量稳健)；买入后第 3 日卖出。"
+      }
     }
   ],
-  "generated_at": "2026-12-17 16:29:58"
+  "generated_at": "2026-12-17 23:11:52"
 }
