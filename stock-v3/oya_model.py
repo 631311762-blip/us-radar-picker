@@ -384,41 +384,33 @@ def _audit(cand):
 
 def build():
     p = PARAMS
-    pool = R.universe()
-    name = {x["code"]: x["name"] for x in pool}
     today = datetime.date.today().isoformat()
     NOW = datetime.datetime.now()
-    if R.datafetch.shared_ready():
-        cache = R.datafetch.load_market_cache(
-            [x["code"] for x in pool], count=320,
-            end=os.environ.get("KLINE_END", ""))
-        key = max((v[-1]["date"] for v in cache.values() if v), default="")
-        R.mark_cache(cache, key)
-        todo = []
-        print(f"奥雅模型：统一历史库离线载入 {len(cache)} 只，基准日 {key}")
-    else:
-        cache, key = R.load_cache()
-        if os.environ.get("KLINE_END"):
-            cache, key = {}, None
-        # 独立模式收盘后缓存必须覆盖当天，否则作废重拉。
-        if (NOW.hour * 60 + NOW.minute) >= 15 * 60 + 5 and key != today:
-            cache = {}
-        todo = [x for x in pool if x["code"] not in cache]
-    if todo:
-        print(f"奥雅模型：K线缓存 {len(cache)} 只，需补拉 {len(todo)} 只...")
-        def fetch(x):
-            return x["code"], R.kline(x["code"])
-        with ThreadPoolExecutor(max_workers=6) as ex:
-            for c, b in ex.map(fetch, todo):
-                if b:
-                    cache[c] = b
-        last_d = max((v[-1]["date"] for v in cache.values() if v), default=today)
-        pc = os.path.join(HERE, "kline_cache.json")
-        tmp = pc + ".tmp"
-        with open(tmp, "w", encoding="utf-8") as fp:
-            json.dump(dict(key=last_d, data=cache), fp)
-        os.replace(tmp, pc)
-        R.mark_cache(cache, last_d)
+    # ── 2026-12-17 数据入口统一（用户定案）────────────────────────────────
+    # 与其他三个模型（破位/莲花/怡达）一致：每日先由 market_store 拉取统一行情库，
+    # 模型严格从行情库（common/state/market_daily）离线取数选样本，绝不再走独立
+    # 联网补拉 / kline_cache.json 旧链路（该链路曾停在 T-1、被网关限流导致空榜）。
+    # 样本池取统一行情库全市场代码（base_universe，约5580只）——不用过期 universe.json，
+    # 避免漏掉当日命中票；名称从 base/universe 快照补，缺失则用代码占位。
+    try:
+        sys.path.insert(0, os.path.join(_REPO_ROOT, "common"))
+        import common_lib as _cm
+    except Exception as _e:
+        raise RuntimeError("奥雅模型：统一行情库不可用（common_lib 导入失败）：%s" % _e)
+    cache = R.datafetch.load_market_cache(count=320, end=os.environ.get("KLINE_END", ""))
+    key = max((v[-1]["date"] for v in cache.values() if v), default="")
+    if len(cache) < 1000 or not key:
+        raise RuntimeError(f"奥雅模型：统一行情库数据异常（{len(cache)}只/基准日{key}），拒绝出榜")
+    R.mark_cache(cache, key)
+    # 样本池 = 统一库里有 K 线的全市场代码；名称优先用 universe 快照
+    _name_map = {}
+    for x in (_cm.load_universe() or []):
+        if x.get("code"):
+            _name_map[x["code"][2:] if x["code"][:2] in ("sh", "sz", "bj") else x["code"]] = x.get("name", "")
+    pool = [{"code": c, "name": _name_map.get(c[2:] if c[:2] in ("sh", "sz", "bj") else c, c)}
+            for c in cache.keys()]
+    name = {x["code"]: x["name"] for x in pool}
+    print(f"奥雅模型：统一历史库离线载入 {len(cache)} 只，基准日 {key}（严格离线·无联网补拉）")
 
     # 计算全市场因子（与 每日推荐 同源）+ 当日横截面打分
     rows = []
@@ -430,7 +422,10 @@ def build():
         # 盘中当日K线不完整则退一根
         if idx >= 1 and b[-1]["date"] == today and (NOW.hour * 60 + NOW.minute) < 15 * 60 + 5:
             idx -= 1
-        f = F.factors_at(b, idx, x["code"])
+        try:
+            f = F.factors_at(b, idx, x["code"])
+        except Exception:      # 个别票成交量/字段异常（除零等）→ 跳过，不影响全市场
+            return None
         if not f:
             return None
         f["code"] = x["code"]; f["name"] = name.get(x["code"], "")
