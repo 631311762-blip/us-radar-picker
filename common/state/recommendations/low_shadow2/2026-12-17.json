@@ -1,0 +1,81 @@
+{
+  "date": "2026-12-17",
+  "model": "low_shadow2",
+  "count": 1,
+  "picks": [
+    {
+      "code": "688141",
+      "name": "杰华特",
+      "close": 61.45,
+      "score": 60.8,
+      "board": "",
+      "raw": {
+        "code": "688141",
+        "name": "杰华特",
+        "close": 61.45,
+        "score": 60.8,
+        "board": ""
+      },
+      "theme": {
+        "code": "688141",
+        "themes": [
+          "智能座舱",
+          "消费电子概念",
+          "汽车电子"
+        ],
+        "best_theme": "智能座舱",
+        "is_leader": false,
+        "style": "强相关",
+        "strong": true,
+        "theme_pct1": 1.13,
+        "theme_pct5": 2.77,
+        "theme_rank": 19,
+        "theme_leaders": [
+          {
+            "code": "601777",
+            "name": "千里科技",
+            "pct1": 10.03,
+            "pct5": 30.19,
+            "streak": 2
+          },
+          {
+            "code": "603728",
+            "name": "鸣志电器",
+            "pct1": 10.01,
+            "pct5": 27.03,
+            "streak": 2
+          },
+          {
+            "code": "300638",
+            "name": "广和通",
+            "pct1": 19.99,
+            "pct5": 26.26,
+            "streak": 1
+          }
+        ],
+        "stock_pct1": 1.24,
+        "stock_pct5": -12.97,
+        "leader": {
+          "leader_code": "601777",
+          "leader_name": "千里科技",
+          "leader_pct": 24.54,
+          "stock_pct": -20.13,
+          "gain_ratio": -0.82,
+          "dd_ratio": 2.81,
+          "corr": 0.22,
+          "label": "不同步",
+          "bad_follower": false
+        },
+        "bad_follower": false
+      }
+    }
+  ],
+  "dropped": [],
+  "extra": {},
+  "gate": {
+    "lixin": 788,
+    "universe": 4470,
+    "dropped": 0
+  },
+  "written_at": "2026-12-17T23:59:07+08:00"
+}
