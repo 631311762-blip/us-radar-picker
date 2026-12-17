@@ -1769,6 +1769,8 @@ def build_daily_push(resonance_list=None, emphasized=None, stats=None,
             else:
                 _kept.append(_b)
         blocks = _kept
+        if isinstance(meta, dict):
+            meta["pushed_blocks"] = blocks   # 供落盘台账用（实际推送的票）
         # 分级统计仅基于实际推送的强相关票
         cnt = {}
         _hit_name = {3: "绝佳", 2: "双确认", 1: "单信号"}
@@ -2016,10 +2018,25 @@ def run_daily(do_push=True, repo_root=None, use_radar=None):
                        "asof": radar.get("asof", ""), "err": radar_err}
 
     # ===== 新三步架构（2026-12-17）：共振题材 → 成分股四模型现场匹配 → 强弱标识 =====
-    print("[每日] 新架构：共振题材(①历史∩②指数) → 成分股现场跑四模型detect → 强弱筛选")
+    print("[每日] 新架构：共振题材(②回踩放量为主) → 成分股现场跑四模型detect → 强弱筛选")
     blocks, meta = resonance_pipeline(radar=radar, radar_ok=radar_ok,
                                       radar_err=radar_err, repo_root=repo_root)
     text = build_daily_push([], blocks=blocks, meta=meta)
+
+    # ===== 推荐台账落盘 + 历史5日跟踪（2026-12-17 用户要求）=====
+    try:
+        sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+        import pick_tracker as _pt
+        _base_date = meta.get("market_date") or radar.get("asof") or ""
+        # 落盘由收盘时间门槛控制(pick_rules.recording_allowed)，与是否推送无关——
+        # 静默期"只算不发"也要登记台账，否则历史跟踪断档。本地调试(<15点)自动跳过。
+        if _base_date:
+            _pt.record_picks(meta.get("pushed_blocks", []), _base_date, repo_root=repo_root)
+        _track = _pt.build_tracking_text(repo_root=repo_root, asof=_base_date or None)
+        if _track:
+            text = text.rstrip() + "\n\n" + _track   # 跟踪段附在推送末尾
+    except Exception as _e:
+        print("[tracker] 跟踪模块异常(不影响主推送): %s" % str(_e)[:80], file=sys.stderr)
     report["total_candidates"] = meta["total"]
     report["counts"] = meta["counts"]
     report["rel_counts"] = meta.get("rel_counts", {})
