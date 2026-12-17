@@ -46,27 +46,36 @@ def _load(mod, name):
         return None
 
 
-def _same_day(sig_date, end):
-    """信号日期是否在最新交易日附近（<=2交易日，用字符串日期近似）。"""
-    if not sig_date:
+FRESH_DAYS = 5   # 四模型统一：信号日须在基准日往前5个交易日内（2026-12-17 用户定稿）
+
+
+def _fresh_ok(sig_date, trade_dates):
+    """信号日期是否在最近 FRESH_DAYS 个交易日内。trade_dates 为升序交易日列表。
+    信号日须>=倒数第(FRESH_DAYS+1)个交易日；日期缺失/格式异常时保守返回 False。"""
+    if not sig_date or not trade_dates:
         return False
-    return str(sig_date)[:10] >= str(end)[:10]
+    sd = str(sig_date)[:10]
+    cutoff = trade_dates[-(FRESH_DAYS + 1)] if len(trade_dates) > FRESH_DAYS else trade_dates[0]
+    return sd >= cutoff
 
 
 def match_one(code, bars=None, end=None, name=""):
     """对单只票现场跑四模型匹配。bars 为共享K线[{date,open,high,low,close,volume}]。
-    返回 {模型名: 信号dict}（只含命中的模型）。"""
+    返回 {模型名: 信号dict}（只含命中的模型）。四模型信号统一卡最近5交易日新鲜度。"""
     hits = {}
     if not bars or len(bars) < 90:
         return hits
     end = end or bars[-1].get("date", "")
+    trade_dates = [x["date"] for x in bars]   # 升序交易日，用于统一新鲜度判定
 
     # ---- 破位：detect(_norm(bars)) → events，取 age<=RECENT_AGE ----
     pw = _load_powei()
     if pw is not None:
         try:
             evs = pw.detect(pw._norm(bars), code=code, name=name)
-            fresh = [e for e in (evs or []) if (e.get("age") is not None and e["age"] <= RECENT_AGE)]
+            fresh = [e for e in (evs or [])
+                     if (e.get("age") is not None and e["age"] <= RECENT_AGE)
+                     and _fresh_ok(e.get("sig_day"), trade_dates)]
             if fresh:
                 e = max(fresh, key=lambda x: -x.get("quality", 0) if x.get("quality") else 0)
                 hits["破位"] = {"age": e.get("age"), "sig_day": e.get("sig_day"),
@@ -84,7 +93,8 @@ def match_one(code, bars=None, end=None, name=""):
             sig = lo.scan_one(_Ctx(), code, name)
             if sig:
                 sd = sig.get("tip_date") or sig.get("date") or sig.get("day") or ""
-                hits["莲花"] = {"sig_date": sd, "pattern": sig.get("pattern", "莲花")}
+                if _fresh_ok(sd, trade_dates):
+                    hits["莲花"] = {"sig_date": sd, "pattern": sig.get("pattern", "莲花")}
         except Exception:
             pass
 
@@ -95,8 +105,11 @@ def match_one(code, bars=None, end=None, name=""):
             cfg = yd.load_cfg()
             sig = yd.detect(bars, cfg, code=code)
             if sig:
-                hits["怡达"] = {"sig_date": sig.get("date") or sig.get("day") or end,
-                               "pattern": sig.get("pattern", "怡达")}
+                # 怡达字段：d1(启动日)/signal(信号日)/entry_day(买入日)。用 signal 作新鲜度基准，
+                # 避免十几个交易日前的旧信号被当成当日命中（2026-12-17 修复）。
+                sd = sig.get("signal") or sig.get("entry_day") or sig.get("d1") or sig.get("date") or ""
+                if _fresh_ok(sd, trade_dates):
+                    hits["怡达"] = {"sig_date": sd, "pattern": sig.get("pattern", "怡达")}
         except Exception:
             pass
 
@@ -110,23 +123,34 @@ def match_one(code, bars=None, end=None, name=""):
             idx = len(b) - 1
             sig = om.detect(code, b, idx, om.PARAMS)
             if sig:
-                hits["奥雅"] = {"sig_date": b[idx]["date"],
-                               "pattern": sig.get("pattern", "奥雅")}
+                sd = b[idx]["date"]   # 奥雅在最新一根K线(idx)上判定，天然当日信号
+                if _fresh_ok(sd, trade_dates):
+                    hits["奥雅"] = {"sig_date": sd,
+                                   "pattern": sig.get("pattern", "奥雅")}
         except Exception:
             pass
     return hits
 
 
 def _load_powei():
-    """破位模块名 run.py 与其他模型冲突，用 importlib 按路径加载。"""
+    """破位模块名 run.py 与其他模型冲突，用 importlib 按路径加载。
+    只读模式：设 POWEI_READONLY=1 防止 import 回写 powei/params.json（2026-12-17）。"""
     if "powei" in _MODULES:
         return _MODULES["powei"]
     try:
         import importlib.util
-        p = os.path.join(_ROOT, "powei", "run.py")
-        spec = importlib.util.spec_from_file_location("powei_run", p)
-        m = importlib.util.module_from_spec(spec)
-        spec.loader.exec_module(m)
+        _old = os.environ.get("POWEI_READONLY", "")
+        os.environ["POWEI_READONLY"] = "1"
+        try:
+            p = os.path.join(_ROOT, "powei", "run.py")
+            spec = importlib.util.spec_from_file_location("powei_run", p)
+            m = importlib.util.module_from_spec(spec)
+            spec.loader.exec_module(m)
+        finally:
+            if _old:
+                os.environ["POWEI_READONLY"] = _old
+            else:
+                os.environ.pop("POWEI_READONLY", None)
         _MODULES["powei"] = m
         return m
     except Exception as e:

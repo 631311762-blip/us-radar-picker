@@ -1739,9 +1739,10 @@ def build_daily_push(resonance_list=None, emphasized=None, stats=None,
                 _strength[_r["code"]] = _r
         except Exception:
             _strength = {}
-        # 展示层过滤（2026-12-09 用户定稿，仅行业趋势）：只展示涨段=龙头/领涨的样本，
-        # 剔除「跟涨持平」「涨少」。判定逻辑不变，仅推送文本不展示。
-        # 标签缺失/解析失败时保留该票（失败安全，避免 theme_attr 异常导致空推送）。
+        # 展示层过滤（用户定稿）：无论新旧架构，涨段=跟涨持平/涨少的票都不展示。
+        # 新架构下题材/R值用本模型(共振题材)，但涨段/跌段仍以 theme_attr 口径为准——
+        # 因为本模型"抗跌分"可能把涨幅居中的票抬进强相关(如鑫科材料分位41%靠回撤0.65凑分)，
+        # theme_attr 的爆发期超额更能识别"真涨少"，故展示层必须用 theme_attr 涨段把关。
         _kept, _drop_weak = [], []
         for _b in blocks:
             _ut = _unified_tags.get(_b["code"], "")
@@ -1833,11 +1834,20 @@ def build_daily_push(resonance_list=None, emphasized=None, stats=None,
         single_list = [b for b in blocks if b["hit_count"] == 1]
 
         def rel_tag(b):
-            """统一题材标识（2026-12-09 用户定稿）：题材·R数值·直白两段式。
-            例：有机硅概念·R0.78·跟涨持平·退潮抗跌。
-            题材/R值/涨段跌段全部用 theme_attr 口径（与莲花模型一致）。
-            theme_attr 失败时回退旧格式（题材：X·r值定位）。"""
+            """统一题材标识：题材·R数值·直白两段式。
+            新架构(2026-12-17 用户定稿)：题材/R值用本模型的共振题材与corr（与强弱判定同源），
+            只借 theme_attr 的涨段/跌段词，避免"判定用铜缆、标签显示燃料电池"的错配。
+            旧架构仍整条用 theme_attr 标签。"""
             ut = _unified_tags.get(b["code"], "")
+            if meta.get("resonance_themes") is not None:
+                # 新架构：题材=共振题材，R=本模型corr，涨段/跌段=theme_attr后两段
+                theme = b.get("theme") or "-"
+                rel = b.get("rel") or {}
+                corr = rel.get("corr")
+                rtxt = ("R%.2f" % corr) if corr is not None else "R-"
+                parts = ut.split("·") if ut else []
+                stages = "·".join(parts[2:]) if len(parts) >= 3 else ""
+                return "%s·%s%s" % (theme, rtxt, ("·" + stages) if stages else "")
             if ut:
                 return ut
             theme = b.get("theme") or "-"

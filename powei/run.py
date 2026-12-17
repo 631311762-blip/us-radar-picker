@@ -159,13 +159,16 @@ CONST = {
     "SECOND_CONFIRM_FRESH": 1,  # 二次确认时效：确认日距今≤1交易日才列第一优先级（回测：确认日追高为负期望）
 }
 # 回写 params.json 供修正模型读取
-try:
-    with open(PARAMS_FILE, "w", encoding="utf-8") as _f:
-        json.dump({"model": MODEL_NAME, "const": CONST,
-                   "updated_at": datetime.datetime.now().strftime("%Y-%m-%d %H:%M")},
-                  _f, ensure_ascii=False, indent=2)
-except Exception:
-    pass
+# 2026-12-17：只读模式（POWEI_READONLY=1）——被行业趋势 model_match 现场匹配 import 时，
+# 仅用 detect() 不改参数文件，避免污染工作区/误刷新 updated_at。
+if os.environ.get("POWEI_READONLY", "") != "1":
+    try:
+        with open(PARAMS_FILE, "w", encoding="utf-8") as _f:
+            json.dump({"model": MODEL_NAME, "const": CONST,
+                       "updated_at": datetime.datetime.now().strftime("%Y-%m-%d %H:%M")},
+                      _f, ensure_ascii=False, indent=2)
+    except Exception:
+        pass
 
 
 def log(*a):
