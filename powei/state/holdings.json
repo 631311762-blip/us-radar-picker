@@ -1364,6 +1364,114 @@
      "ret_pct": 3.65
     }
    ]
+  },
+  {
+   "code": "603277",
+   "name": "银都股份",
+   "entry": 10.78,
+   "stop": 10.35,
+   "start_date": "2026-12-17",
+   "status": "持有中",
+   "exit_date": null,
+   "exit_price": null,
+   "final_ret": null,
+   "path": [
+    {
+     "date": "2026-12-17",
+     "close": 10.78,
+     "ret_pct": 0.0
+    }
+   ]
+  },
+  {
+   "code": "301076",
+   "name": "新瀚新材",
+   "entry": 20.75,
+   "stop": 19.87,
+   "start_date": "2026-12-17",
+   "status": "持有中",
+   "exit_date": null,
+   "exit_price": null,
+   "final_ret": null,
+   "path": [
+    {
+     "date": "2026-12-17",
+     "close": 20.75,
+     "ret_pct": 0.0
+    }
+   ]
+  },
+  {
+   "code": "301231",
+   "name": "荣信文化",
+   "entry": 28.0,
+   "stop": 25.99,
+   "start_date": "2026-12-17",
+   "status": "持有中",
+   "exit_date": null,
+   "exit_price": null,
+   "final_ret": null,
+   "path": [
+    {
+     "date": "2026-12-17",
+     "close": 28.0,
+     "ret_pct": 0.0
+    }
+   ]
+  },
+  {
+   "code": "002426",
+   "name": "胜利精密",
+   "entry": 2.07,
+   "stop": 2.03,
+   "start_date": "2026-12-17",
+   "status": "持有中",
+   "exit_date": null,
+   "exit_price": null,
+   "final_ret": null,
+   "path": [
+    {
+     "date": "2026-12-17",
+     "close": 2.07,
+     "ret_pct": 0.0
+    }
+   ]
+  },
+  {
+   "code": "300542",
+   "name": "新晨科技",
+   "entry": 10.75,
+   "stop": 10.71,
+   "start_date": "2026-12-17",
+   "status": "持有中",
+   "exit_date": null,
+   "exit_price": null,
+   "final_ret": null,
+   "path": [
+    {
+     "date": "2026-12-17",
+     "close": 10.75,
+     "ret_pct": 0.0
+    }
+   ]
+  },
+  {
+   "code": "301289",
+   "name": "国缆检测",
+   "entry": 41.57,
+   "stop": 40.21,
+   "start_date": "2026-12-17",
+   "status": "持有中",
+   "exit_date": null,
+   "exit_price": null,
+   "final_ret": null,
+   "path": [
+    {
+     "date": "2026-12-17",
+     "close": 41.57,
+     "ret_pct": 0.0
+    }
+   ]
   }
  ],
  "note": "精选Top6持仓台账；收盘跌破stop即结束观察；持有满5日到期"
