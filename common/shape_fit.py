@@ -270,14 +270,33 @@ def predict(code, buy_date, window=WINDOW, sim_threshold=SIM_DEFAULT,
         "d3": {}, "d5": {},
     }
     for h, key in ((3, "d3"), (5, "d5")):
-        vals = np.array([x[3] if h == 3 else x[4] for x in hits], dtype=float)
-        vals = vals[np.isfinite(vals)]
+        # 按该周期收益排序的样本（含相似度/代码/日期），用于最优/最差分组
+        hv = [(float(x[3] if h == 3 else x[4]), x[0], x[1], x[2])
+              for x in hits if np.isfinite(x[3] if h == 3 else x[4])]
+        vals = np.array([v[0] for v in hv], dtype=float)
         if vals.size == 0:
             result[key] = {"n": 0}
             continue
         win = float((vals > 0).mean() * 100)
         avg = float(vals.mean())
         med = float(np.median(vals))
+        n50 = min(50, vals.size // 2)  # 前/后各50，样本不足时取一半
+
+        def _group(rows):
+            if not rows:
+                return {}
+            v = np.array([r[0] for r in rows])
+            return {
+                "n": len(rows),
+                "avg_ret": round(float(v.mean()), 2),
+                "best": round(float(v.max()), 2),
+                "worst": round(float(v.min()), 2),
+                "pct_of_all": round(len(rows) / vals.size * 100, 1),
+            }
+
+        by_ret_desc = sorted(hv, key=lambda x: x[0], reverse=True)
+        best50 = by_ret_desc[:n50]
+        worst50 = by_ret_desc[-n50:]
         result[key] = {
             "n": int(vals.size),
             "win_rate": round(win, 1),
@@ -286,6 +305,12 @@ def predict(code, buy_date, window=WINDOW, sim_threshold=SIM_DEFAULT,
             "p25": round(float(np.percentile(vals, 25)), 2),
             "p75": round(float(np.percentile(vals, 75)), 2),
             "loss_rate": round(float((vals <= -3).mean() * 100), 1),
+            # 用户要求：总数量 + 最优前50 + 最差前50 + 中位数情况
+            "best50": _group(best50),
+            "worst50": _group(worst50),
+            "median_sample": {
+                "ret": round(med, 2),
+            },
         }
     # 综合判定：仅提示，给出方向性结论
     d3, d5 = result["d3"], result["d5"]
@@ -317,11 +342,21 @@ def format_hint(r):
     d3, d5 = r["d3"], r["d5"]
     raw = r.get("raw_samples")
     ns = ("%d(去重前%d)" % (r["samples"], raw)) if raw and raw != r["samples"] else str(r["samples"])
-    return ("📐 形态拟合(前30日/相似≥%.2f/样本%s)：未来3日 胜率%.0f%% 均%+.2f%% ｜ "
-            "5日 胜率%.0f%% 均%+.2f%% → %s"
+    def _dist(key):
+        d = r[key]
+        b, w = d.get("best50", {}), d.get("worst50", {})
+        if not b or not w:
+            return ""
+        return (" [优50 %+.1f%% / 差50 %+.1f%% / 中位 %+.1f%%]"
+                % (b.get("avg_ret", 0), w.get("avg_ret", 0),
+                   d.get("median_ret", 0)))
+    return ("📐 形态拟合(前30日/相似≥%.2f/样本%s)：\n"
+            "  未来3日 胜率%.0f%% 均%+.2f%%%s\n"
+            "  未来5日 胜率%.0f%% 均%+.2f%%%s\n"
+            "  → %s"
             % (r["sim_threshold"], ns,
-               d3.get("win_rate", 0), d3.get("avg_ret", 0),
-               d5.get("win_rate", 0), d5.get("avg_ret", 0),
+               d3.get("win_rate", 0), d3.get("avg_ret", 0), _dist("d3"),
+               d5.get("win_rate", 0), d5.get("avg_ret", 0), _dist("d5"),
                r.get("verdict", "")))
 
 
@@ -352,12 +387,22 @@ def main():
     if r.get("ok") and r.get("enough"):
         print("  目标形态前30日涨幅: %+.2f%% ｜ 平均相似度: %.3f" %
               (r["target_30d_ret"], r["avg_similarity"]))
-        print("  未来3日: 胜率%.1f%% 均值%+.2f%% 中位%+.2f%% 亏>3%%占%.1f%%" %
-              (r["d3"].get("win_rate", 0), r["d3"].get("avg_ret", 0),
-               r["d3"].get("median_ret", 0), r["d3"].get("loss_rate", 0)))
-        print("  未来5日: 胜率%.1f%% 均值%+.2f%% 中位%+.2f%% 亏>3%%占%.1f%%" %
-              (r["d5"].get("win_rate", 0), r["d5"].get("avg_ret", 0),
-               r["d5"].get("median_ret", 0), r["d5"].get("loss_rate", 0)))
+        for h, key in ((3, "d3"), (5, "d5")):
+            d = r[key]
+            b, w = d.get("best50", {}), d.get("worst50", {})
+            print("  ── 未来%d日 ──" % h)
+            print("    总样本: %d 个 ｜ 平均%+.2f%% ｜ 中位数%+.2f%% ｜ 胜率%.1f%% ｜ 亏>3%%占%.1f%%" %
+                  (d.get("n", 0), d.get("avg_ret", 0), d.get("median_ret", 0),
+                   d.get("win_rate", 0), d.get("loss_rate", 0)))
+            if b and w:
+                print("    最优前%d(占%.0f%%): 均%+.2f%% ｜ 区间 %+.2f%%~%+.2f%%" %
+                      (b.get("n", 0), b.get("pct_of_all", 0), b.get("avg_ret", 0),
+                       b.get("worst", 0), b.get("best", 0)))
+                print("    最差前%d(占%.0f%%): 均%+.2f%% ｜ 区间 %+.2f%%~%+.2f%%" %
+                      (w.get("n", 0), w.get("pct_of_all", 0), w.get("avg_ret", 0),
+                       w.get("worst", 0), w.get("best", 0)))
+                print("    中位数样本: %+.2f%%（一半样本好于此，一半差于此）" %
+                      d.get("median_ret", 0))
         print("  最相似样本:")
         for s in r["top_samples"]:
             print("    sim%.3f %s@%s → 3日%+.2f%% / 5日%+.2f%%" %
