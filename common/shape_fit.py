@@ -148,10 +148,14 @@ def _batch_corr(target, mats):
 
 
 def predict(code, buy_date, window=WINDOW, sim_threshold=SIM_DEFAULT,
-            horizons=HORIZONS, top=5, verbose=False, _cache=None):
+            horizons=HORIZONS, top=5, verbose=False, _cache=None, as_of=None):
     """主接口：拟合预测。
 
     code: 6位代码；buy_date: 买入日 YYYY-MM-DD（用该日及之前30日形态）
+    as_of: 严格回放截止日——历史相似样本的"未来收益窗口"必须全部落在 as_of
+           及之前，杜绝用 as_of 之后的走势偷看未来（用于历史复盘检验策略）。
+           例如回放 12-10 当天，设 as_of="2026-12-10"，则只统计那些在 12-10
+           之前就已走完未来3/5日的样本。不设则用全库最新（实盘当日预测）。
     返回 dict；失败返回 {"ok":False,"reason":...}，绝不抛异常给调用方。
     """
     code = str(code).zfill(6)
@@ -192,6 +196,15 @@ def predict(code, buy_date, window=WINDOW, sim_threshold=SIM_DEFAULT,
     hits = []                     # (corr, code, end_i, f3, f5)
     n_dates = mat.shape[0]
     max_end = n_dates - 1 - max(horizons)
+    # 严格回放：样本的"未来收益窗口"(end+horizon)必须 ≤ as_of，杜绝偷看未来
+    if as_of:
+        as_of = str(as_of)[:10]
+        if as_of in di:
+            max_end = min(max_end, di[as_of] - max(horizons))
+        else:
+            cand = [d for d in dates if d <= as_of]
+            if cand:
+                max_end = min(max_end, di[cand[-1]] - max(horizons))
     min_end = max(window - 1, end_i - LOOKBACK_DAYS)   # 只检索近2年，避免过时风格
     exclude_lo, exclude_hi = end_i - EXCLUDE_WINDOW, end_i + EXCLUDE_WINDOW
     tstart = end_i - window + 1
