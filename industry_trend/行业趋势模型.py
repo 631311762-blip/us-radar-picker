@@ -1183,7 +1183,7 @@ def resonance_pipeline(radar=None, radar_ok=False, radar_err="", repo_root=None,
     与旧 analyze_three_blocks 的区别：旧的是"四模型选票→看题材命中"，
     新的是"先选共振题材→取成分股→现场跑四模型匹配→标识强弱"。
 
-    共振题材 = ①历史强势 AND ②指数金叉（③雷达启动/蓄势作标记，无启动不否决）。
+    共振题材 = ①历史强势 AND ②指数金叉（③只用蓄势预警作标记，不否决共振）。
     返回 (blocks, meta)，结构与 analyze_three_blocks 一致，供 build_daily_push 复用。
     """
     radar = radar or {}
@@ -1196,15 +1196,11 @@ def resonance_pipeline(radar=None, radar_ok=False, radar_err="", repo_root=None,
     start_themes = set(radar.get("themes", []))
     watch_themes = set(w.get("theme") for w in radar.get("watchlist", []) if w.get("theme"))
     resonance = season_set & etf_set          # ①∩② 必须同时满足
-    # ③雷达启动/蓄势作为标记（不否决共振，仅加分）
+    # ③第三块只用「蓄势预警」作标记（2026-12-17 用户定稿：不用雷达启动题材）。
+    # 蓄势=上涨占比快速抬升但尚未启动的题材，提前1天预警；不否决共振，仅作标记。
     radar_mark = {}
     for t in resonance:
-        tags3 = []
-        if t in start_themes:
-            tags3.append("③雷达启动")
-        elif t in watch_themes:
-            tags3.append("③蓄势预警")
-        radar_mark[t] = tags3
+        radar_mark[t] = ["③蓄势预警"] if t in watch_themes else []
     print("[共振] ①%d ②%d → 共振题材%d个: %s" % (
         len(season_set), len(etf_set), len(resonance), sorted(resonance)))
 
@@ -1271,11 +1267,11 @@ def resonance_pipeline(radar=None, radar_ok=False, radar_err="", repo_root=None,
         # 该票落在哪些共振题材（取第一个作主题材）
         my_res = code_themes.get(code, [])
         theme = my_res[0] if my_res else ""
-        # 命中块：题材已在①∩② → block1/block2=True；③雷达启动或龙头
+        # 命中块：题材已在①∩② → block1/block2=True；③只用蓄势预警(用户定稿)或龙头
         block1 = bool(my_res)
         block2 = bool(my_res)
         is_leader = code in leader_codes
-        block3 = is_leader or any(t in start_themes for t in my_res) or any(t in watch_themes for t in my_res)
+        block3 = is_leader or any(t in watch_themes for t in my_res)
         hit_count = sum([block1, block2, block3])
         level = {3: "🔥绝佳", 2: "⭐双确认", 1: "📍单信号"}.get(hit_count, "单信号")
         # 强弱判定：以共振题材为基准
@@ -1764,7 +1760,7 @@ def build_daily_push(resonance_list=None, emphasized=None, stats=None,
             cnt[_k] = cnt.get(_k, 0) + 1
         lines.append("")
         if meta.get("resonance_themes") is not None:
-            lines.append("🎯【共振研判】①历史强势 AND ②指数金叉 选共振题材 → 成分股现场跑四模型 → 强弱筛选（③雷达启动/蓄势作标记）")
+            lines.append("🎯【共振研判】①历史强势 AND ②指数金叉 选共振题材 → 成分股现场跑四模型 → 强弱筛选（③蓄势预警作标记）")
         else:
             lines.append("🎯【三块研判】①历史行业经验 ②%s ③题材启动雷达（满足任一即推荐，全中=绝佳）" % BLOCK2_NAME)
         # 样本新鲜度检查（2026-12-16）：明示各模型样本日期与当日基准是否一致
@@ -1951,7 +1947,7 @@ def build_daily_push(resonance_list=None, emphasized=None, stats=None,
             lines.append("📌 命中统计：" + "；".join(
                 "%s %d/%d" % (m, s["in_resonant"], s["total"]) for m, s in stats.items()))
     lines.append("")
-    lines.append("（新架构：先选共振题材=①历史强势(季节性TOP6+历史同月翻倍牛股) AND ②%s=%s MA5金叉，③雷达启动/蓄势作标记；再取共振题材全部成分股现场跑破位/莲花/怡达/奥雅四模型detect匹配；最后按领涨+抗跌判强弱，标签=题材·R数值·涨段·跌段·强势标注，剔除跟风弱势；涨段=龙头(超题材≥10%%)/领涨(5~10%%)/跟涨持平(0~5%%)/涨少(≤0)，仅展示✅强相关且涨段龙头/领涨；非投资建议）" % (
+    lines.append("（新架构：先选共振题材=①历史强势(季节性TOP6+历史同月翻倍牛股) AND ②%s=%s MA5金叉，③只用蓄势预警作标记；再取共振题材全部成分股现场跑破位/莲花/怡达/奥雅四模型detect匹配；最后按领涨+抗跌判强弱，标签=题材·R数值·涨段·跌段·强势标注，剔除跟风弱势；涨段=龙头(超题材≥10%%)/领涨(5~10%%)/跟涨持平(0~5%%)/涨少(≤0)，仅展示✅强相关且涨段龙头/领涨；非投资建议）" % (
         BLOCK2_NAME, "概念指数" if CONCEPT_MODE else "题材ETF"))
     return "\n".join(lines)
 
