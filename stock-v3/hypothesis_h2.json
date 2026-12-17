@@ -31,37 +31,37 @@
   "start_from": "2026-11-18",
   "groups": {
    "control": {
-    "n_recorded": 132,
-    "n_settled": 72,
+    "n_recorded": 138,
+    "n_settled": 78,
     "stat": {
-     "n": 72,
-     "g10": 16.29,
-     "hit": 25.0
+     "n": 78,
+     "g10": 15.66,
+     "hit": 24.4
     }
    },
    "experiment": {
-    "n_recorded": 132,
-    "n_settled": 72,
+    "n_recorded": 138,
+    "n_settled": 78,
     "stat": {
-     "n": 72,
-     "g10": 16.3,
-     "hit": 25.0
+     "n": 78,
+     "g10": 15.67,
+     "hit": 24.4
     }
    }
   },
-  "n_days_recorded": 22
+  "n_days_recorded": 23
  },
- "evaluated": "2026-12-17T06:32:54",
+ "evaluated": "2026-12-17T16:17:58",
  "verdict": {
   "control": {
-   "n": 72,
-   "g10": 16.29,
-   "hit": 25.0
+   "n": 78,
+   "g10": 15.66,
+   "hit": 24.4
   },
   "experiment": {
-   "n": 72,
-   "g10": 16.3,
-   "hit": 25.0
+   "n": 78,
+   "g10": 15.67,
+   "hit": 24.4
   },
   "gate": "试验组 g10 均值与命中率双双不低于对照组"
  }
