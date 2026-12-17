@@ -4,84 +4,6 @@
   "count": 26,
   "picks": [
     {
-      "code": "600749",
-      "name": "西藏旅游",
-      "close": null,
-      "score": null,
-      "board": "",
-      "raw": {
-        "code": "600749",
-        "name": "西藏旅游",
-        "big_day": "2026-12-10",
-        "big_pct": 10.0,
-        "vr": 3.35,
-        "gap": 5,
-        "depth": 144.3,
-        "body": 0.88,
-        "tip_pct": 0.62,
-        "tip_close": 11.33,
-        "vr_tip": 0.51,
-        "amp15": 20.3,
-        "cv15": 3.9,
-        "shrink": 0.081,
-        "tip_date": "2026-12-17",
-        "level": "精选池",
-        "gates": "过过过过"
-      },
-      "theme": {
-        "code": "600749",
-        "themes": [
-          "露营经济",
-          "西部大开发",
-          "IP经济(谷子经济)"
-        ],
-        "best_theme": "露营经济",
-        "is_leader": false,
-        "style": "中性",
-        "strong": false,
-        "theme_pct1": 0.27,
-        "theme_pct5": 0.83,
-        "theme_rank": 128,
-        "theme_leaders": [
-          {
-            "code": "603307",
-            "name": "扬州金泉",
-            "pct1": -0.76,
-            "pct5": 24.39,
-            "streak": 0
-          },
-          {
-            "code": "300464",
-            "name": "星徽股份",
-            "pct1": 8.78,
-            "pct5": 22.8,
-            "streak": 0
-          },
-          {
-            "code": "001259",
-            "name": "利仁科技",
-            "pct1": 4.24,
-            "pct5": 21.7,
-            "streak": 0
-          }
-        ],
-        "stock_pct1": 0.62,
-        "stock_pct5": -12.24,
-        "leader": {
-          "leader_code": "603307",
-          "leader_name": "扬州金泉",
-          "leader_pct": 21.23,
-          "stock_pct": 5.89,
-          "gain_ratio": 0.28,
-          "dd_ratio": 2.7,
-          "corr": -0.24,
-          "label": "不同步",
-          "bad_follower": false
-        },
-        "bad_follower": false
-      }
-    },
-    {
       "code": "002059",
       "name": "云南旅游",
       "close": null,
@@ -101,7 +23,7 @@
         "vr_tip": 0.48,
         "amp15": 15.8,
         "cv15": 2.26,
-        "shrink": 0.067,
+        "shrink": 1.416,
         "tip_date": "2026-12-17",
         "level": "精选池",
         "gates": "过过过过"
@@ -179,7 +101,7 @@
         "vr_tip": 0.44,
         "amp15": 14.8,
         "cv15": 2.48,
-        "shrink": 0.059,
+        "shrink": 1.529,
         "tip_date": "2026-12-17",
         "level": "精选池",
         "gates": "过过过过"
@@ -238,162 +160,6 @@
       }
     },
     {
-      "code": "000978",
-      "name": "桂林旅游",
-      "close": null,
-      "score": null,
-      "board": "",
-      "raw": {
-        "code": "000978",
-        "name": "桂林旅游",
-        "big_day": "2026-12-10",
-        "big_pct": 10.0,
-        "vr": 2.44,
-        "gap": 5,
-        "depth": 59.0,
-        "body": 0.78,
-        "tip_pct": 3.89,
-        "tip_close": 6.15,
-        "vr_tip": 0.79,
-        "amp15": 24.5,
-        "cv15": 3.63,
-        "shrink": 0.091,
-        "tip_date": "2026-12-17",
-        "level": "精选池",
-        "gates": "过过过过"
-      },
-      "theme": {
-        "code": "000978",
-        "themes": [
-          "低空经济",
-          "西部大开发",
-          "DeepSeek概念"
-        ],
-        "best_theme": "低空经济",
-        "is_leader": false,
-        "style": "中性",
-        "strong": false,
-        "theme_pct1": 0.87,
-        "theme_pct5": 0.85,
-        "theme_rank": 70,
-        "theme_leaders": [
-          {
-            "code": "600877",
-            "name": "电科芯片",
-            "pct1": 10.04,
-            "pct5": 28.28,
-            "streak": 3
-          },
-          {
-            "code": "300608",
-            "name": "思特奇",
-            "pct1": 20.0,
-            "pct5": 38.12,
-            "streak": 2
-          },
-          {
-            "code": "002467",
-            "name": "二六三",
-            "pct1": 10.04,
-            "pct5": 33.51,
-            "streak": 2
-          }
-        ],
-        "stock_pct1": 3.89,
-        "stock_pct5": -9.43,
-        "leader": {
-          "leader_code": "600877",
-          "leader_name": "电科芯片",
-          "leader_pct": 35.51,
-          "stock_pct": 4.59,
-          "gain_ratio": 0.13,
-          "dd_ratio": 4.2,
-          "corr": -0.42,
-          "label": "不同步",
-          "bad_follower": false
-        },
-        "bad_follower": false
-      }
-    },
-    {
-      "code": "301078",
-      "name": "孩子王",
-      "close": null,
-      "score": null,
-      "board": "",
-      "raw": {
-        "code": "301078",
-        "name": "孩子王",
-        "big_day": "2026-12-10",
-        "big_pct": 12.8,
-        "vr": 2.78,
-        "gap": 5,
-        "depth": 41.3,
-        "body": 0.8,
-        "tip_pct": 1.12,
-        "tip_close": 6.34,
-        "vr_tip": 0.46,
-        "amp15": 17.5,
-        "cv15": 3.51,
-        "shrink": 0.104,
-        "tip_date": "2026-12-17",
-        "level": "精选池",
-        "gates": "过过过过"
-      },
-      "theme": {
-        "code": "301078",
-        "themes": [
-          "智能穿戴",
-          "在线教育",
-          "跨境电商"
-        ],
-        "best_theme": "智能穿戴",
-        "is_leader": false,
-        "style": "中性",
-        "strong": false,
-        "theme_pct1": 1.4,
-        "theme_pct5": 1.95,
-        "theme_rank": 24,
-        "theme_leaders": [
-          {
-            "code": "002045",
-            "name": "国光电器",
-            "pct1": 9.97,
-            "pct5": 41.01,
-            "streak": 2
-          },
-          {
-            "code": "603051",
-            "name": "鹿山新材",
-            "pct1": 10.0,
-            "pct5": 14.28,
-            "streak": 1
-          },
-          {
-            "code": "002935",
-            "name": "天奥电子",
-            "pct1": 9.99,
-            "pct5": 6.6,
-            "streak": 1
-          }
-        ],
-        "stock_pct1": 1.12,
-        "stock_pct5": -8.78,
-        "leader": {
-          "leader_code": "002045",
-          "leader_name": "国光电器",
-          "leader_pct": 33.48,
-          "stock_pct": 2.76,
-          "gain_ratio": 0.08,
-          "dd_ratio": 1.09,
-          "corr": -0.12,
-          "label": "不同步",
-          "bad_follower": false
-        },
-        "bad_follower": false
-      }
-    },
-    {
       "code": "300859",
       "name": "西域旅游",
       "close": null,
@@ -413,7 +179,7 @@
         "vr_tip": 0.56,
         "amp15": 23.0,
         "cv15": 3.82,
-        "shrink": 0.055,
+        "shrink": 1.543,
         "tip_date": "2026-12-17",
         "level": "精选池",
         "gates": "过过过过"
@@ -704,7 +470,7 @@
         "vr_tip": 0.61,
         "amp15": 27.6,
         "cv15": 4.58,
-        "shrink": 0.081,
+        "shrink": 1.299,
         "tip_date": "2026-12-17",
         "level": "精选池",
         "gates": "过过过过"
@@ -782,7 +548,7 @@
         "vr_tip": 1.33,
         "amp15": 18.0,
         "cv15": 3.38,
-        "shrink": 0.052,
+        "shrink": 1.136,
         "tip_date": "2026-12-17",
         "level": "精选池",
         "gates": "过过过过"
@@ -860,7 +626,7 @@
         "vr_tip": 1.06,
         "amp15": 17.5,
         "cv15": 3.39,
-        "shrink": 0.036,
+        "shrink": 0.928,
         "tip_date": "2026-12-17",
         "level": "精选池",
         "gates": "过过过过"
@@ -938,7 +704,7 @@
         "vr_tip": 0.72,
         "amp15": 19.0,
         "cv15": 3.28,
-        "shrink": 0.057,
+        "shrink": 1.212,
         "tip_date": "2026-12-17",
         "level": "精选池",
         "gates": "过过过过"
@@ -1014,10 +780,10 @@
         "vr_tip": 1.11,
         "amp15": 20.2,
         "cv15": 3.87,
-        "shrink": 0.098,
+        "shrink": 2.105,
         "tip_date": "2026-12-17",
         "level": "主策略",
-        "gates": "过拦拦过"
+        "gates": "过拦拦拦"
       },
       "theme": {
         "code": "600712",
@@ -1092,7 +858,7 @@
         "vr_tip": 0.77,
         "amp15": 18.1,
         "cv15": 3.33,
-        "shrink": 0.037,
+        "shrink": 0.766,
         "tip_date": "2026-12-17",
         "level": "主策略",
         "gates": "过过拦过"
@@ -1170,10 +936,10 @@
         "vr_tip": 1.04,
         "amp15": 19.7,
         "cv15": 4.45,
-        "shrink": 0.086,
+        "shrink": 2.286,
         "tip_date": "2026-12-17",
         "level": "主策略",
-        "gates": "拦拦拦过"
+        "gates": "拦拦拦拦"
       },
       "theme": {
         "code": "600173",
@@ -1248,10 +1014,10 @@
         "vr_tip": 1.07,
         "amp15": 26.7,
         "cv15": 4.4,
-        "shrink": 0.105,
+        "shrink": 2.005,
         "tip_date": "2026-12-17",
         "level": "主策略",
-        "gates": "拦过拦过"
+        "gates": "拦过拦拦"
       },
       "theme": {
         "code": "600706",
@@ -1307,6 +1073,84 @@
       }
     },
     {
+      "code": "600749",
+      "name": "西藏旅游",
+      "close": null,
+      "score": null,
+      "board": "",
+      "raw": {
+        "code": "600749",
+        "name": "西藏旅游",
+        "big_day": "2026-12-10",
+        "big_pct": 10.0,
+        "vr": 3.35,
+        "gap": 5,
+        "depth": 144.3,
+        "body": 0.88,
+        "tip_pct": 0.62,
+        "tip_close": 11.33,
+        "vr_tip": 0.51,
+        "amp15": 20.3,
+        "cv15": 3.9,
+        "shrink": 1.99,
+        "tip_date": "2026-12-17",
+        "level": "主策略",
+        "gates": "过过过拦"
+      },
+      "theme": {
+        "code": "600749",
+        "themes": [
+          "露营经济",
+          "西部大开发",
+          "IP经济(谷子经济)"
+        ],
+        "best_theme": "露营经济",
+        "is_leader": false,
+        "style": "中性",
+        "strong": false,
+        "theme_pct1": 0.27,
+        "theme_pct5": 0.83,
+        "theme_rank": 128,
+        "theme_leaders": [
+          {
+            "code": "603307",
+            "name": "扬州金泉",
+            "pct1": -0.76,
+            "pct5": 24.39,
+            "streak": 0
+          },
+          {
+            "code": "300464",
+            "name": "星徽股份",
+            "pct1": 8.78,
+            "pct5": 22.8,
+            "streak": 0
+          },
+          {
+            "code": "001259",
+            "name": "利仁科技",
+            "pct1": 4.24,
+            "pct5": 21.7,
+            "streak": 0
+          }
+        ],
+        "stock_pct1": 0.62,
+        "stock_pct5": -12.24,
+        "leader": {
+          "leader_code": "603307",
+          "leader_name": "扬州金泉",
+          "leader_pct": 21.23,
+          "stock_pct": 5.89,
+          "gain_ratio": 0.28,
+          "dd_ratio": 2.7,
+          "corr": -0.24,
+          "label": "不同步",
+          "bad_follower": false
+        },
+        "bad_follower": false
+      }
+    },
+    {
       "code": "003005",
       "name": "竞业达",
       "close": null,
@@ -1326,7 +1170,7 @@
         "vr_tip": 0.52,
         "amp15": 35.3,
         "cv15": 6.03,
-        "shrink": 0.06,
+        "shrink": 1.036,
         "tip_date": "2026-12-17",
         "level": "主策略",
         "gates": "过过过拦"
@@ -1404,7 +1248,7 @@
         "vr_tip": 0.47,
         "amp15": 38.5,
         "cv15": 6.2,
-        "shrink": 0.107,
+        "shrink": 2.71,
         "tip_date": "2026-12-17",
         "level": "主策略",
         "gates": "过过过拦"
@@ -1482,7 +1326,7 @@
         "vr_tip": 0.47,
         "amp15": 33.4,
         "cv15": 5.01,
-        "shrink": 0.041,
+        "shrink": 0.569,
         "tip_date": "2026-12-17",
         "level": "主策略",
         "gates": "过过过拦"
@@ -1541,6 +1385,84 @@
       }
     },
     {
+      "code": "000978",
+      "name": "桂林旅游",
+      "close": null,
+      "score": null,
+      "board": "",
+      "raw": {
+        "code": "000978",
+        "name": "桂林旅游",
+        "big_day": "2026-12-10",
+        "big_pct": 10.0,
+        "vr": 2.44,
+        "gap": 5,
+        "depth": 59.0,
+        "body": 0.78,
+        "tip_pct": 3.89,
+        "tip_close": 6.15,
+        "vr_tip": 0.79,
+        "amp15": 24.5,
+        "cv15": 3.63,
+        "shrink": 2.353,
+        "tip_date": "2026-12-17",
+        "level": "主策略",
+        "gates": "过过过拦"
+      },
+      "theme": {
+        "code": "000978",
+        "themes": [
+          "低空经济",
+          "西部大开发",
+          "DeepSeek概念"
+        ],
+        "best_theme": "低空经济",
+        "is_leader": false,
+        "style": "中性",
+        "strong": false,
+        "theme_pct1": 0.87,
+        "theme_pct5": 0.85,
+        "theme_rank": 70,
+        "theme_leaders": [
+          {
+            "code": "600877",
+            "name": "电科芯片",
+            "pct1": 10.04,
+            "pct5": 28.28,
+            "streak": 3
+          },
+          {
+            "code": "300608",
+            "name": "思特奇",
+            "pct1": 20.0,
+            "pct5": 38.12,
+            "streak": 2
+          },
+          {
+            "code": "002467",
+            "name": "二六三",
+            "pct1": 10.04,
+            "pct5": 33.51,
+            "streak": 2
+          }
+        ],
+        "stock_pct1": 3.89,
+        "stock_pct5": -9.43,
+        "leader": {
+          "leader_code": "600877",
+          "leader_name": "电科芯片",
+          "leader_pct": 35.51,
+          "stock_pct": 4.59,
+          "gain_ratio": 0.13,
+          "dd_ratio": 4.2,
+          "corr": -0.42,
+          "label": "不同步",
+          "bad_follower": false
+        },
+        "bad_follower": false
+      }
+    },
+    {
       "code": "000812",
       "name": "陕西金叶",
       "close": null,
@@ -1560,10 +1482,10 @@
         "vr_tip": 0.71,
         "amp15": 22.1,
         "cv15": 4.45,
-        "shrink": 0.078,
+        "shrink": 1.87,
         "tip_date": "2026-12-17",
         "level": "主策略",
-        "gates": "过拦过过"
+        "gates": "过拦过拦"
       },
       "theme": {
         "code": "000812",
@@ -1619,6 +1541,84 @@
       }
     },
     {
+      "code": "301078",
+      "name": "孩子王",
+      "close": null,
+      "score": null,
+      "board": "",
+      "raw": {
+        "code": "301078",
+        "name": "孩子王",
+        "big_day": "2026-12-10",
+        "big_pct": 12.8,
+        "vr": 2.78,
+        "gap": 5,
+        "depth": 41.3,
+        "body": 0.8,
+        "tip_pct": 1.12,
+        "tip_close": 6.34,
+        "vr_tip": 0.46,
+        "amp15": 17.5,
+        "cv15": 3.51,
+        "shrink": 2.172,
+        "tip_date": "2026-12-17",
+        "level": "主策略",
+        "gates": "过过过拦"
+      },
+      "theme": {
+        "code": "301078",
+        "themes": [
+          "智能穿戴",
+          "在线教育",
+          "跨境电商"
+        ],
+        "best_theme": "智能穿戴",
+        "is_leader": false,
+        "style": "中性",
+        "strong": false,
+        "theme_pct1": 1.4,
+        "theme_pct5": 1.95,
+        "theme_rank": 24,
+        "theme_leaders": [
+          {
+            "code": "002045",
+            "name": "国光电器",
+            "pct1": 9.97,
+            "pct5": 41.01,
+            "streak": 2
+          },
+          {
+            "code": "603051",
+            "name": "鹿山新材",
+            "pct1": 10.0,
+            "pct5": 14.28,
+            "streak": 1
+          },
+          {
+            "code": "002935",
+            "name": "天奥电子",
+            "pct1": 9.99,
+            "pct5": 6.6,
+            "streak": 1
+          }
+        ],
+        "stock_pct1": 1.12,
+        "stock_pct5": -8.78,
+        "leader": {
+          "leader_code": "002045",
+          "leader_name": "国光电器",
+          "leader_pct": 33.48,
+          "stock_pct": 2.76,
+          "gain_ratio": 0.08,
+          "dd_ratio": 1.09,
+          "corr": -0.12,
+          "label": "不同步",
+          "bad_follower": false
+        },
+        "bad_follower": false
+      }
+    },
+    {
       "code": "600682",
       "name": "南京新百",
       "close": null,
@@ -1638,7 +1638,7 @@
         "vr_tip": 0.86,
         "amp15": 11.3,
         "cv15": 1.97,
-        "shrink": 0.036,
+        "shrink": 0.783,
         "tip_date": "2026-12-17",
         "level": "主策略",
         "gates": "过拦过过"
@@ -1716,7 +1716,7 @@
         "vr_tip": 0.8,
         "amp15": 26.2,
         "cv15": 4.83,
-        "shrink": 0.039,
+        "shrink": 0.839,
         "tip_date": "2026-12-17",
         "level": "主策略",
         "gates": "过过拦过"
@@ -1794,7 +1794,7 @@
         "vr_tip": 0.8,
         "amp15": 15.3,
         "cv15": 2.68,
-        "shrink": 0.035,
+        "shrink": 0.663,
         "tip_date": "2026-12-17",
         "level": "主策略",
         "gates": "过过拦过"
@@ -1872,7 +1872,7 @@
         "vr_tip": 0.73,
         "amp15": 10.7,
         "cv15": 1.92,
-        "shrink": 0.051,
+        "shrink": 0.998,
         "tip_date": "2026-12-17",
         "level": "主策略",
         "gates": "过拦拦过"
@@ -1950,7 +1950,7 @@
         "vr_tip": 0.78,
         "amp15": 18.3,
         "cv15": 4.24,
-        "shrink": 0.047,
+        "shrink": 1.213,
         "tip_date": "2026-12-17",
         "level": "主策略",
         "gates": "过拦拦过"
@@ -2014,6 +2014,12 @@
     "model_version": "V2.1",
     "莲花重点1": [
       {
+        "code": "603809",
+        "name": "豪能股份",
+        "tip_date": "2026-12-08",
+        "s_date": "2026-12-17"
+      },
+      {
         "code": "300210",
         "name": "森远股份",
         "tip_date": "2026-12-07",
@@ -2026,5 +2032,5 @@
     "universe": 4470,
     "dropped": 0
   },
-  "written_at": "2026-12-17T16:17:24+08:00"
+  "written_at": "2026-12-17T23:04:57+08:00"
 }
