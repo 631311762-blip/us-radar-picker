@@ -53,3 +53,7 @@ lingpei/lingpei/state/领湃_业绩预告缓存.json
 lingpei/lingpei/state/领湃_财报披露缓存.json
 low_shadow/state/kl_cache_2026.json
 low_shadow/state/ohlcv_cache_2026.json
+
+# 形态拟合矩阵缓存（可从 market_daily 行情库 --build 重建，不入库）
+common/state/shape_matrix.npy
+common/state/shape_index.json.gz

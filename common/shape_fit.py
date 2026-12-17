@@ -1,0 +1,356 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""
+shape_fit.py —— 第三关附加提示：买入日前30日K线形态拟合预测（2026-12-17）
+================================================================================
+用户口径（2026-12-17）：
+  用买入日前 30 日 K 线，在全行情库里拟合走势，找形态相似的历史样本，
+  统计这些样本未来 3 日 / 5 日的准确率（胜率）和收益率，给出预测。
+  拟合度（形态相似度）要 80 以上。
+  用法：作为第三关的【提示附带】，不硬性拦截。
+
+三个已确认设计点：
+  ① 拟合口径 = 30日归一化收盘形态的 Pearson 相关系数 ≥ 0.8
+  ② 检索范围 = 全市场 5582 只票（行情库 385 万行 / 716 交易日）
+  ③ 仅提示，不拦截——历史相似不代表未来必重复，避免误杀
+
+技术实现：
+  · 预计算缓存：把全市场收盘价对齐成 (交易日, 股票) 矩阵 float32 ≈ 16MB，
+    存 state/shape_matrix.npy + shape_index.json.gz（代码/日期索引）。
+    缓存失效条件：行情库 last_date 晚于矩阵构建日 → 提示需 --build 刷新。
+  · 查询：用 numpy stride 滑动窗口向量化算 Pearson，按股票分批控制内存，
+    只保留 corr≥阈值 的样本，统计未来 3/5 日收益均值 + 胜率。
+  · 排除自匹配：目标票自身在目标日 ±EXCLUDE_WINDOW 交易日内的样本剔除，
+    防止形态重叠造成的虚假高相似与潜在未来函数泄漏。
+
+产物：
+  state/shape_matrix.npy     收盘价矩阵 (D, S) float32，缺失为 nan
+  state/shape_index.json.gz  {"dates":[...], "codes":[...], "built":"..."}
+
+用法：
+  python3 common/shape_fit.py --build                  # 构建/刷新矩阵缓存
+  python3 common/shape_fit.py 002017 2026-12-03        # 拟合预测(买入日=首板日)
+  python3 common/shape_fit.py 600682 2026-12-11 --top 10
+
+  模块调用：
+    from shape_fit import predict
+    r = predict("002017", "2026-12-03")
+    r = {"ok":True, "target_shape":..., "samples":33, "sim_threshold":0.8,
+         "d3":{"win_rate":0.67,"avg_ret":6.15,...}, "d5":{...}, "verdict":"..."}
+"""
+import os
+import sys
+import json
+import gzip
+import argparse
+import datetime
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import numpy as np
+import market_store as ms
+import common_lib as cm
+
+STATE = cm.STATE_DIR
+MATRIX_NPY = os.path.join(STATE, "shape_matrix.npy")
+INDEX_GZ = os.path.join(STATE, "shape_index.json.gz")
+
+WINDOW = 30                 # 形态窗口：买入日前30日
+HORIZONS = (3, 5)           # 未来3日/5日
+SIM_DEFAULT = 0.8           # 拟合度阈值
+EXCLUDE_WINDOW = 40         # 目标票自身前后排除的交易日数
+BATCH = 400                 # 每批处理的股票数（控制内存）
+MIN_SAMPLES = 5             # 少于该样本数则判定"样本不足"
+PER_DAY = 2                 # 每个交易日最多保留的相似样本数（去重板块效应）
+LOOKBACK_DAYS = 500         # 只检索近500个交易日(约2年)，避开过时市场风格
+
+
+def _today_str():
+    return cm.BJT.localize(datetime.datetime.utcnow()).strftime("%Y-%m-%d") if False else \
+           datetime.datetime.now(cm.BJT).strftime("%Y-%m-%d")
+
+
+# ----------------------------------------------------------- 缓存构建
+def build_matrix(verbose=True):
+    """扫描全市场行情库，构建 (交易日, 股票) 收盘价矩阵并落盘。"""
+    s = ms.MarketStore()
+    cov = s.coverage()
+    dates = list(s._dates())          # 有序交易日
+    allbars = s.load_many(start=cov.get("start_date"), end=cov.get("last_date"))
+    codes = sorted(allbars.keys())
+    di = {d: i for i, d in enumerate(dates)}
+    ci = {c: j for j, c in enumerate(codes)}
+    mat = np.full((len(dates), len(codes)), np.nan, dtype=np.float32)
+    for code, bars in allbars.items():
+        j = ci[code]
+        for b in bars:
+            i = di.get(str(b.get("date", ""))[:10])
+            if i is not None:
+                v = b.get("close")
+                if v is not None:
+                    try:
+                        mat[i, j] = float(v)
+                    except (TypeError, ValueError):
+                        pass
+    np.save(MATRIX_NPY, mat)
+    idx = {"dates": dates, "codes": codes, "built": _today_str(),
+           "market_last": cov.get("last_date"), "rows": int(np.isfinite(mat).sum())}
+    tmp = INDEX_GZ + ".tmp"
+    with gzip.open(tmp, "wt", encoding="utf-8") as fh:
+        json.dump(idx, fh, ensure_ascii=False)
+    os.replace(tmp, INDEX_GZ)
+    if verbose:
+        print("[shape_fit] 矩阵缓存已构建：%d 交易日 × %d 股票 = %d 有效价，"
+              "行情库末日 %s → %s"
+              % (len(dates), len(codes), idx["rows"], cov.get("last_date"), MATRIX_NPY))
+    return idx
+
+
+def load_matrix(verbose=False):
+    if not (os.path.exists(MATRIX_NPY) and os.path.exists(INDEX_GZ)):
+        return None
+    try:
+        mat = np.load(MATRIX_NPY, mmap_mode="r")
+        with gzip.open(INDEX_GZ, "rt", encoding="utf-8") as fh:
+            idx = json.load(fh)
+        return mat, idx
+    except Exception as e:
+        if verbose:
+            print("[shape_fit] 缓存读取失败：%s" % e)
+        return None
+
+
+def cache_stale(idx):
+    """行情库末日晚于矩阵构建时的市场末日 → 缓存过期。"""
+    try:
+        s = ms.MarketStore()
+        return s.coverage().get("last_date", "") != idx.get("market_last", "")
+    except Exception:
+        return False
+
+
+# ----------------------------------------------------------- 相似度检索
+def _shape(series, end_i, window=WINDOW):
+    """归一化形态：窗口内收盘 / 首日收盘。返回 (window,) 或 None。"""
+    seg = series[end_i - window + 1: end_i + 1]
+    if seg.shape[0] != window or not np.isfinite(seg).all() or seg[0] <= 0:
+        return None
+    return seg / seg[0]
+
+
+def _batch_corr(target, mats):
+    """target:(W,) 与 mats:(N,W) 的逐行 Pearson 相关 → (N,)。"""
+    t = target - target.mean()
+    m = mats - mats.mean(axis=1, keepdims=True)
+    num = m @ t
+    den = np.sqrt((m * m).sum(axis=1) * (t * t).sum())
+    with np.errstate(divide="ignore", invalid="ignore"):
+        return num / den
+
+
+def predict(code, buy_date, window=WINDOW, sim_threshold=SIM_DEFAULT,
+            horizons=HORIZONS, top=5, verbose=False, _cache=None):
+    """主接口：拟合预测。
+
+    code: 6位代码；buy_date: 买入日 YYYY-MM-DD（用该日及之前30日形态）
+    返回 dict；失败返回 {"ok":False,"reason":...}，绝不抛异常给调用方。
+    """
+    code = str(code).zfill(6)
+    loaded = _cache if _cache is not None else load_matrix(verbose)
+    if loaded is None:
+        # 缓存不存在 → 自动构建一次（约 35s），避免调用方还要手动 --build
+        if verbose:
+            print("[shape_fit] 矩阵缓存不存在，自动构建中（约35秒）...")
+        try:
+            build_matrix(verbose=verbose)
+            loaded = load_matrix(verbose)
+        except Exception as e:
+            return {"ok": False, "reason": "矩阵缓存构建失败：%s" % e}
+        if loaded is None:
+            return {"ok": False, "reason": "矩阵缓存构建后仍不可用"}
+    mat, idx = loaded
+    dates, codes = idx["dates"], idx["codes"]
+    di = {d: i for i, d in enumerate(dates)}
+    ci = {c: j for j, c in enumerate(codes)}
+    if code not in ci:
+        return {"ok": False, "reason": "代码不在行情库"}
+    if buy_date not in di:
+        # 非交易日：取不晚于 buy_date 的最近交易日
+        cand = [d for d in dates if d <= buy_date]
+        if not cand:
+            return {"ok": False, "reason": "买入日早于行情库起始"}
+        buy_date = cand[-1]
+    end_i = di[buy_date]
+    if end_i < window:
+        return {"ok": False, "reason": "历史不足%d日" % window}
+
+    j_target = ci[code]
+    target = _shape(np.asarray(mat[:, j_target], dtype=np.float64), end_i, window)
+    if target is None:
+        return {"ok": False, "reason": "目标形态含缺失值"}
+
+    # 逐股票分批检索滑动窗口
+    hits = []                     # (corr, code, end_i, f3, f5)
+    n_dates = mat.shape[0]
+    max_end = n_dates - 1 - max(horizons)
+    min_end = max(window - 1, end_i - LOOKBACK_DAYS)   # 只检索近2年，避免过时风格
+    exclude_lo, exclude_hi = end_i - EXCLUDE_WINDOW, end_i + EXCLUDE_WINDOW
+    tstart = end_i - window + 1
+
+    for b0 in range(0, len(codes), BATCH):
+        b1 = min(b0 + BATCH, len(codes))
+        block = np.asarray(mat[:, b0:b1], dtype=np.float64)   # (D, batch)
+        for end in range(min_end, max_end + 1):
+            # 该批所有股票在窗口 [end-window+1, end] 的形态矩阵 (batch, window)
+            seg = block[end - window + 1: end + 1, :].T
+            corr = _batch_corr(target, seg)                   # (batch,)
+            ok = np.isfinite(corr) & (corr >= sim_threshold)
+            if not ok.any():
+                continue
+            cols = np.where(ok)[0]
+            for cc in cols:
+                gj = b0 + cc                      # 全局股票索引（用于目标票判断）
+                if gj == j_target and (exclude_lo <= end <= exclude_hi):
+                    continue
+                base = block[end, cc]             # 批次内局部列索引（访问 block 用 cc）
+                if not np.isfinite(base) or base <= 0:
+                    continue
+                fut = {}
+                good = True
+                for h in horizons:
+                    fv = block[end + h, cc]
+                    if not np.isfinite(fv):
+                        good = False
+                        break
+                    fut[h] = (fv / base - 1.0) * 100.0
+                if good:
+                    hits.append((float(corr[cc]), codes[gj], dates[end],
+                                 fut.get(3), fut.get(5)))
+
+    raw_samples = len(hits)
+    # ---- 按交易日去重：同一天的多只相似票高度相关（板块效应），
+    # 只保留相似度最高的 PER_DAY 只，避免某几天的集体行情主导统计。
+    # 这样统计的是"这种形态出现过的独立时刻"之后的走势，更有预测意义。
+    from collections import defaultdict
+    by_day = defaultdict(list)
+    for h in hits:
+        by_day[h[2]].append(h)
+    deduped = []
+    for day, group in by_day.items():
+        group.sort(key=lambda x: x[0], reverse=True)
+        deduped.extend(group[:PER_DAY])
+    hits = deduped
+
+    if len(hits) < MIN_SAMPLES:
+        return {"ok": True, "samples": len(hits), "raw_samples": raw_samples,
+                "enough": False, "sim_threshold": sim_threshold,
+                "reason": "去重后高相似样本不足%d个，预测不可靠" % MIN_SAMPLES}
+
+    corrs = np.array([h[0] for h in hits])
+    result = {
+        "ok": True, "enough": True,
+        "code": code, "buy_date": buy_date,
+        "window": window, "sim_threshold": sim_threshold,
+        "samples": len(hits), "raw_samples": raw_samples,
+        "dedup": "按交易日去重(每日最多%d只)" % PER_DAY,
+        "avg_similarity": round(float(corrs.mean()), 3),
+        "target_30d_ret": round((float(target[-1]) - 1) * 100, 2),
+        "d3": {}, "d5": {},
+    }
+    for h, key in ((3, "d3"), (5, "d5")):
+        vals = np.array([x[3] if h == 3 else x[4] for x in hits], dtype=float)
+        vals = vals[np.isfinite(vals)]
+        if vals.size == 0:
+            result[key] = {"n": 0}
+            continue
+        win = float((vals > 0).mean() * 100)
+        avg = float(vals.mean())
+        med = float(np.median(vals))
+        result[key] = {
+            "n": int(vals.size),
+            "win_rate": round(win, 1),
+            "avg_ret": round(avg, 2),
+            "median_ret": round(med, 2),
+            "p25": round(float(np.percentile(vals, 25)), 2),
+            "p75": round(float(np.percentile(vals, 75)), 2),
+            "loss_rate": round(float((vals <= -3).mean() * 100), 1),
+        }
+    # 综合判定：仅提示，给出方向性结论
+    d3, d5 = result["d3"], result["d5"]
+    if d3.get("avg_ret", 0) > 0 and d5.get("avg_ret", 0) > 0 and \
+       d3.get("win_rate", 0) >= 55 and d5.get("win_rate", 0) >= 55:
+        result["verdict"] = "偏多（相似样本3/5日均为正期望）"
+    elif d3.get("avg_ret", 0) < 0 or d5.get("avg_ret", 0) < 0:
+        result["verdict"] = "偏空（相似样本期望为负，谨慎）"
+    else:
+        result["verdict"] = "中性（相似样本期望不明显）"
+    # top 相似样本
+    hits_sorted = sorted(hits, reverse=True)[:top]
+    result["top_samples"] = [
+        {"sim": round(h[0], 3), "code": h[1], "date": h[2],
+         "d3": round(h[3], 2) if h[3] is not None else None,
+         "d5": round(h[4], 2) if h[4] is not None else None}
+        for h in hits_sorted
+    ]
+    return result
+
+
+def format_hint(r):
+    """把 predict 结果格式化成诊断卡提示行（简短）。"""
+    if not r.get("ok"):
+        return "📐 形态拟合：不可用（%s）" % r.get("reason", "未知")
+    if not r.get("enough"):
+        return "📐 形态拟合：高相似样本仅%d个，不足以预测（阈值%.2f）" % (
+            r.get("samples", 0), r.get("sim_threshold", SIM_DEFAULT))
+    d3, d5 = r["d3"], r["d5"]
+    raw = r.get("raw_samples")
+    ns = ("%d(去重前%d)" % (r["samples"], raw)) if raw and raw != r["samples"] else str(r["samples"])
+    return ("📐 形态拟合(前30日/相似≥%.2f/样本%s)：未来3日 胜率%.0f%% 均%+.2f%% ｜ "
+            "5日 胜率%.0f%% 均%+.2f%% → %s"
+            % (r["sim_threshold"], ns,
+               d3.get("win_rate", 0), d3.get("avg_ret", 0),
+               d5.get("win_rate", 0), d5.get("avg_ret", 0),
+               r.get("verdict", "")))
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("code", nargs="?", help="6位股票代码")
+    ap.add_argument("date", nargs="?", help="买入日 YYYY-MM-DD")
+    ap.add_argument("--build", action="store_true", help="构建/刷新矩阵缓存")
+    ap.add_argument("--window", type=int, default=WINDOW)
+    ap.add_argument("--sim", type=float, default=SIM_DEFAULT)
+    ap.add_argument("--top", type=int, default=5)
+    args = ap.parse_args()
+
+    if args.build or not os.path.exists(MATRIX_NPY):
+        build_matrix()
+        if not args.code:
+            return 0
+    if not args.code or not args.date:
+        print("用法: python3 shape_fit.py <代码> <买入日> [--sim 0.8] [--top 5]")
+        return 0
+    loaded = load_matrix()
+    if loaded and cache_stale(loaded[1]):
+        print("[shape_fit][WARN] 行情库有新数据，建议 --build 刷新缓存后结果更准。")
+    r = predict(args.code, args.date, window=args.window,
+                sim_threshold=args.sim, top=args.top, _cache=loaded)
+    print("=" * 64)
+    print(format_hint(r))
+    if r.get("ok") and r.get("enough"):
+        print("  目标形态前30日涨幅: %+.2f%% ｜ 平均相似度: %.3f" %
+              (r["target_30d_ret"], r["avg_similarity"]))
+        print("  未来3日: 胜率%.1f%% 均值%+.2f%% 中位%+.2f%% 亏>3%%占%.1f%%" %
+              (r["d3"].get("win_rate", 0), r["d3"].get("avg_ret", 0),
+               r["d3"].get("median_ret", 0), r["d3"].get("loss_rate", 0)))
+        print("  未来5日: 胜率%.1f%% 均值%+.2f%% 中位%+.2f%% 亏>3%%占%.1f%%" %
+              (r["d5"].get("win_rate", 0), r["d5"].get("avg_ret", 0),
+               r["d5"].get("median_ret", 0), r["d5"].get("loss_rate", 0)))
+        print("  最相似样本:")
+        for s in r["top_samples"]:
+            print("    sim%.3f %s@%s → 3日%+.2f%% / 5日%+.2f%%" %
+                  (s["sim"], s["code"], s["date"], s["d3"] or 0, s["d5"] or 0))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
