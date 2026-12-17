@@ -660,34 +660,23 @@ def detect(bars, const=None, code=None, name=""):
 
 
 def score(e):
-    """评分：近期 + 触点质量 + 量价，越大越优先。
-    量能分层（回测结论，非硬过滤）：
-      · 买点放量 + 破位→收复间隔≤3 → 最强组合（回测3日胜率71.5%），+6；
-      · 买点放量（间隔偏大）→ 优选层，+3；
-      · 买点缩量承接 → 稳健型，保留但排序靠后，+1；
-      缩量/放量均不剔除，仅影响排序，三只样板仍能进池。"""
+    """展示用评分（2026-12-18 严格无前视净化）：只使用提示日当天收盘可见的字段。
+
+    移除的历史未来函数（曾用于本函数，实盘当日拿不到）：
+      · peak20（收复后20日峰值）——未来收益；
+      · op.vol_ratio_buy（T+1/T+2 买点量比）——提示日尚未发生；
+      · second_confirm（收复后确认阳线）——提示日尚未发生。
+    本函数仅用于台账/CSV 展示字段；实际选股排序始终用 score_v2()（本就干净）。
+    保留维度：age(距今交易日) + 收复日量比 + 破位→收复间隔，均为提示日可见。
+    """
     s = 0
-    s += max(0, 6 - e["age"]) * 3                 # 越近期越高
+    s += max(0, 6 - e["age"]) * 3                 # 越近期越高（展示时点可见）
     if e.get("vol_ratio") is not None:
-        if e["vol_ratio"] >= 1.2: s += 4          # 收复日放量长阳
+        if e["vol_ratio"] >= 1.2: s += 4          # 收复日放量长阳（提示日可见）
         if e["vol_ratio"] < 1.0:  s += 1          # 缩量收复也认可（弱加分，避免误杀）
-    if e.get("peak20") is not None and e["peak20"] > 0.10: s += 3
-    opd = e.get("op") or {}
     g = e.get("break_to_sig")
-    vr_buy = opd.get("vol_ratio_buy") if isinstance(opd, dict) else None
-    if vr_buy is not None and vr_buy > 1.0:
-        # 买点放量：回测显示胜率更高，做精选层加分（非硬过滤）
-        s += 6 if (isinstance(g, int) and g <= 3) else 3
-    else:
-        s += 1   # 买点缩量承接：稳健型仍保留，排序靠后
-    # 破位→收复间隔越短质量越优：gap 越小加分越多（gap=1 满分，超过 MAX_GAP 已被过滤）
     if isinstance(g, int):
-        s += max(0, 10 - g) * 1   # 1 日即回 +9，10 日回 +0
-    # 二次确认（二次提示点）：仅「新鲜」确认（确认日距今≤1交易日）列第一优先级 +15；
-    # 过期确认（已跌数日）不再享优先级加分，降级为观察样本，避免旧闻霸榜。
-    sc = e.get("second_confirm")
-    if isinstance(sc, dict) and sc.get("sc_age", 99) <= CONST["SECOND_CONFIRM_FRESH"]:
-        s += 15
+        s += max(0, 10 - g) * 1   # 破位→收复间隔越短越优（提示日可见）
     return s
 
 # ── v3 评分卡（2026-12-02 定稿：改用「次日开盘买入5日收益」为标尺 + 涨停折价）──
