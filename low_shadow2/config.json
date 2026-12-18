@@ -40,13 +40,13 @@
     }
   },
   "push": {
-    "enabled": false,
+    "enabled": true,
     "channel": "pushplus",
     "fallback_on_failure": true,
     "empty_notice": true,
     "title_template": "低位上影线二 · {date} · {n}只",
     "template": "markdown",
-    "note": "收盘后把当日清单推送到微信。主通道 PushPlus（PUSHPLUS_TOKEN），失败/未配置时兜底 Server酱（SERVERCHAN_SENDKEY）；空仓也推一条状态通知，避免「没消息=没跑」的误判。enabled=false 一键关闭；--no-push 供本地复跑/回溯使用，不误发。异常全部吞掉，推送失败绝不影响选股与台账。",
+    "note": "收盘后把当日清单推送到微信。主通道 PushPlus（PUSHPLUS_TOKEN），失败/未配置时兜底 Server酱（SERVERCHAN_SENDKEY）；空仓也推一条状态通知，避免「没消息=没跑」的误判。enabled=false 一键关闭；--no-push 供本地复跑/回溯使用，不误发。异常全部吞掉，推送失败绝不影响选股与台账。2026-12-18 重新上线：日常随 common/daily_digest.py 收盘汇总同一条消息推送（流水线内 PUSH_DIGEST_ONLY=1，模型自身推送会被闸门拦截，不重复发）；--push-only 手工补发仍可用。",
     "added": "2026-11-16：该模型原为仓库 8 个模型中唯一无推送通道者，仅写台账，导致微信收不到清单。"
   },
   "score": {
@@ -119,6 +119,14 @@
       "to": "enabled=true (PushPlus + Server酱兜底, 空仓也通知)",
       "reason": "补齐微信推送通道：此前 low_shadow2 是仓库 8 个模型中唯一没有推送代码的，只写 common/state/recommendations/ 台账，微信永远收不到。用户 2026-11-16 反馈「今天没推送至微信么，没收到」后确认落地。",
       "backtest": "无选股口径变更；detect()/vol_score()/score()/pass_filter() 逐行未改，推送层独立附加于 main() 末尾并全吞异常。"
+    },
+    {
+      "date": "2026-12-18",
+      "field": "push.enabled",
+      "from": false,
+      "to": true,
+      "reason": "用户要求 low_shadow2 重新上线、每日推送。按 2026-12-16 推送收敛规则并入收盘汇总消息：common/daily_digest.py 新增「低位上影线2」段；模型自身推送保留（流水线内被 PUSH_DIGEST_ONLY 静默，--push-only 可手工补发）。",
+      "backtest": "无选股口径变更；仅推送链路启用。"
     }
   ]
 }
