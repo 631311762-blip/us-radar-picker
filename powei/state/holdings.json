@@ -1374,12 +1374,17 @@
    "status": "持有中",
    "exit_date": null,
    "exit_price": null,
-   "final_ret": 0.0,
+   "final_ret": -2.5,
    "path": [
     {
      "date": "2026-12-17",
      "close": 10.78,
      "ret_pct": 0.0
+    },
+    {
+     "date": "2026-12-18",
+     "close": 10.51,
+     "ret_pct": -2.5
     }
    ]
   },
@@ -1392,12 +1397,17 @@
    "status": "持有中",
    "exit_date": null,
    "exit_price": null,
-   "final_ret": 0.0,
+   "final_ret": 1.64,
    "path": [
     {
      "date": "2026-12-17",
      "close": 20.75,
      "ret_pct": 0.0
+    },
+    {
+     "date": "2026-12-18",
+     "close": 21.09,
+     "ret_pct": 1.64
     }
    ]
   },
@@ -1410,12 +1420,17 @@
    "status": "持有中",
    "exit_date": null,
    "exit_price": null,
-   "final_ret": 0.0,
+   "final_ret": -4.36,
    "path": [
     {
      "date": "2026-12-17",
      "close": 28.0,
      "ret_pct": 0.0
+    },
+    {
+     "date": "2026-12-18",
+     "close": 26.78,
+     "ret_pct": -4.36
     }
    ]
   },
@@ -1425,15 +1440,20 @@
    "entry": 2.07,
    "stop": 2.03,
    "start_date": "2026-12-17",
-   "status": "持有中",
-   "exit_date": null,
-   "exit_price": null,
-   "final_ret": 0.0,
+   "status": "已止损",
+   "exit_date": "2026-12-18",
+   "exit_price": 1.97,
+   "final_ret": -4.83,
    "path": [
     {
      "date": "2026-12-17",
      "close": 2.07,
      "ret_pct": 0.0
+    },
+    {
+     "date": "2026-12-18",
+     "close": 1.97,
+     "ret_pct": -4.83
     }
    ]
   },
@@ -1443,15 +1463,20 @@
    "entry": 10.75,
    "stop": 10.71,
    "start_date": "2026-12-17",
-   "status": "持有中",
-   "exit_date": null,
-   "exit_price": null,
-   "final_ret": 0.0,
+   "status": "已止损",
+   "exit_date": "2026-12-18",
+   "exit_price": 10.65,
+   "final_ret": -0.93,
    "path": [
     {
      "date": "2026-12-17",
      "close": 10.75,
      "ret_pct": 0.0
+    },
+    {
+     "date": "2026-12-18",
+     "close": 10.65,
+     "ret_pct": -0.93
     }
    ]
   },
@@ -1464,11 +1489,124 @@
    "status": "持有中",
    "exit_date": null,
    "exit_price": null,
-   "final_ret": 0.0,
+   "final_ret": -3.18,
    "path": [
     {
      "date": "2026-12-17",
      "close": 41.57,
+     "ret_pct": 0.0
+    },
+    {
+     "date": "2026-12-18",
+     "close": 40.25,
+     "ret_pct": -3.18
+    }
+   ]
+  },
+  {
+   "code": "601606",
+   "name": "长城军工",
+   "entry": 29.49,
+   "stop": 29.26,
+   "start_date": "2026-12-18",
+   "status": "持有中",
+   "exit_date": null,
+   "exit_price": null,
+   "final_ret": null,
+   "path": [
+    {
+     "date": "2026-12-18",
+     "close": 29.49,
+     "ret_pct": 0.0
+    }
+   ]
+  },
+  {
+   "code": "002369",
+   "name": "卓翼科技",
+   "entry": 5.4,
+   "stop": 5.2,
+   "start_date": "2026-12-18",
+   "status": "持有中",
+   "exit_date": null,
+   "exit_price": null,
+   "final_ret": null,
+   "path": [
+    {
+     "date": "2026-12-18",
+     "close": 5.4,
+     "ret_pct": 0.0
+    }
+   ]
+  },
+  {
+   "code": "000045",
+   "name": "深纺织Ａ",
+   "entry": 9.22,
+   "stop": 8.8,
+   "start_date": "2026-12-18",
+   "status": "持有中",
+   "exit_date": null,
+   "exit_price": null,
+   "final_ret": null,
+   "path": [
+    {
+     "date": "2026-12-18",
+     "close": 9.22,
+     "ret_pct": 0.0
+    }
+   ]
+  },
+  {
+   "code": "301491",
+   "name": "汉桑科技",
+   "entry": 36.14,
+   "stop": 33.98,
+   "start_date": "2026-12-18",
+   "status": "持有中",
+   "exit_date": null,
+   "exit_price": null,
+   "final_ret": null,
+   "path": [
+    {
+     "date": "2026-12-18",
+     "close": 36.14,
+     "ret_pct": 0.0
+    }
+   ]
+  },
+  {
+   "code": "000777",
+   "name": "中核科技",
+   "entry": 15.1,
+   "stop": 14.74,
+   "start_date": "2026-12-18",
+   "status": "持有中",
+   "exit_date": null,
+   "exit_price": null,
+   "final_ret": null,
+   "path": [
+    {
+     "date": "2026-12-18",
+     "close": 15.1,
+     "ret_pct": 0.0
+    }
+   ]
+  },
+  {
+   "code": "000886",
+   "name": "海南高速",
+   "entry": 4.08,
+   "stop": 3.91,
+   "start_date": "2026-12-18",
+   "status": "持有中",
+   "exit_date": null,
+   "exit_price": null,
+   "final_ret": null,
+   "path": [
+    {
+     "date": "2026-12-18",
+     "close": 4.08,
      "ret_pct": 0.0
     }
    ]
