@@ -34,20 +34,34 @@ detect()/vol_score()/score() 与云端 model_core.py 逐行一致，仅数据入
     python3 low_shadow2/low_shadow2_screener.py --push-only --date 2026-11-16  # 补发台账
 """
 import argparse
+import glob
 import json
 import os
 import sys
+from datetime import date as _date_cls
 
 import numpy as np
 import pandas as pd
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+REPO = os.path.dirname(BASE_DIR)
+COMMON_DIR = os.path.join(REPO, "common")
 CFG = json.load(open(os.path.join(BASE_DIR, "config.json"), encoding="utf-8"))
 SH, POS, VOL, SC = CFG["shape"], CFG["position"], CFG["volume"], CFG["score"]
 FLT = CFG.get("filter", {})   # 可选二次过滤层；旧版 config 缺该段时为空 dict，向后兼容
 PSH = CFG.get("push", {})     # 可选微信推送层；旧版 config 缺该段时为空 dict，自动静默
+SETTLE = CFG.get("settle", {}) or {}
 KLINE_COUNT = 160          # 共享K线缓存单只读取根数（低位判定需 >= 61）
-RECO_DIR = os.path.join(BASE_DIR, "..", "common", "state", "recommendations", "low_shadow2")
+RECO_DIR = os.path.join(REPO, "common", "state", "recommendations", "low_shadow2")
+
+# 四模型统一推送口径（2026-12-18 起对齐破位模型格式）
+TOP_PUSH_N = int(PSH.get("top_n") or 6)                       # 当日最多推送 6 只
+HISTORY_DAYS = int(PSH.get("history_days") or SETTLE.get("n") or 10)
+DEDUP_DAYS = int(PSH.get("dedup_days") or HISTORY_DAYS)       # 近N个交易日已推过的不再当新推荐
+STOP_LOSS_PCT = float(SETTLE.get("stop_loss") or -5.0)
+ORIGINAL_SAMPLES = ("📌 **模型原始样本**（建模标尺，供回忆对照，2只）："
+                    "东山精密 002384(提示2026-11-12)、欧陆通 300870(提示2026-11-12)。")
+_TRADE_DATES_CACHE = None
 
 # 统一推送闸门（2026-12-16）：非工作日 16:00–17:30 / 静默时只算不发。
 try:
@@ -189,64 +203,282 @@ def pass_filter(row):
 # ----------------------------------------------------------------------------
 # 微信推送层（2026-11-16，config.push 驱动）—— 独立于选股核心，异常全吞
 # ----------------------------------------------------------------------------
+def _digits(code):
+    return "".join(ch for ch in str(code) if ch.isdigit())[-6:]
+
+
+def _trade_dates():
+    global _TRADE_DATES_CACHE
+    if _TRADE_DATES_CACHE is not None:
+        return _TRADE_DATES_CACHE
+    try:
+        cm = _load_cm()
+        _TRADE_DATES_CACHE = list(cm.MARKET_STORE._dates()) if cm is not None else []
+    except Exception:
+        _TRADE_DATES_CACHE = []
+    return _TRADE_DATES_CACHE
+
+
+def _trade_day_count(start_date, end_date):
+    """首推日到当天的交易日数（含首推日=第1天）；无交易日历则按工作日近似。"""
+    if not start_date:
+        return None
+    dates = [d for d in _trade_dates() if start_date <= d <= end_date]
+    if dates:
+        return len(dates)
+    try:
+        return len(pd.bdate_range(pd.Timestamp(start_date), pd.Timestamp(end_date)))
+    except Exception:
+        return None
+
+
+def _load_cm():
+    try:
+        if COMMON_DIR not in sys.path:
+            sys.path.insert(0, COMMON_DIR)
+        import common_lib as cm
+        return cm
+    except Exception:
+        return None
+
+
+def _latest_close(code, today):
+    """读共享行情库取 <=today 的最新收盘；失败返回 None。"""
+    bars = None
+    cm = _load_cm()
+    if cm is not None:
+        try:
+            bars = cm.load_kline(code, count=KLINE_COUNT, offline=True)
+        except Exception:
+            bars = None
+    if not bars:
+        try:
+            bars = kline(code, count=KLINE_COUNT)
+        except Exception:
+            bars = None
+    if not bars:
+        return None
+    valid = [b for b in bars if str(b.get("date", ""))[:10] <= today]
+    if not valid:
+        return None
+    last = max(valid, key=lambda b: str(b.get("date", ""))[:10])
+    try:
+        return float(last.get("close") or 0) or None
+    except Exception:
+        return None
+
+
+def _resonance_mark(code):
+    """行业共振标签：读 industry_trend/state/strong_codes.json，失败静默为空。"""
+    try:
+        p = os.path.join(REPO, "industry_trend", "state", "strong_codes.json")
+        d = json.load(open(p, encoding="utf-8"))
+        m = (d.get("code2theme") or {}).get(_digits(code))
+        return " 🔥行业共振(%s)" % m["theme"] if m and m.get("theme") else ""
+    except Exception:
+        return ""
+
+
+def _tag_codes(codes, date):
+    """四模型统一题材/强势标签（与破位模型同源），失败返回空 dict。"""
+    codes = [_digits(c) for c in codes if str(c).strip()]
+    if not codes:
+        return {}
+    try:
+        if COMMON_DIR not in sys.path:
+            sys.path.insert(0, COMMON_DIR)
+        import pullback_strength as _PBS
+        tags = _PBS.tag_codes_with_strength(codes, date=date)
+        if tags:
+            return tags
+    except Exception:
+        pass
+    try:
+        import theme_attr
+        return theme_attr.tag_codes(codes, date=date) or {}
+    except Exception:
+        return {}
+
+
+def _follow_tags(codes, date):
+    """历史跟踪段主线/退潮标签（与四模型共用）。"""
+    codes = [_digits(c) for c in codes if str(c).strip()]
+    if not codes:
+        return {}
+    try:
+        if COMMON_DIR not in sys.path:
+            sys.path.insert(0, COMMON_DIR)
+        import theme_attr
+        return theme_attr.follow_tags(codes, date=date) or {}
+    except Exception:
+        return {}
+
+
+def _prior_push_records(today):
+    """读取历史台账，返回 [(date, 当日实际推送TopN)]，按日期升序。"""
+    out = []
+    try:
+        files = sorted(glob.glob(os.path.join(RECO_DIR, "*.json")))
+    except Exception:
+        files = []
+    for f in files:
+        d = os.path.basename(f)[:10]
+        if d >= today:
+            continue
+        try:
+            j = json.load(open(f, encoding="utf-8"))
+        except Exception:
+            continue
+        ps = sorted(j.get("picks") or [],
+                    key=lambda p: float(p.get("score") or 0), reverse=True)[:TOP_PUSH_N]
+        if ps:
+            out.append((d, ps))
+    return out
+
+
+def _dedup_recent_codes(today):
+    """近 DEDUP_DAYS 个交易日已推荐过的代码集合（不含今日）。"""
+    dates = [d for d in _trade_dates() if d < today]
+    prior_dates = set(dates[-DEDUP_DAYS:]) if dates else set()
+    recent = set()
+    for d, ps in _prior_push_records(today):
+        hit = d in prior_dates if prior_dates else False
+        if not prior_dates:
+            try:
+                delta = (_date_cls.fromisoformat(today) - _date_cls.fromisoformat(d)).days
+                hit = 1 <= delta <= DEDUP_DAYS + 2
+            except Exception:
+                hit = True
+        if hit:
+            recent.update(_digits(p.get("code")) for p in ps if p.get("code"))
+    return recent
+
+
+def select_push_picks(today, picks):
+    """当日推送选股：评分倒序去重（近 DEDUP_DAYS 交易日推荐过的不算新推荐）→ Top6。
+
+    返回 (top_picks, skipped)。只影响推送名单，不改模型选股核心与台账落盘。
+    """
+    recent = _dedup_recent_codes(today)
+    kept, skipped = [], 0
+    for p in sorted(picks, key=lambda x: float(x.get("score") or 0), reverse=True):
+        c = _digits(p.get("code"))
+        if c in recent:
+            skipped += 1
+            continue
+        kept.append(p)
+    return kept[:TOP_PUSH_N], skipped
+
+
+def _history_rows(today):
+    """历史跟踪：近 HISTORY_DAYS 个交易日真实推荐，剔除已破位止损(-5%)与到期样本。"""
+    rows = []
+    for d, ps in _prior_push_records(today):
+        day_n = _trade_day_count(d, today)
+        if not day_n or day_n > HISTORY_DAYS:
+            continue
+        for p in ps:
+            c = _digits(p.get("code"))
+            try:
+                base = float(p.get("close") or 0)
+            except Exception:
+                base = 0
+            if not c or base <= 0:
+                continue
+            cur = _latest_close(c, today)
+            if not cur:
+                continue
+            ret = (cur / base - 1.0) * 100.0
+            if cur <= base * (1.0 + STOP_LOSS_PCT / 100.0):
+                continue
+            rows.append({
+                "code": c, "name": p.get("name", ""), "date": d, "day_n": day_n,
+                "base": base, "cur": cur, "ret": ret,
+                "stop": round(base * (1.0 + STOP_LOSS_PCT / 100.0), 2),
+                "score": float(p.get("score") or 0),
+            })
+    rows.sort(key=lambda r: (r["date"], r["score"]), reverse=True)
+    return rows
+
+
 def build_title(date, n):
-    tpl = PSH.get("title_template") or "低位上影线二 · {date} · {n}只"
+    tpl = PSH.get("title_template") or "低位上影模型2（低位栏） {date}（精选{n}只）"
     return tpl.format(date=date, n=n)
 
 
-def build_markdown(date, picks, stats=None, replay=False):
-    """构造推送正文（markdown）。
-
-    picks 可来自内存完整结果（raw 含量比/上影等因子），也可来自台账
-    （kit.record 会把嵌套 raw 裁成标量，因子字段可能缺失）——两种都兼容。
-    """
-    stats = stats or {}
-    L = ["## 低位上影线二 · %s" % date, ""]
-    if replay:
-        L += ["> 本条为**补发**（当日流水线未接推送通道，现补齐后重发台账），非实时盘中提示。", ""]
+def build_markdown(date, picks, stats=None, replay=False, skipped=0):
+    """构造推送正文：格式/标识对齐破位模型（无表格，逐只一行 + 持仓跟进 + 原始样本 + 策略）。"""
     n = len(picks)
-    if n:
-        L.append("**新口径候选 %d 只**" % n)
-        L.append("")
-        has_factor = any(k in (picks[0].get("raw") or {})
-                         for k in ("upper_pct", "vol_ratio", "prior2_cum", "pos60"))
-        if has_factor:
-            L.append("| # | 代码 | 名称 | 收盘 | 评分 | 上影/股价 | 量比 | 前两日累计 | 60日位置 |")
-            L.append("|---|---|---|---|---|---|---|---|---|")
-        else:
-            L.append("| # | 代码 | 名称 | 收盘 | 评分 |")
-            L.append("|---|---|---|---|---|")
-        for i, p in enumerate(picks, 1):
-            raw = p.get("raw") or {}
-            if has_factor:
-                L.append("| %d | %s | %s | %s | %s | %s%% | %s | %s%% | %s%% |" % (
-                    i, p.get("code", ""), p.get("name", ""), p.get("close", ""), p.get("score", ""),
-                    raw.get("upper_pct", "—"), raw.get("vol_ratio", "—"),
-                    raw.get("prior2_cum", "—"), raw.get("pos60", "—")))
-            else:
-                L.append("| %d | %s | %s | %s | %s |" % (
-                    i, p.get("code", ""), p.get("name", ""), p.get("close", ""), p.get("score", "")))
-        L.append("")
-    else:
-        L += ["**今日空仓（0 只）**", "",
-              "新口径过滤后无信号通过，属阈值预期结果，**不是漏跑或数据源故障**。", ""]
+    codes = [_digits(p.get("code")) for p in picks]
+    tags = _tag_codes(codes, date) if codes else {}
+    _dup = ("（已剔除近%d日推荐过的%d只）" % (DEDUP_DAYS, skipped)) if skipped else ""
+    _lack = ("（当日信号不足%d只，已如实全列）" % TOP_PUSH_N) if 0 < n < TOP_PUSH_N else ""
+    lines = ["### 低位上影线2 · %s" % date,
+             "原始模型：低位上影模型2（低位栏·长上影阴线试盘）",
+             "口径：仅提示日当天新信号%s" % ("（无当日新信号，空仓等待）" if not picks else "")]
+    if replay:
+        lines.append("> 本条为**补发**，非实时盘中提示。")
+    lines.append("当日提示 %d 只%s%s：" % (n, _dup, _lack))
+    for p in picks:
+        c = _digits(p.get("code"))
+        raw = p.get("raw") or {}
+        tt = ("｜" + tags[c]) if tags.get(c) else ""
+        seg = ["- %s %s%s%s" % (c, p.get("name", ""), _resonance_mark(c), tt),
+               "提示日%s" % date[5:]]
+        if p.get("score") not in (None, ""):
+            seg.append("评分%s" % p.get("score"))
+        try:
+            close = float(p.get("close"))
+            seg.append("收%.2f" % close)
+        except Exception:
+            pass
+        if raw.get("upper_pct") is not None:
+            try:
+                seg.append("上影/股价%.2f%%" % float(raw["upper_pct"]))
+            except Exception:
+                pass
+        if raw.get("vol_ratio") is not None:
+            seg.append("量比%s" % raw["vol_ratio"])
+        if raw.get("prior2_cum") is not None:
+            try:
+                seg.append("前两日%.2f%%" % float(raw["prior2_cum"]))
+            except Exception:
+                pass
+        if raw.get("pos60") is not None:
+            try:
+                seg.append("60日位置%.1f%%" % float(raw["pos60"]))
+            except Exception:
+                pass
+        lines.append(" ｜ ".join(seg))
 
-    # 运行口径与统计
-    detail = ["- 口径：前两日累计涨跌 ≤ 0 且 当日量/前5日均量 ≥ 1.1（量比上限 2.2 不变）",
-              "- 过滤层：`%s`" % ("on" if FLT.get("enabled", False) else "off")]
-    if stats:
-        if stats.get("universe"):
-            detail.append("- 样本池 %s 只 / 有效K线 %s" % (stats.get("universe"), stats.get("scanned", "—")))
-        if stats.get("core") is not None:
-            detail.append("- 核心信号 %s → 过滤剔除 %s → 候选 %s" % (
-                stats.get("core"), stats.get("filtered", "—"), stats.get("picks", n)))
-    detail += ["",
-               "**确认规则**：次日高开才买入，低开放弃；T+10 结算，止损 -5% / 止盈 +20%。",
-               "📈 最优策略(v2口径)：D+1开盘买、当天不卖，持有至5日(D+6)卖出——最高价卖胜率48.74%/均+3.4%，收盘价卖胜率38.84%/均+0.2%（2026回溯，胜率=收益>3%）；跌破买入价-5%止损（控制回撤）。",
-               "",
-               "数据来源：共同前置层（东财/新浪日线兜底）。本清单为模型信号，不构成投资建议。"]
-    L += detail
-    return "\n".join(L)
+    lines += ["", "【持仓跟进】"]
+    try:
+        rows = _history_rows(date)
+    except Exception as e:
+        print("[WARN] 历史跟踪生成失败(已忽略)：%s" % e)
+        rows = []
+    if rows:
+        hcodes = [r["code"] for r in rows]
+        htags = _tag_codes(hcodes, date)
+        hfollow = _follow_tags(hcodes, date)
+        for r in rows:
+            c = r["code"]
+            parts = [x for x in (htags.get(c), hfollow.get(c)) if x]
+            tag_s = ("｜" + "｜".join(parts)) if parts else ""
+            sign = "+" if r["ret"] > 0 else ""
+            lines.append("- %s %s%s ｜ 首推%s(第%d天) ｜ 基准%.2f→现%.2f ｜ %s%.2f%% ｜ 止损%.2f" % (
+                c, r["name"], tag_s, r["date"][5:], r["day_n"],
+                r["base"], r["cur"], sign, r["ret"], r["stop"]))
+    else:
+        lines.append("- 无")
+
+    lines += ["", ORIGINAL_SAMPLES,
+              "**操作策略（本模型「次日高开确认」，每次推荐必附）**",
+              "- 提示日 = 低位长上影阴线+60日低位+放量试盘当日收盘；次日(T+1)高开才确认买入，低开放弃。",
+              "- T+10 结算，止损 -5% / 止盈 +20%。",
+              "- 最优策略(v2口径)：D+1开盘买、当天不卖，持有至5日(D+6)卖出——最高价卖胜率48.74%/均+3.4%，收盘价卖胜率38.84%/均+0.2%（2026回溯，胜率=收益>3%）；跌破买入价-5%止损（控制回撤）。",
+              "退出规则：收盘跌破止损价即结束跟踪；持有满%d个交易日自然到期。非投资建议。" % HISTORY_DAYS]
+    return "\n".join(lines)
 
 
 def _post_json(url, payload, as_form=False, timeout=15):
@@ -338,11 +570,12 @@ def push_report(date, picks, stats=None, replay=False, force=False):
     """主流程末尾调用：空仓是否通知由 config.push.empty_notice 控制。"""
     if not force and not PSH.get("enabled", False):
         return False, "disabled"
-    if not picks and not PSH.get("empty_notice", True):
+    top, skipped = select_push_picks(date, picks)
+    if not top and not PSH.get("empty_notice", True):
         print("[push] 空仓且 empty_notice=false，跳过")
         return False, "empty_skipped"
-    title = build_title(date, len(picks))
-    content = build_markdown(date, picks, stats=stats, replay=replay)
+    title = build_title(date, len(top))
+    content = build_markdown(date, top, stats=stats, replay=replay, skipped=skipped)
     # replay=True 为 --push-only 手工补发：不写当日去重标记，避免影响当日正常推送
     return push_wechat(title, content, force=force, mark=not replay)
 

@@ -44,9 +44,12 @@
     "channel": "pushplus",
     "fallback_on_failure": true,
     "empty_notice": true,
-    "title_template": "低位上影线二 · {date} · {n}只",
+    "top_n": 6,
+    "history_days": 10,
+    "dedup_days": 10,
+    "title_template": "低位上影模型2（低位栏） {date}（精选{n}只）",
     "template": "markdown",
-    "note": "收盘后把当日清单推送到微信。主通道 PushPlus（PUSHPLUS_TOKEN），失败/未配置时兜底 Server酱（SERVERCHAN_SENDKEY）；空仓也推一条状态通知，避免「没消息=没跑」的误判。enabled=false 一键关闭；--no-push 供本地复跑/回溯使用，不误发。异常全部吞掉，推送失败绝不影响选股与台账。2026-12-18 重新上线：与其他四大模型同流程——由 daily-four.yml 分别 dispatch 本模型独立 workflow，行情前置 ensure_market_fresh、运行 env 带 COMMON_OFFLINE=1/PUSH_FORCE，推送走 push_guard（工作日16:00-17:30 + 当日去重，PUSH_FORCE=1 强制绕过，发送成功后写去重标记）；--push-only --date 仍可手工补发。",
+    "note": "收盘后把当日清单推送到微信。主通道 PushPlus（PUSHPLUS_TOKEN），失败/未配置时兜底 Server酱（SERVERCHAN_SENDKEY）；空仓也推一条状态通知，避免「没消息=没跑」的误判。enabled=false 一键关闭；--no-push 供本地复跑/回溯使用，不误发。异常全部吞掉，推送失败绝不影响选股与台账。2026-12-18 重新上线：与其他四大模型同流程——由 daily-four.yml 分别 dispatch 本模型独立 workflow，行情前置 ensure_market_fresh、运行 env 带 COMMON_OFFLINE=1/PUSH_FORCE，推送走 push_guard（工作日16:00-17:30 + 当日去重，PUSH_FORCE=1 强制绕过，发送成功后写去重标记）；--push-only --date 仍可手工补发。2026-12-18 用户要求「格式及标识参考破位模型」：正文改为无表格逐只一行（行业共振🔥 + 题材/强势标签 + 提示日/评分/收盘/上影/量比/60日位置）+【持仓跟进】历史跟踪（近10交易日、破位-5%剔除）+ 模型原始样本 + 操作策略；当日按评分Top6、近10交易日已推送过的不作为当日新推荐。",
     "added": "2026-11-16：该模型原为仓库 8 个模型中唯一无推送通道者，仅写台账，导致微信收不到清单。"
   },
   "score": {
@@ -127,6 +130,14 @@
       "to": true,
       "reason": "用户要求 low_shadow2 重新上线、每日推送，并按 2026-12-18 最新要求「流程和其他四大模型的规则一致，推送过程一致」对齐：daily-four.yml 分别 dispatch 列表加入 low_shadow2.yml；本 workflow 增加 force 入参、改用 common/ensure_market_fresh.py 前置、运行 env 带 COMMON_OFFLINE=1/PUSH_FORCE 且去掉 PUSH_SILENT、回写改用 fetch/rebase/push 3 次重试；推送入口透传 PUSH_FORCE 并在成功后写 push_guard 当日去重标记。",
       "backtest": "无选股口径变更；仅推送链路启用。"
+    },
+    {
+      "date": "2026-12-18",
+      "field": "push.format",
+      "from": "markdown表格 + 旧口径策略行",
+      "to": "参照破位模型：逐只一行(共振/题材标签)、持仓跟进、模型原始样本、操作策略；当日Top6、近10交易日去重",
+      "reason": "用户 2026-12-18 要求「格式及标识请参考破位模型，重新推我，以后和其他模型一并时间推送」：新增行业共振🔥标识、四模型同源题材/强势标签、历史跟踪(破位-5%剔除/满10交易日到期)、东山精密+欧陆通原始样本、策略段；推送时间由 daily-four 与其它模型一并 dispatch（16:00-17:30窗口内）。",
+      "backtest": "无选股口径变更；detect()/vol_score()/score()/pass_filter()未改，仅推送展示与推送名单Top6/去重。"
     }
   ]
 }
