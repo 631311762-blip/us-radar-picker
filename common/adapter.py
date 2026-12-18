@@ -29,13 +29,28 @@ except Exception:  # pragma: no cover
 
 
 def ready():
-    """共同前置层是否已就绪（样本池已产出且是当日交易日产物）。"""
+    """共同前置层是否已就绪（样本池已产出且是当日交易日产物）。
+
+    2026-12-18 修复：common/state/meta.json 被 .gitignore 排除，不会随仓库入库；
+    独立 runner（daily-four 分别 dispatch 的模型 workflow）只拿到已入库的
+    universe.json + market_daily 分片，meta.json 必然缺失，导致 adapter.install()
+    失败并回退到 akshare 兜底（未安装→ModuleNotFoundError，low_shadow2 当日零推送）。
+    离线模式(COMMON_OFFLINE=1)下，若 universe.json 存在且行情库分片有数据，
+    即视为共同层就绪（行情是否当日已由 common/ensure_market_fresh.py 前置把关）。
+    """
     if cm is None:
         return False
-    meta = cm.load_meta()
-    if not meta or not meta.get("trading_day"):
+    if not os.path.exists(cm.UNIVERSE_JSON):
         return False
-    return os.path.exists(cm.UNIVERSE_JSON)
+    meta = cm.load_meta()
+    if meta:
+        return bool(meta.get("trading_day"))
+    if os.environ.get("COMMON_OFFLINE") == "1":
+        try:
+            return bool((cm.MARKET_STORE.coverage() or {}).get("last_date"))
+        except Exception:
+            return False
+    return False
 
 
 def universe_for(model):
