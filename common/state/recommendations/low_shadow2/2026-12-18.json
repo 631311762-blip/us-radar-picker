@@ -1,0 +1,344 @@
+{
+  "date": "2026-12-18",
+  "model": "low_shadow2",
+  "count": 5,
+  "picks": [
+    {
+      "code": "300163",
+      "name": "先锋新材",
+      "close": 4.36,
+      "score": 87.8,
+      "board": "",
+      "raw": {
+        "code": "300163",
+        "name": "先锋新材",
+        "close": 4.36,
+        "score": 87.8,
+        "board": ""
+      },
+      "theme": {
+        "code": "300163",
+        "themes": [
+          "人民币贬值受益",
+          "专精特新",
+          "建筑节能"
+        ],
+        "best_theme": "人民币贬值受益",
+        "is_leader": false,
+        "style": "中性",
+        "strong": false,
+        "theme_pct1": -0.76,
+        "theme_pct5": 0.6,
+        "theme_rank": 89,
+        "theme_leaders": [
+          {
+            "code": "002045",
+            "name": "国光电器",
+            "pct1": 9.97,
+            "pct5": 40.94,
+            "streak": 3
+          },
+          {
+            "code": "603307",
+            "name": "扬州金泉",
+            "pct1": 10.0,
+            "pct5": 27.85,
+            "streak": 1
+          },
+          {
+            "code": "000572",
+            "name": "海马汽车",
+            "pct1": 10.06,
+            "pct5": 24.11,
+            "streak": 1
+          }
+        ],
+        "stock_pct1": -0.46,
+        "stock_pct5": -2.9,
+        "leader": {
+          "leader_code": "002045",
+          "leader_name": "国光电器",
+          "leader_pct": 54.71,
+          "stock_pct": 0.23,
+          "gain_ratio": 0.0,
+          "dd_ratio": 1.04,
+          "corr": 0.55,
+          "label": "跟风(涨少)",
+          "bad_follower": true
+        },
+        "bad_follower": true
+      }
+    },
+    {
+      "code": "001231",
+      "name": "农心科技",
+      "close": 16.44,
+      "score": 72.7,
+      "board": "",
+      "raw": {
+        "code": "001231",
+        "name": "农心科技",
+        "close": 16.44,
+        "score": 72.7,
+        "board": ""
+      },
+      "theme": {
+        "code": "001231",
+        "themes": [
+          "西部大开发",
+          "乡村振兴"
+        ],
+        "best_theme": "西部大开发",
+        "is_leader": false,
+        "style": "弱势题材",
+        "strong": false,
+        "theme_pct1": -0.18,
+        "theme_pct5": -0.57,
+        "theme_rank": 113,
+        "theme_leaders": [
+          {
+            "code": "000586",
+            "name": "汇源通信",
+            "pct1": 10.04,
+            "pct5": 32.51,
+            "streak": 3
+          },
+          {
+            "code": "001317",
+            "name": "三羊马",
+            "pct1": 10.01,
+            "pct5": 16.84,
+            "streak": 2
+          },
+          {
+            "code": "300518",
+            "name": "新迅达",
+            "pct1": 19.99,
+            "pct5": 34.5,
+            "streak": 1
+          }
+        ],
+        "stock_pct1": 0.37,
+        "stock_pct5": -0.96,
+        "leader": {
+          "leader_code": "000586",
+          "leader_name": "汇源通信",
+          "leader_pct": 36.91,
+          "stock_pct": 4.45,
+          "gain_ratio": 0.12,
+          "dd_ratio": 0.71,
+          "corr": 0.27,
+          "label": "不同步",
+          "bad_follower": false
+        },
+        "bad_follower": false
+      }
+    },
+    {
+      "code": "600156",
+      "name": "华升股份",
+      "close": 5.75,
+      "score": 66.5,
+      "board": "",
+      "raw": {
+        "code": "600156",
+        "name": "华升股份",
+        "close": 5.75,
+        "score": 66.5,
+        "board": ""
+      },
+      "theme": {
+        "code": "600156",
+        "themes": [
+          "人民币贬值受益",
+          "国企改革",
+          "消费电子概念"
+        ],
+        "best_theme": "人民币贬值受益",
+        "is_leader": false,
+        "style": "中性",
+        "strong": false,
+        "theme_pct1": -0.76,
+        "theme_pct5": 0.6,
+        "theme_rank": 89,
+        "theme_leaders": [
+          {
+            "code": "002045",
+            "name": "国光电器",
+            "pct1": 9.97,
+            "pct5": 40.94,
+            "streak": 3
+          },
+          {
+            "code": "603307",
+            "name": "扬州金泉",
+            "pct1": 10.0,
+            "pct5": 27.85,
+            "streak": 1
+          },
+          {
+            "code": "000572",
+            "name": "海马汽车",
+            "pct1": 10.06,
+            "pct5": 24.11,
+            "streak": 1
+          }
+        ],
+        "stock_pct1": 1.05,
+        "stock_pct5": -24.34,
+        "leader": {
+          "leader_code": "002045",
+          "leader_name": "国光电器",
+          "leader_pct": 54.71,
+          "stock_pct": -35.47,
+          "gain_ratio": -0.65,
+          "dd_ratio": 7.09,
+          "corr": -0.13,
+          "label": "不同步",
+          "bad_follower": false
+        },
+        "bad_follower": false
+      }
+    },
+    {
+      "code": "600488",
+      "name": "津药药业",
+      "close": 4.31,
+      "score": 56.8,
+      "board": "",
+      "raw": {
+        "code": "600488",
+        "name": "津药药业",
+        "close": 4.31,
+        "score": 56.8,
+        "board": ""
+      },
+      "theme": {
+        "code": "600488",
+        "themes": [
+          "辅助生殖",
+          "仿制药一致性评价",
+          "京津冀一体化"
+        ],
+        "best_theme": "辅助生殖",
+        "is_leader": false,
+        "style": "弱势题材",
+        "strong": false,
+        "theme_pct1": 0.29,
+        "theme_pct5": -0.11,
+        "theme_rank": 29,
+        "theme_leaders": [
+          {
+            "code": "300078",
+            "name": "思创智联",
+            "pct1": 20.18,
+            "pct5": 14.17,
+            "streak": 1
+          },
+          {
+            "code": "002693",
+            "name": "双成药业",
+            "pct1": 10.07,
+            "pct5": 8.74,
+            "streak": 1
+          },
+          {
+            "code": "000710",
+            "name": "贝瑞基因",
+            "pct1": 5.38,
+            "pct5": 10.82,
+            "streak": 0
+          }
+        ],
+        "stock_pct1": 0.47,
+        "stock_pct5": -3.15,
+        "leader": {
+          "leader_code": "300078",
+          "leader_name": "思创智联",
+          "leader_pct": 13.69,
+          "stock_pct": 0.23,
+          "gain_ratio": 0.02,
+          "dd_ratio": 0.64,
+          "corr": 0.27,
+          "label": "不同步",
+          "bad_follower": false
+        },
+        "bad_follower": false
+      }
+    },
+    {
+      "code": "002047",
+      "name": "宝鹰股份",
+      "close": 2.08,
+      "score": 50.9,
+      "board": "",
+      "raw": {
+        "code": "002047",
+        "name": "宝鹰股份",
+        "close": 2.08,
+        "score": 50.9,
+        "board": ""
+      },
+      "theme": {
+        "code": "002047",
+        "themes": [
+          "AI眼镜",
+          "储能",
+          "智能穿戴"
+        ],
+        "best_theme": "AI眼镜",
+        "is_leader": false,
+        "style": "中性",
+        "strong": false,
+        "theme_pct1": -1.68,
+        "theme_pct5": 1.93,
+        "theme_rank": 96,
+        "theme_leaders": [
+          {
+            "code": "002045",
+            "name": "国光电器",
+            "pct1": 9.97,
+            "pct5": 40.94,
+            "streak": 3
+          },
+          {
+            "code": "300608",
+            "name": "思特奇",
+            "pct1": -1.55,
+            "pct5": 38.65,
+            "streak": 0
+          },
+          {
+            "code": "688210",
+            "name": "统联精密",
+            "pct1": 7.13,
+            "pct5": 30.12,
+            "streak": 0
+          }
+        ],
+        "stock_pct1": -0.48,
+        "stock_pct5": -6.31,
+        "leader": {
+          "leader_code": "002045",
+          "leader_name": "国光电器",
+          "leader_pct": 54.71,
+          "stock_pct": -5.02,
+          "gain_ratio": -0.09,
+          "dd_ratio": 1.44,
+          "corr": 0.33,
+          "label": "不同步",
+          "bad_follower": false
+        },
+        "bad_follower": false
+      }
+    }
+  ],
+  "dropped": [],
+  "extra": {},
+  "gate": {
+    "lixin": 788,
+    "universe": 4471,
+    "dropped": 0
+  },
+  "written_at": "2026-12-18T18:44:14+08:00"
+}
