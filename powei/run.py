@@ -867,6 +867,97 @@ def detect_gapdown_washout(bars, code="", name="", events=None):
     return found
 
 
+# ============================ 破位重点2「两日缩量横盘」形态 ============================
+# 2026-12-18 用户定：以国机通用(600444，提示日2026-12-14)为黄金样本。
+#   提示日(收复信号日)后跟踪两日(T+1/T+2)：
+#     ① 两日收盘贴着提示日收盘价(±1.5%)、开盘±1%内，最高不超+5%、最低不破-3.5%；
+#     ② 两日均带上下影线(占振幅≥5%)、实体≤2% —— 上下影线围绕提示日收盘价附近；
+#     ③ 两日量能相对提示日缩量但缩幅不大(均≥65%)，且逐日温和等比递减(V2/V1≥0.80)；
+#   第2日(T+2)收盘确认并告知，第3日(T+3)开盘买入。
+#   2026 全市场回溯(denoised，59只)：T+3开盘买入
+#     T+4收盘卖 均+1.94%/胜率69.0%；持有至第3日(T+6)收盘 均+3.35%/胜率73.7%(t=3.91)。
+FOCUS2_CFG = {
+    "C_CLOSE_MAX": 1.5,    # T+1/T+2 收盘相对提示日收盘 ±%
+    "O_OPEN_MAX": 1.0,     # T+1/T+2 开盘相对提示日收盘 ±%
+    "HIGH_MAX": 5.0,       # 两日最高不超提示日收盘 +%
+    "LOW_MIN": -3.5,       # 两日最低不破提示日收盘 -%
+    "BODY_MAX": 2.0,       # 两日实体 |%| 上限
+    "SHADOW_MIN": 5.0,     # 上下影线占振幅下限(%)
+    "V_RATIO_LO": 0.65,    # 两日量能/提示日量能 下限（缩量但整体缩小不大）
+    "V_RATIO_HI": 1.0,     # 必须缩量（<提示日量能）
+    "V2_V1_LO": 0.80,      # 逐日温和等比缩量下限（V2/V1<1）
+}
+
+
+def detect_focus2(bars, code="", name="", events=None):
+    """破位重点2：仅当「提示日后第2个交易日收盘」当日检查并确认（绝不使用未来数据）。
+
+    只有最新一根K线 = T+2（第二跟踪日）、倒数第三根 = 提示日 sig_day 时成立。
+    events: 主循环已算好的 detect() 事件，复用避免重复扫描。
+    """
+    cfg = FOCUS2_CFG
+    n = len(bars)
+    if n < 4:
+        return None
+    if events is None:
+        events = detect(bars, code=code, name=name)
+    sig_day = bars[-3]["day"]
+    if not any(e.get("sig_day") == sig_day for e in events):
+        return None
+    sb, b1, b2 = bars[-3], bars[-2], bars[-1]
+    sc, sv = sb["close"], sb["volume"]
+    if sc <= 0 or sv <= 0 or b1["volume"] <= 0:
+        return None
+
+    def _rel(x):
+        return (x / sc - 1) * 100
+
+    c1, c2 = _rel(b1["close"]), _rel(b2["close"])
+    o1, o2 = _rel(b1["open"]), _rel(b2["open"])
+    h1, h2 = _rel(b1["high"]), _rel(b2["high"])
+    l1, l2 = _rel(b1["low"]), _rel(b2["low"])
+    body1 = (b1["close"] / b1["open"] - 1) * 100 if b1["open"] else 0.0
+    body2 = (b2["close"] / b2["open"] - 1) * 100 if b2["open"] else 0.0
+
+    def _shadow(b):
+        rng = b["high"] - b["low"]
+        if rng <= 0:
+            return 0.0, 0.0
+        up = (b["high"] - max(b["open"], b["close"])) / rng * 100
+        lo = (min(b["open"], b["close"]) - b["low"]) / rng * 100
+        return up, lo
+
+    up1, lo1 = _shadow(b1)
+    up2, lo2 = _shadow(b2)
+    v1 = b1["volume"] / sv
+    v2 = b2["volume"] / sv
+    v2v1 = b2["volume"] / b1["volume"]
+    if not (abs(c1) <= cfg["C_CLOSE_MAX"] and abs(c2) <= cfg["C_CLOSE_MAX"]):
+        return None
+    if not (abs(o1) <= cfg["O_OPEN_MAX"] and abs(o2) <= cfg["O_OPEN_MAX"]):
+        return None
+    if not (max(h1, h2) <= cfg["HIGH_MAX"] and min(l1, l2) >= cfg["LOW_MIN"]):
+        return None
+    if not (abs(body1) <= cfg["BODY_MAX"] and abs(body2) <= cfg["BODY_MAX"]):
+        return None
+    if min(up1, lo1, up2, lo2) < cfg["SHADOW_MIN"]:
+        return None
+    if not (cfg["V_RATIO_LO"] <= v1 < cfg["V_RATIO_HI"]
+            and cfg["V_RATIO_LO"] <= v2 < cfg["V_RATIO_HI"]):
+        return None
+    if not (cfg["V2_V1_LO"] <= v2v1 < 1.0):
+        return None
+    return {
+        "code": code, "name": name, "sig_day": sig_day,
+        "confirm_day": b2["day"], "sig_close": round(sc, 2),
+        "c1": round(c1, 2), "c2": round(c2, 2),
+        "h1": round(h1, 2), "h2": round(h2, 2),
+        "l1": round(l1, 2), "l2": round(l2, 2),
+        "v1": round(v1, 2), "v2": round(v2, 2), "v2v1": round(v2v1, 2),
+        "buy_day": "下一交易日(T+3)开盘",
+    }
+
+
 # ============================ 操作策略（本模型「管三天」） ============================
 # 每次推荐都附此策略；提示日=收复信号日，依据 T+1 形态定买点，买入后第 3 日强制卖出。
 OPER_RULE = """**操作策略（本模型「管三天」，每次推荐必附）**
@@ -1043,6 +1134,41 @@ def push_focus1(title, content):
         return False
 
 
+def push_focus2(title, content):
+    """破位重点2单独重点推送（2026-12-18 用户要求：国机通用式两日缩量横盘形态，
+    第2日收盘确认后单独提醒，第3日开盘买入）。
+
+    与主推送的区别：独立去重 tag = 'powei_focus2'；同样受时间窗/静默控制；
+    发送成功后写去重标记，同一自然日只推一条重点2提醒；PUSH_FORCE=1 可强制放行。
+    """
+    try:
+        import push_guard as _pg
+    except Exception:
+        _pg = None
+    if _pg is not None and not _pg.guard("powei_focus2"):
+        return False
+    token = (os.environ.get("PUSHPLUS_TOKEN") or "").strip()
+    if not token:
+        print("[重点2推送] 未配置 PUSHPLUS_TOKEN，仅打印")
+        print(content)
+        return False
+    try:
+        import requests
+        r = requests.post("https://www.pushplus.plus/send", json={
+            "token": token, "title": title,
+            "content": content, "template": "markdown",
+        }, timeout=15)
+        j = r.json()
+        ok = j.get("code") == 200
+        print("[重点2推送] code=%s msg=%s" % (j.get("code"), j.get("msg")))
+        if ok and _pg is not None:
+            _pg.mark_pushed("powei_focus2", note="破位重点2命中单独提醒")
+        return ok
+    except Exception as e:  # noqa: BLE001
+        print("[重点2推送] 异常: %s" % e)
+        return False
+
+
 # ============================ 归档 / 状态回写 ============================
 def write_state(cands, today):
     # archive json + csv
@@ -1135,6 +1261,7 @@ def run_review(ctx, max_age=None, top_n=None):
 
     candidates = []
     gapdown_picks = []  # 2026-12-03: 常山北明式「当日跳空低开」破位重点
+    focus2_picks = []   # 2026-12-18: 国机通用式「提示后两日缩量横盘」破位重点2
     bars_map = {}        # 2026-12-07: 收集全市场K线用于统计每日涨停家数（板块强势日判定）
     # 2026-12-10 用户定：破位模型不考虑北交所——扫描前先剔除，零额外请求。
     _bj_n = sum(1 for u in universe if _is_bj(u))
@@ -1160,6 +1287,10 @@ def run_review(ctx, max_age=None, top_n=None):
         gd = detect_gapdown_washout(nb, code=code, name=name, events=evs)
         if gd:
             gapdown_picks.append(gd)
+        # 破位重点2：提示日后第2个交易日收盘确认（国机通用式两日缩量横盘）
+        f2 = detect_focus2(nb, code=code, name=name, events=evs)
+        if f2:
+            focus2_picks.append(f2)
         done += 1
         if done % 500 == 0:
             log("进度 %d/%d 命中 %d %.0fs" % (done, len(universe), len(candidates), time.time() - t0))
@@ -1208,11 +1339,13 @@ def run_review(ctx, max_age=None, top_n=None):
     positions = _load_holdings()["positions"]
     log("当日去重：跳过今日之前近%d日已推荐 %d 只，新精选 %d 只" % (CONST["DEDUP_DAYS"], skipped, len(top_picks)))
     log("常山北明式当日跳空低开破位重点 %d 只" % len(gapdown_picks))
+    log("国机通用式两日缩量横盘破位重点2 %d 只" % len(focus2_picks))
     # 方案A: 高弹性观察池（旁路，仅当日新信号，零额外请求复用bars_map）
     _he = [r for r in high_elastic_filter(day_only, bars_map) if r["code"] not in recommended]
     log("高弹性观察池当日命中 %d 只" % len(_he))
     _push_report(top_picks, today, positions=positions, skipped=skipped, gapdown_picks=gapdown_picks,
-                 idx_chg=idx_chg, limitup_by_day=limitup_by_day, high_elastic=_he)
+                 idx_chg=idx_chg, limitup_by_day=limitup_by_day, high_elastic=_he,
+                 focus2_picks=focus2_picks)
     return candidates
 
 
@@ -1351,13 +1484,18 @@ def _trade_day_count(start_date, end_date):
 
 
 def _push_report(top_picks, today, positions=None, skipped=0, gapdown_picks=None,
-                 idx_chg=None, limitup_by_day=None, high_elastic=None):
-    """四段式推送：①当日新提示 ②历史持仓跟进 ③破位重点(常山北明式跳空低开) ④高弹性观察池。无表格。
+                 idx_chg=None, limitup_by_day=None, high_elastic=None, focus2_picks=None):
+    """推送：①当日新提示 ②历史持仓跟进 ③破位重点1(常山北明式跳空低开)
+    ④高弹性观察池 ⑤破位重点2(国机通用式两日缩量横盘)。无表格。
     2026-12-08: 当日新提示每只附三维上下文(大盘/行业联动/消息面)。
-    2026-12-10: 新增④高弹性观察池——深坑+光头强阳票，旁路提醒不进Top6。"""
+    2026-12-10: 新增④高弹性观察池——深坑+光头强阳票，旁路提醒不进Top6。
+    2026-12-18: 新增⑤破位重点2——提示日后两日缩量横盘，第2日收盘提示、第3日开盘买。"""
     # 题材归属标签（失败不影响推送）
     global _THEME_TAGS
-    _tag_codes = [e["code"] for e in top_picks] + [g["code"] for g in (gapdown_picks or [])]
+    focus2_picks = focus2_picks or []
+    _tag_codes = ([e["code"] for e in top_picks]
+                  + [g["code"] for g in (gapdown_picks or [])]
+                  + [g["code"] for g in focus2_picks])
     if _PBSTR is not None:
         try:
             _THEME_TAGS = _PBSTR.tag_codes_with_strength(_tag_codes, date=today)
@@ -1492,6 +1630,17 @@ def _push_report(top_picks, today, positions=None, skipped=0, gapdown_picks=None
                 score_v2(r), _theme_mark(r["code"])))
         lines.append("  深坑洗盘+光头强阳收复，为高弹性牛股温床；仅作观察，买点仍按T+1/T+2规则，非买入建议。")
 
+    # 第五段：破位重点2（国机通用式两日缩量横盘，2026-12-18 新增）
+    if focus2_picks:
+        lines += ["", "【破位重点2：国机通用式两日缩量横盘提示】"]
+        for g in focus2_picks:
+            lines.append("- %s %s%s ｜ 提示日%s(收%.2f) ｜ 两日收盘%+.1f%%/%+.1f%% ｜ 量能%.2f→%.2f(V2/V1 %.2f) ｜ 第3日开盘买入" % (
+                g["code"], g["name"], _theme_mark(g["code"]), g["sig_day"][5:], g["sig_close"],
+                g["c1"], g["c2"], g["v1"], g["v2"], g["v2v1"]))
+        lines.append("  形态：提示日收复后两日缩量温和横盘(量能≥65%不深缩、逐日等比递减)，上下影线贴着提示日收盘价；第2日收盘确认，第3日开盘买入，持有3日为主。")
+    else:
+        lines += ["", "【破位重点2：国机通用式两日缩量横盘提示】今日无"]
+
     lines += ["", ORIGINAL_SAMPLES,
               "退出规则：收盘跌破止损价即结束观察；持有满%d个交易日自然到期。二次确认为优先级提示非买点。非投资建议。" % HOLD_DAYS]
     push("%s %s（精选%d只）" % (MODEL_LABEL, today, len(top_picks)), "\n".join(lines))
@@ -1509,6 +1658,19 @@ def _push_report(top_picks, today, positions=None, skipped=0, gapdown_picks=None
         f1 += ["", "形态：涨停放量→天量平台→大跳空低开缩量→回踩成本线双优区(-8%~+2%)→有承接痕迹(排一字跌停)。",
                "风险：约32%概率大亏，务必严格止损；本提醒为模型信号非投资建议。"]
         push_focus1("★破位重点1·必买提醒 %s（%d只）" % (today, len(gapdown_picks)), "\n".join(f1))
+
+    # 2026-12-18：破位重点2命中时同样单独推一条醒目提醒（独立去重 tag powei_focus2）。
+    if focus2_picks:
+        f2 = ["# ★ 破位重点2 · 单独重点提醒",
+              "**%s 命中 %d 只国机通用式两日缩量横盘形态（2026全市场回溯59只：次日均+1.94%%/胜率69.0%%；持有3日均+3.35%%/胜率73.7%%）**" % (today, len(focus2_picks)),
+              "", "**操作**：第2日(T+2)收盘确认，第3日(T+3)开盘买入；持有至买入后第3日收盘为主，冲高+8%止盈，跌破提示日收盘-3.5%止损。", ""]
+        for g in focus2_picks:
+            f2.append("- **%s %s%s** ｜ 提示日%s(收%.2f) ｜ 今日收盘确认 ｜ 两日收盘%+.1f%%/%+.1f%% ｜ 最高%+.1f%%/%+.1f%% 最低%+.1f%%/%+.1f%% ｜ 量能%.2f→%.2f(V2/V1 %.2f)" % (
+                g["code"], g["name"], _theme_mark(g["code"]), g["sig_day"][5:], g["sig_close"],
+                g["c1"], g["c2"], g["h1"], g["h2"], g["l1"], g["l2"], g["v1"], g["v2"], g["v2v1"]))
+        f2 += ["", "形态：提示日收复→随后两日缩量但缩幅不大(≥65%)、逐日温和递减(V2/V1≥0.8)，两日收盘/上下影线贴近提示日收盘价(±1.5%)。",
+               "黄金样本：国机通用 600444（提示日 2026-12-14 → 第2日收盘确认 → 第3日开盘买入）。风险：样本偏少(2026全年59只)，务必严格止损；本提醒为模型信号非投资建议。"]
+        push_focus2("★破位重点2·必买提醒 %s（%d只）" % (today, len(focus2_picks)), "\n".join(f2))
 
 
 def run_backtest(ctx):
