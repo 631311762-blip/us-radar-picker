@@ -263,7 +263,7 @@ def _post_json(url, payload, as_form=False, timeout=15):
     return j
 
 
-def push_wechat(title, content, force=False):
+def push_wechat(title, content, force=False, mark=True):
     """把正文推送到微信。返回 (ok, channel)。
 
     主通道由 config.push.channel 指定（默认 PushPlus），失败/未配置且
@@ -275,9 +275,11 @@ def push_wechat(title, content, force=False):
     token = (os.environ.get("PUSHPLUS_TOKEN") or "").strip()
     sckey = (os.environ.get("SERVERCHAN_SENDKEY") or os.environ.get("FTQQ_KEY") or "").strip()
     template = PSH.get("template", "markdown")
-    # 统一推送闸门（2026-12-16）：非工作日 16:00–17:30 / 静默时只算不发。
-    if _PG and not _PG.guard("low_shadow2", force=force):
-        return False, "推送已拦截（不在规定时间/已静默）"
+    # 统一推送闸门（2026-12-16）：非工作日 16:00–17:30 / 静默 / 当日已推只算不发。
+    # force=None 时读取环境变量 PUSH_FORCE=1（与其它四大模型一致，workflow 透传）；
+    # force=True 为 --push-only 手工补发绕过。
+    if _PG and not _PG.guard("low_shadow2", force=(True if force else None)):
+        return False, "推送已拦截（不在规定时间/已静默/当日已推）"
     channel = (PSH.get("channel") or "pushplus").lower()
     fallback = bool(PSH.get("fallback_on_failure", True))
     order = ["pushplus", "serverchan"] if channel == "pushplus" else ["serverchan", "pushplus"]
@@ -294,6 +296,7 @@ def push_wechat(title, content, force=False):
                 print("[push] PushPlus code=%s msg=%s" % (j.get("code"), j.get("msg")))
                 tried.append("pushplus(%s)" % ("OK" if ok else "code=%s" % j.get("code")))
                 if ok:
+                    _mark_pushed(ok, mark, title)
                     return True, "pushplus"
             except Exception as e:
                 print("[push] PushPlus 异常: %s" % e)
@@ -309,6 +312,7 @@ def push_wechat(title, content, force=False):
                 print("[push] Server酱 code=%s" % j.get("code"))
                 tried.append("serverchan(%s)" % ("OK" if ok else "code=%s" % j.get("code")))
                 if ok:
+                    _mark_pushed(ok, mark, title)
                     return True, "serverchan"
             except Exception as e:
                 print("[push] Server酱 异常: %s" % e)
@@ -321,6 +325,15 @@ def push_wechat(title, content, force=False):
     return False, ";".join(tried)
 
 
+def _mark_pushed(ok, mark, title):
+    """发送成功后写当日去重标记（与 push_guard 契约一致，补发/回放不写）。"""
+    if ok and mark and _PG is not None:
+        try:
+            _PG.mark_pushed("low_shadow2", note=(title or "低位上影线2")[:80])
+        except Exception:
+            pass
+
+
 def push_report(date, picks, stats=None, replay=False, force=False):
     """主流程末尾调用：空仓是否通知由 config.push.empty_notice 控制。"""
     if not force and not PSH.get("enabled", False):
@@ -330,7 +343,8 @@ def push_report(date, picks, stats=None, replay=False, force=False):
         return False, "empty_skipped"
     title = build_title(date, len(picks))
     content = build_markdown(date, picks, stats=stats, replay=replay)
-    return push_wechat(title, content, force=force)
+    # replay=True 为 --push-only 手工补发：不写当日去重标记，避免影响当日正常推送
+    return push_wechat(title, content, force=force, mark=not replay)
 
 
 # ----------------------------------------------------------------------------

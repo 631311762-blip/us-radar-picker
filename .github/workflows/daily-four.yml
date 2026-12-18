@@ -93,14 +93,15 @@ jobs:
       # 分别 dispatch 四个独立 workflow：各自读行情库、各自出结果、各自推送。
       # 2026-12-16 教训：回写步骤曾因 git add 被 ignore 文件报错中断，导致本步骤被跳过、
       # 四模型没跑、零推送。推送绝不能被回写失败阻断，故加 if: always()。
-      - name: 分别 dispatch 四个独立模型 workflow
+      - name: 分别 dispatch 独立模型 workflow（四大模型 + 低位上影线2）
         if: always()
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           REPO: ${{ github.repository }}
         run: |
           FORCE="${{ inputs.force }}"
-          for wf in yida.yml lotus.yml powei.yml stock-v3-daily.yml; do
+          # 2026-12-18：low_shadow2 重新上线，与其他四大模型同流程（各自 runner/各自推送）
+          for wf in yida.yml lotus.yml powei.yml stock-v3-daily.yml low_shadow2.yml; do
             if [ "$FORCE" = "true" ]; then
               gh api -X POST "repos/$REPO/actions/workflows/$wf/dispatches" \
                 -f ref=main -f 'inputs[force]=true' \

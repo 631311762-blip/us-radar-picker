@@ -1,29 +1,32 @@
-name: 低位上影模型2 独立流程
+name: 低位上影模型2 每日流程
 
 # =========================================================================
-# 2026-11-13 新增（用户要求 1 / 3）
+# 2026-11-13 新增；2026-12-18 重新上线并与其他四大模型流程对齐。
 # -------------------------------------------------------------------------
-# low_shadow2 与 low_shadow 是两个独立模型，都登记在 common/registry.json，
-# 平日由统一流水线（北京 16:05）执行。本文件只作「自身代码」兜底路径，
-# 供 fallback-2300.yml 在主流水线当日失败时调用，不带任何独立定时。
+# low_shadow2 与 low_shadow 是两个独立模型，都登记在 common/registry.json。
+# 2026-12-18 用户要求「流程和其他四大模型的规则一致，推送过程一致」：
+#   · 由 daily-four.yml 统一 dispatch（与 yida/lotus/powei/stock-v3-daily 并列），
+#     每个模型独占 runner、失败互不影响、各自出结果、各自推送微信；
+#   · 行情前置统一走 common/ensure_market_fresh.py（行情库已是当日则离线直跑）；
+#   · 模型运行 env 与四大模型一致：COMMON_OFFLINE=1 + PUSH_FORCE（force 透传），
+#     去掉 PUSH_SILENT；推送闸门 push_guard（工作日 16:00–17:30 + 当日去重）照常生效；
+#   · 回写采用与 yida/lotus/powei 相同的 fetch/rebase/push 3 次重试，并回写
+#     common/state（含 recommendations/low_shadow2 与 push_dedup 去重标记）。
 #
-# 为什么必须带共同前置层：low_shadow2_screener.py 通过 common/adapter.py
-# 的 adapter.install() 强制把 get_universe/kline 切到共享层；若没有前置层
-# 产物，会回退到 akshare 逐只抓 4600+ 只（极慢）且「仅打印不写台账」。
-# 共享 K 线缓存 common/state/klines/ 被 .gitignore 排除、跨 runner 不存在，
-# 所以这里必须在本 runner 内跑一次 prefilter.py 自己生成。
-#
-# 2026-11-16（补推送通道）：low_shadow2 原为唯一无微信推送的模型，仅写台账。
-# 现由 screener 自身在 main() 末尾推送（config.push 驱动，空仓也通知）。
-# 新增 workflow_dispatch inputs：
+# workflow_dispatch inputs：
+#   - force=true     : 强制推送（绕过时间窗与当日去重，紧急补发用；daily-four 透传）
 #   - push_only=true : 跳过前置层/选股/回写，只读指定日期台账补发微信（秒级）
 #   - date           : 配合 push_only，YYYY-MM-DD；留空取当日
-# 不传任何 inputs 时行为与旧版完全一致，fallback-2300.yml 的兜底调用不受影响。
+# 不传任何 inputs 时行为与兜底调用一致，fallback-2300.yml / watchdog.yml 不受影响。
 # =========================================================================
 
 on:
   workflow_dispatch:
     inputs:
+      force:
+        description: "强制推送（绕过16:00-17:30时间窗与当日去重，紧急补发用）"
+        required: false
+        default: "false"
       push_only:
         description: "仅补发指定日期台账到微信（不重跑选股）"
         required: false
@@ -56,23 +59,17 @@ jobs:
       - name: 安装依赖
         run: python3 -m pip install --quiet requests numpy pandas
 
-      - name: 共同前置层（交易日 + 立信 + ST + 全市场行情记录）
+      - name: 确保行情库最新（不新则先跑前置层，仍不新则失败）
         if: inputs.push_only != 'true'
-        env:
-          PUSHPLUS_TOKEN: ${{ secrets.PUSHPLUS_TOKEN }}
-          SERVERCHAN_SENDKEY: ${{ secrets.SERVERCHAN_SENDKEY }}
-          PUSH_SILENT: "1"   # 2026-12-16 推送收敛：前置层只算不发
-          KZ_DATA_DIR: kaizhong/state
-          KLINE_BATCH_BUDGET: ${{ vars.KLINE_BATCH_BUDGET || '300' }}
-          LIST_FETCH_DEADLINE: ${{ vars.LIST_FETCH_DEADLINE || '300' }}
-        run: python3 common/prefilter.py
+        run: python3 common/ensure_market_fresh.py
 
-      - name: 运行低位上影模型2（自身代码路径）
+      - name: 运行低位上影模型2（只读行情库）
         if: inputs.push_only != 'true'
         env:
           PUSHPLUS_TOKEN: ${{ secrets.PUSHPLUS_TOKEN }}
           SERVERCHAN_SENDKEY: ${{ secrets.SERVERCHAN_SENDKEY }}
-          PUSH_SILENT: "1"   # 2026-12-16 推送收敛：只算不发
+          COMMON_OFFLINE: "1"
+          PUSH_FORCE: ${{ inputs.force == 'true' && '1' || '0' }}
         run: python3 low_shadow2/low_shadow2_screener.py --mode review
 
       # 补发通道：只读台账、只推送，不碰前置层/选股/台账，秒级完成。
@@ -89,13 +86,32 @@ jobs:
             python3 low_shadow2/low_shadow2_screener.py --push-only
           fi
 
-      - name: 回写状态与推荐台账
+      - name: 回写状态与推荐台账（供次日复盘）
         if: always() && inputs.push_only != 'true'
         run: |
           git config user.name "low_shadow2-bot"
           git config user.email "low_shadow2-bot@users.noreply.github.com"
-          git add common/state/recommendations/low_shadow2 2>/dev/null || true
-          git add common/state/universe.json 2>/dev/null || true
+          # 逐个存在才 add（与 lotus 同）：common/state 含 recommendations/low_shadow2
+          # 与 push_dedup 当日去重标记；kaizhong/state 为 prefilter 可能更新的产物。
+          for p in common/state kaizhong/state low_shadow2/state; do
+            [ -e "$p" ] && git add "$p" 2>/dev/null || true
+          done
           git commit -m "low_shadow2 state: $(date -u +%F) [skip ci]" || echo "无状态变更"
-          git pull --rebase origin main || true
-          git push || echo "推送状态失败（不影响选股）"
+          # 加固（与 yida/lotus/powei 相同）：fetch/rebase/push 3 次重试，避免静默丢失
+          git fetch origin main
+          if ! git rebase origin/main; then
+            git rebase --abort 2>/dev/null || true
+            git merge origin/main --no-edit -m "merge remote before state push" || echo "merge冲突，尝试直接push"
+          fi
+          for i in 1 2 3; do
+            if git push origin HEAD:main; then
+              echo "状态回写成功(第${i}次)"
+              exit 0
+            fi
+            echo "push第${i}次失败，重试..."
+            git fetch origin main
+            git rebase origin/main || (git rebase --abort 2>/dev/null || true)
+            sleep 3
+          done
+          echo "❌ 状态回写失败：3次push均未成功，state可能丢失"
+          exit 1

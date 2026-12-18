@@ -46,7 +46,7 @@
     "empty_notice": true,
     "title_template": "低位上影线二 · {date} · {n}只",
     "template": "markdown",
-    "note": "收盘后把当日清单推送到微信。主通道 PushPlus（PUSHPLUS_TOKEN），失败/未配置时兜底 Server酱（SERVERCHAN_SENDKEY）；空仓也推一条状态通知，避免「没消息=没跑」的误判。enabled=false 一键关闭；--no-push 供本地复跑/回溯使用，不误发。异常全部吞掉，推送失败绝不影响选股与台账。2026-12-18 重新上线：日常随 common/daily_digest.py 收盘汇总同一条消息推送（流水线内 PUSH_DIGEST_ONLY=1，模型自身推送会被闸门拦截，不重复发）；--push-only 手工补发仍可用。",
+    "note": "收盘后把当日清单推送到微信。主通道 PushPlus（PUSHPLUS_TOKEN），失败/未配置时兜底 Server酱（SERVERCHAN_SENDKEY）；空仓也推一条状态通知，避免「没消息=没跑」的误判。enabled=false 一键关闭；--no-push 供本地复跑/回溯使用，不误发。异常全部吞掉，推送失败绝不影响选股与台账。2026-12-18 重新上线：与其他四大模型同流程——由 daily-four.yml 分别 dispatch 本模型独立 workflow，行情前置 ensure_market_fresh、运行 env 带 COMMON_OFFLINE=1/PUSH_FORCE，推送走 push_guard（工作日16:00-17:30 + 当日去重，PUSH_FORCE=1 强制绕过，发送成功后写去重标记）；--push-only --date 仍可手工补发。",
     "added": "2026-11-16：该模型原为仓库 8 个模型中唯一无推送通道者，仅写台账，导致微信收不到清单。"
   },
   "score": {
@@ -125,7 +125,7 @@
       "field": "push.enabled",
       "from": false,
       "to": true,
-      "reason": "用户要求 low_shadow2 重新上线、每日推送。按 2026-12-16 推送收敛规则并入收盘汇总消息：common/daily_digest.py 新增「低位上影线2」段；模型自身推送保留（流水线内被 PUSH_DIGEST_ONLY 静默，--push-only 可手工补发）。",
+      "reason": "用户要求 low_shadow2 重新上线、每日推送，并按 2026-12-18 最新要求「流程和其他四大模型的规则一致，推送过程一致」对齐：daily-four.yml 分别 dispatch 列表加入 low_shadow2.yml；本 workflow 增加 force 入参、改用 common/ensure_market_fresh.py 前置、运行 env 带 COMMON_OFFLINE=1/PUSH_FORCE 且去掉 PUSH_SILENT、回写改用 fetch/rebase/push 3 次重试；推送入口透传 PUSH_FORCE 并在成功后写 push_guard 当日去重标记。",
       "backtest": "无选股口径变更；仅推送链路启用。"
     }
   ]
