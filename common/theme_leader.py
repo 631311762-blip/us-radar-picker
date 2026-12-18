@@ -190,7 +190,8 @@ def _analyze_bars(code, as_of=None):
     # 状态判定：涨停后回落幅度优先于天数（炸板/大跌=资金撤离，即使刚涨停过）
     last_is_lu = _is_limit_up(chg[-1], code)
     if days_since <= 1 and last_is_lu:
-        status, level = "🔥强势进行中（当日涨停）", "hot"
+        # 明确标注涨停日，避免"当日"被误读成"今天"（行情库非实时，末日可能滞后）
+        status, level = "🔥强势进行中（%s涨停）" % dates[last], "hot"
     elif after_ret <= -COOLING_DROP:
         # 涨停后已明显回落——这是最关键的"过气"信号，压倒天数
         status, level = "🔴过气/炸板（涨停后回落%.1f%%）" % after_ret, "stale"
@@ -284,6 +285,16 @@ def main():
         return 0
     r = analyze_theme(args.theme, args.as_of) if args.theme else analyze_code(args.code, args.as_of)
     print("=" * 66)
+    # 醒目提示数据截止日（行情库非实时，"距今"是相对数据末日而非今天）
+    data_end = r.get("as_of") or r.get("period_end") or "?"
+    try:
+        import datetime as _dt
+        today = _dt.datetime.now(_dt.timezone(_dt.timedelta(hours=8))).strftime("%Y-%m-%d")
+        if data_end != today:
+            print("⚠️ 数据截止 %s（非今日 %s，行情库未更新到今天；下方'距今/状态'均以数据截止日为准）" %
+                  (data_end, today))
+    except Exception:
+        pass
     print(format_leader_hint(r))
     if r.get("ok") and r.get("has_recent_lu"):
         print("  强势时段: %s (~%s) | 区间收益 %+.2f%%" %
