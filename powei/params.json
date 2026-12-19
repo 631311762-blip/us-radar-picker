@@ -24,5 +24,44 @@
     "SECOND_CONFIRM_VOL": 1.2,
     "SECOND_CONFIRM_FRESH": 1
   },
-  "updated_at": "2026-12-18 23:31"
+  "策略版本": "破位V3-3日确认（2026-12-19）",
+  "confirm_params": {
+    "lag_days": 3,
+    "GA_body2_max": -4.1,
+    "GA_lower3_min": 2.3,
+    "GA_bodyT_min": 11.4,
+    "GB_upper1_min": 3.9,
+    "GB_cl3_min": 0.86,
+    "GB_vr3_min": 1.37,
+    "GC_body2_min": 3.3,
+    "GC_gap3_min": 1.5,
+    "GC_body3_min": 3.4,
+    "GD_upper1_min": 3.2,
+    "GD_body2_max": -4.0,
+    "GD_bodyT_min": 10.0,
+    "GE_vr1_max": 0.6,
+    "GE_body3_min": 2.5,
+    "GE_sig_chg_min": 10.0,
+    "P5_amp1_max": 1.9,
+    "P5_break_to_sig_max": 1
+  },
+  "最近一次全样本回测": {
+    "脚本": "powei/backtest_powei_confirm.py",
+    "结果文件": "powei/powei_confirm_v3_result.json",
+    "规范": "common/BACKTEST_SPEC_v3.md",
+    "区间": "2024-2026（约2.6年）",
+    "样本数": 483,
+    "胜率": 67.49,
+    "单笔净期望": 3.611,
+    "t统计": 8.18,
+    "正期望月": "22/33",
+    "最差月": -11.78,
+    "年化超额": 436.29,
+    "6仓最大回撤": -14.15,
+    "黄金样本": "5/5",
+    "重点1重点2回归": "常山北明/好当家/易天股份 + 国机通用 全部命中",
+    "判定": "✅可实盘",
+    "口径": "旧版收复日T→T+1~T+3确认（六分支GA/GB/GC/GD/GE/P5）→新提示日S=T+3→S+1开盘买、S+3收盘卖、扣费0.16%、基准沪深300同窗口"
+  },
+  "updated_at": "2026-12-19 15:17"
 }

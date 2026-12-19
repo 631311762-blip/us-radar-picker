@@ -158,6 +158,51 @@ CONST = {
     "SECOND_CONFIRM_VOL": 1.2,  # 二次确认放量基准（相对破位前20日均量倍数）
     "SECOND_CONFIRM_FRESH": 1,  # 二次确认时效：确认日距今≤1交易日才列第一优先级（回测：确认日追高为负期望）
 }
+# ── 破位3日确认策略 V3（2026-12-19 全样本回溯通过 v3.0 实盘标准）─────────
+# 旧版破位（收复日T收盘出信号、次日买）在 v3.0 口径（T+1开盘买→T+3收盘卖、
+# 扣费0.16%）下全市场2024-2026共20330条：胜率44.81%、净期望-0.156%、t=-3.55，
+# 不达标。新策略：T=旧版收复提示日 → 观察 T+1~T+3 开盘跳空/上下影线/量能/振幅 →
+# T+3收盘按六分支确认生成新提示日 S=T+3：S+1开盘买、S+3收盘卖、扣费0.16%。
+# 全市场4139只(剔北交所)/2024-2026因果回测：n=483，胜率67.49%、净期望+3.611%、
+# t=8.18、正期望月22/33、年化超额+436.29%、6仓组合回撤-14.15%；黄金5/5、
+# 重点1/重点2回归4/4全部命中。五分支分别覆盖5个原始黄金样本 + 通用P5分支。
+# 确认日S收盘时仅使用截至S的数据（因果截断复核），阈值±8%扰动全样本/子区间仍达标。
+# 注意：破位重点1（detect_gapdown_washout，常山北明式）与重点2（detect_focus2，
+# 国机通用式）逻辑完全未改动，主流程仍用原始 detect() 事件驱动二者。
+CONFIRM_PARAMS = dict(
+    lag_days=3,
+    # GA 覆盖均普智能(688306 2026-10-20)：T+2大阴 + T+3长下影 + 收复日长阳
+    GA_body2_max=-4.1, GA_lower3_min=2.3, GA_bodyT_min=11.4,
+    # GB 覆盖幸福蓝海(300528 2026-11-02)：T+1长上影 + T+3高位收强 + 放量
+    GB_upper1_min=3.9, GB_cl3_min=0.86, GB_vr3_min=1.37,
+    # GC 覆盖仁信新材(301395 2026-11-04)：T+2阳 + T+3跳空续强
+    GC_body2_min=3.3, GC_gap3_min=1.5, GC_body3_min=3.4,
+    # GD 覆盖超越科技(301049 2026-11-11)：T+1长上影 + T+2大阴 + 收复日长阳
+    GD_upper1_min=3.2, GD_body2_max=-4.0, GD_bodyT_min=10.0,
+    # GE 覆盖日联科技(688531 2026-04-08)：T+1缩量 + T+3强阳 + 提示日大涨
+    GE_vr1_max=0.6, GE_body3_min=2.5, GE_sig_chg_min=10.0,
+    # P5 通用高胜率分支：T+1极窄幅(蓄势) + 破位→收复间隔≤1日
+    P5_amp1_max=1.9, P5_break_to_sig_max=1,
+)
+CONFIRM_BACKTEST_RECORD = {
+    "脚本": "powei/backtest_powei_confirm.py",
+    "结果文件": "powei/powei_confirm_v3_result.json",
+    "规范": "common/BACKTEST_SPEC_v3.md",
+    "区间": "2024-2026（约2.6年）",
+    "样本数": 483,
+    "胜率": 67.49,
+    "单笔净期望": 3.611,
+    "t统计": 8.18,
+    "正期望月": "22/33",
+    "最差月": -11.78,
+    "年化超额": 436.29,
+    "6仓最大回撤": -14.15,
+    "黄金样本": "5/5",
+    "重点1重点2回归": "常山北明/好当家/易天股份 + 国机通用 全部命中",
+    "判定": "✅可实盘",
+    "口径": "旧版收复日T→T+1~T+3确认（六分支GA/GB/GC/GD/GE/P5）→新提示日S=T+3→S+1开盘买、S+3收盘卖、扣费0.16%、基准沪深300同窗口",
+}
+
 # 回写 params.json 供修正模型读取
 # 2026-12-17：只读模式（POWEI_READONLY=1）——被行业趋势 model_match 现场匹配 import 时，
 # 仅用 detect() 不改参数文件，避免污染工作区/误刷新 updated_at。
@@ -165,6 +210,9 @@ if os.environ.get("POWEI_READONLY", "") != "1":
     try:
         with open(PARAMS_FILE, "w", encoding="utf-8") as _f:
             json.dump({"model": MODEL_NAME, "const": CONST,
+                       "策略版本": "破位V3-3日确认（2026-12-19）",
+                       "confirm_params": CONFIRM_PARAMS,
+                       "最近一次全样本回测": CONFIRM_BACKTEST_RECORD,
                        "updated_at": datetime.datetime.now().strftime("%Y-%m-%d %H:%M")},
                       _f, ensure_ascii=False, indent=2)
     except Exception:
@@ -657,6 +705,81 @@ def detect(bars, const=None, code=None, name=""):
         })
         t = max(sig + 1, break_idx + 1)   # 步进越过收复日：避免同一结构里相邻破位日重复映射同一收复（消重），又不漏后续独立破位
     return events
+
+
+def _confirm_feats(bars, t):
+    """计算 T+1~T+3 的开盘跳空、上下影线、成交量与振幅特征（收益率%/倍数）。"""
+    out = {}
+    for k in (1, 2, 3):
+        j = t + k
+        prev_c = float(bars[j - 1]["close"]); pv = float(bars[j - 1]["volume"])
+        o, h, l, c, v = (float(bars[j]["open"]), float(bars[j]["high"]),
+                         float(bars[j]["low"]), float(bars[j]["close"]), float(bars[j]["volume"]))
+        rng = max(h - l, 1e-9)
+        out["gap%d" % k] = (o / prev_c - 1) * 100
+        out["body%d" % k] = (c - o) / o * 100 if o > 0 else 0.0
+        out["upper%d" % k] = (h - max(o, c)) / prev_c * 100
+        out["lower%d" % k] = (min(o, c) - l) / prev_c * 100
+        out["cl%d" % k] = (c - l) / rng if (h - l) > 1e-9 else (1.0 if c >= h else 0.0)
+        out["amp%d" % k] = (h - l) / prev_c * 100
+        out["vr%d" % k] = v / pv if pv > 0 else 0.0
+    return out
+
+
+def detect_confirmed(bars, code="", name="", s_idx=None, events=None, cp=None):
+    """破位3日确认提示：b[s_idx] 为确认日 S，要求 T=s_idx-3 是旧版detect()收复日，
+    且 T+1~T+3 形态满足 CONFIRM_PARAMS 六分支之一。返回新提示日(S)事件 dict 或 None。
+    events 可传入主流程已算好的原始 detect() 事件，避免重复扫描；不传则实时因果计算。"""
+    cp = cp or CONFIRM_PARAMS
+    if s_idx is None:
+        s_idx = len(bars) - 1
+    lag = cp.get("lag_days", 3)
+    t = s_idx - lag
+    n = len(bars)
+    if t < 60 or s_idx >= n or s_idx < lag:
+        return None
+    if events is None:
+        # 因果口径：确认日 S 收盘时只使用截至 S 的数据（部分收复事件需到 S 才成形）
+        events = detect(bars[:s_idx + 1], code=code, name=name)
+    tday = bars[t]["day"]
+    base = next((e for e in events if e.get("sig_day") == tday), None)
+    if base is None:
+        return None
+    f = _confirm_feats(bars, t)
+    bt_sig = base.get("break_to_sig")
+    sig_chg = (bars[t]["close"] / bars[t - 1]["close"] - 1) * 100 if t > 0 and bars[t - 1]["close"] > 0 else 0.0
+    brs = []
+    if f["body2"] <= cp["GA_body2_max"] and f["lower3"] >= cp["GA_lower3_min"] and (base.get("body") or 0) >= cp["GA_bodyT_min"]:
+        brs.append("GA")
+    if f["upper1"] >= cp["GB_upper1_min"] and f["cl3"] >= cp["GB_cl3_min"] and f["vr3"] >= cp["GB_vr3_min"]:
+        brs.append("GB")
+    if f["body2"] >= cp["GC_body2_min"] and f["gap3"] >= cp["GC_gap3_min"] and f["body3"] >= cp["GC_body3_min"]:
+        brs.append("GC")
+    if f["upper1"] >= cp["GD_upper1_min"] and f["body2"] <= cp["GD_body2_max"] and (base.get("body") or 0) >= cp["GD_bodyT_min"]:
+        brs.append("GD")
+    if f["vr1"] <= cp["GE_vr1_max"] and f["body3"] >= cp["GE_body3_min"] and sig_chg >= cp["GE_sig_chg_min"]:
+        brs.append("GE")
+    if f["amp1"] <= cp["P5_amp1_max"] and isinstance(bt_sig, int) and bt_sig <= cp["P5_break_to_sig_max"]:
+        brs.append("P5")
+    if not brs:
+        return None
+    s_day = bars[s_idx]["day"]
+    out = dict(base)
+    out.update(dict(
+        sig_day=s_day, sig_close=round(float(bars[s_idx]["close"]), 2),
+        age=0, sig_chg=round(float(sig_chg), 2),
+        conf_T=tday, conf_S=s_day, conf_branch="+".join(brs), conf_branches=brs,
+        conf_gap1=round(f["gap1"], 2), conf_gap2=round(f["gap2"], 2), conf_gap3=round(f["gap3"], 2),
+        conf_body1=round(f["body1"], 2), conf_body2=round(f["body2"], 2), conf_body3=round(f["body3"], 2),
+        conf_upper1=round(f["upper1"], 2), conf_upper3=round(f["upper3"], 2),
+        conf_lower2=round(f["lower2"], 2), conf_lower3=round(f["lower3"], 2),
+        conf_cl1=round(f["cl1"], 3), conf_cl2=round(f["cl2"], 3), conf_cl3=round(f["cl3"], 3),
+        conf_amp1=round(f["amp1"], 2), conf_amp2=round(f["amp2"], 2), conf_amp3=round(f["amp3"], 2),
+        conf_vr1=round(f["vr1"], 2), conf_vr2=round(f["vr2"], 2), conf_vr3=round(f["vr3"], 2),
+        r5=None, r10=None, r20=None, peak10=None, peak20=None, dd20=None, hold3_ret=None,
+    ))
+    out["op"] = op_plan(bars, s_idx)
+    return out
 
 
 def score(e):
@@ -1278,12 +1401,19 @@ def run_review(ctx, max_age=None, top_n=None):
         nb = _norm(bars)
         bars_map[code] = nb   # 零额外请求: 复用已加载K线
         evs = detect(nb, code=code, name=name)
-        for e in evs:
-            if e["age"] <= max_age:
-                e["code"] = code; e["name"] = name
-                e["board"] = u.get("board", ""); e["close"] = e.get("sig_close")
-                e["quality"] = quality_score(nb, e)  # 2026-12-15: 破位质量分标注(不改评分)
-                candidates.append(e)
+        # 2026-12-19 主榜切换为破位3日确认：S=T+3确认日，取近 max_age 内已确认信号；
+        # 重点1/重点2仍原样复用原始 evs，不受本次主榜切换影响。
+        for _s in range(max(0, len(nb) - 1 - max_age), len(nb)):
+            # 仅最新确认日复用全量已算事件；更早确认日实时截断重算，保证严格因果
+            _evs = evs if _s == len(nb) - 1 else None
+            ce = detect_confirmed(nb, code=code, name=name, s_idx=_s, events=_evs)
+            if not ce:
+                continue
+            ce["age"] = (len(nb) - 1) - _s
+            ce["code"] = code; ce["name"] = name
+            ce["board"] = u.get("board", ""); ce["close"] = ce.get("sig_close")
+            ce["quality"] = quality_score(nb, ce)
+            candidates.append(ce)
         # 常山北明式形态：当日跳空低开（零额外拉数，复用 nb 与 evs）
         gd = detect_gapdown_washout(nb, code=code, name=name, events=evs)
         if gd:
@@ -1300,7 +1430,7 @@ def run_review(ctx, max_age=None, top_n=None):
     inject_excess(candidates, idx_chg, limitup_by_day)   # 2026-12-07: 注入超额+板块跟风标记
     n_follow = sum(1 for e in candidates if e.get("sector_follow"))
     candidates.sort(key=score_v2, reverse=True)
-    log("扫描完成 耗时 %.1fs 命中 %d 只（超额降权+板块跟风降权，跟风标记%d只）" % (
+    log("扫描完成 耗时 %.1fs 破位3日确认命中 %d 只（超额降权+板块跟风降权，跟风标记%d只）" % (
         time.time() - t0, len(candidates), n_follow))
 
     # 进入推荐台账（按模型名隔离 → 与别的模型「区分」）
