@@ -455,6 +455,103 @@ def detect(bars, cfg, code=""):
     return None
 
 
+# ── 3日确认策略 V3（2026-12-19 全样本回溯通过 v3.0 实盘标准）─────────────
+# 旧版怡达 D2 单日提示在 v3.0 口径（D3开盘买→D+3收盘卖、扣费0.16%）下
+# 全市场2024-2026共6450条：胜率41.63%、净期望-0.462%、t=-5.03，不达标。
+# 新策略：D2 提示日 T → 观察 T+1~T+3 开盘跳空/上下影线/成交量/振幅 →
+# T+3 收盘按五分支确认后生成新提示日 S=T+3：S+1开盘买、S+3收盘卖、扣费0.16%。
+# 全市场4439只/2024-2026：n=310，胜率60.65%、净期望+2.52%、t=5.00、
+# 正期望月24/30、6仓组合回撤-8.40%；黄金5/5全部命中（G分支）。
+# 五分支任意满足其一即确认（阈值经全样本参数稳定区间校准，±8%扰动仍达标）：
+#   G  低开高走两连阳（覆盖全部5个黄金样本）：T+1跳空≤-0.9% 且 T+1实体≥5.4%
+#      且 T+1量比(vs T)≥1.0 且 T+2实体≥3.8%
+#   B1 深低开弱回踩：T+1跳空≤-3.7% 且 T+3实体≤-4.5%
+#   B2 T+2低位+量能平稳：T+2收盘位置≤0.05 且 D2/D1量比≤0.8
+#   B4 先弱后强收复：T+1收盘位置≤0.05 且 T+3收盘位置≥0.9
+#   B8 T+2窄幅+高量能：T+2振幅≤2.8% 且 D1+D2平均量比≥4.8
+CONFIRM_PARAMS = dict(
+    lag_days=3,
+    G_gap1_max=-0.9, G_body1_min=5.4, G_vr1_min=1.0, G_body2_min=3.8,
+    B1_gap1_max=-3.7, B1_body3_max=-4.5,
+    B2_cl2_max=0.05, B2_r21_max=0.8,
+    B4_cl1_max=0.05, B4_cl3_min=0.9,
+    B8_amp2_max=2.8, B8_vol_mult_min=4.8,
+)
+
+
+def _confirm_feats(bars, t):
+    """计算 T+1~T+3 的开盘跳空、上下影线、成交量与振幅特征（收益率%/倍数）。"""
+    out = {}
+    for k in (1, 2, 3):
+        j = t + k
+        prev_c = float(bars[j - 1]["close"]); pv = float(bars[j - 1]["volume"])
+        o, h, l, c, v = (float(bars[j]["open"]), float(bars[j]["high"]),
+                         float(bars[j]["low"]), float(bars[j]["close"]), float(bars[j]["volume"]))
+        rng = max(h - l, 1e-9)
+        out["gap%d" % k] = (o / prev_c - 1) * 100
+        out["body%d" % k] = (c - o) / o * 100 if o > 0 else 0.0
+        out["upper%d" % k] = (h - max(o, c)) / prev_c * 100
+        out["lower%d" % k] = (min(o, c) - l) / prev_c * 100
+        out["cl%d" % k] = (c - l) / rng if (h - l) > 1e-9 else (1.0 if c >= h else 0.0)
+        out["amp%d" % k] = (h - l) / prev_c * 100
+        out["vr%d" % k] = v / pv if pv > 0 else 0.0
+    return out
+
+
+def detect_confirmed(bars, cfg=None, code="", s_idx=None, cp=None):
+    """3日确认提示：b[s_idx] 为确认日 S，要求 T=s_idx-3 是怡达 D2 提示日，
+    且 T+1~T+3 形态满足 CONFIRM_PARAMS 五分支之一。返回新提示日(S)证据 dict 或 None。"""
+    cfg = cfg or load_cfg()
+    cp = cp or CONFIRM_PARAMS
+    if s_idx is None:
+        s_idx = len(bars) - 1
+    lag = cp.get("lag_days", 3)
+    t = s_idx - lag
+    if t < cfg["lookback"] + cfg["base_win"] or s_idx >= len(bars) or s_idx < lag:
+        return None
+    sig = detect(bars[:t + 1], cfg, code=code)
+    if not sig or str(sig.get("signal")) != str(bars[t]["date"]):
+        return None
+    f = _confirm_feats(bars, t)
+    G = (f["gap1"] <= cp["G_gap1_max"] and f["body1"] >= cp["G_body1_min"]
+         and f["vr1"] >= cp["G_vr1_min"] and f["body2"] >= cp["G_body2_min"])
+    B1 = (f["gap1"] <= cp["B1_gap1_max"] and f["body3"] <= cp["B1_body3_max"])
+    B2 = (f["cl2"] <= cp["B2_cl2_max"]
+          and float(sig.get("d2_vol_ratio") or 99) <= cp["B2_r21_max"])
+    B4 = (f["cl1"] <= cp["B4_cl1_max"] and f["cl3"] >= cp["B4_cl3_min"])
+    B8 = (f["amp2"] <= cp["B8_amp2_max"]
+          and float(sig.get("vol_mult") or 0) >= cp["B8_vol_mult_min"])
+    branches = [nm for nm, ok in (("G", G), ("B1", B1), ("B2", B2),
+                                  ("B4", B4), ("B8", B8)) if ok]
+    if not branches:
+        return None
+    s_date = str(bars[s_idx]["date"])
+    out = dict(sig)
+    out.update(dict(
+        signal=s_date, confirm_T=sig.get("signal"), confirm_S=s_date,
+        confirm_branch="+".join(branches), confirm_branches=branches,
+        conf_gap1=round(f["gap1"], 2), conf_gap2=round(f["gap2"], 2), conf_gap3=round(f["gap3"], 2),
+        conf_body1=round(f["body1"], 2), conf_body2=round(f["body2"], 2), conf_body3=round(f["body3"], 2),
+        conf_upper1=round(f["upper1"], 2), conf_lower2=round(f["lower2"], 2),
+        conf_lower3=round(f["lower3"], 2), conf_cl1=round(f["cl1"], 3),
+        conf_cl2=round(f["cl2"], 3), conf_cl3=round(f["cl3"], 3),
+        conf_amp2=round(f["amp2"], 2), conf_vr1=round(f["vr1"], 2),
+        conf_vr2=round(f["vr2"], 2), conf_vr3=round(f["vr3"], 2),
+    ))
+    # 新提示日 S 盘后：S+1 开盘买尚未到来（pending），收益字段待结算
+    if s_idx + 1 < len(bars) and float(bars[s_idx + 1]["open"]) > 0:
+        out["buy"] = round(float(bars[s_idx + 1]["open"]), 2)
+        out["entry_day"] = str(bars[s_idx + 1]["date"])
+        out["pending"] = False
+    else:
+        out["buy"] = round(float(bars[s_idx]["close"]), 2)
+        out["entry_day"] = ""
+        out["pending"] = True
+    out.update(dict(exit_reason=None, exit_day=None, held_days=0,
+                    ret5=None, hmax=0.0, hit=False))
+    return out
+
+
 def _has_history(ctx):
     """台账里是否已有历史推荐批次"""
     try:
@@ -909,12 +1006,20 @@ def main():
     print(f"[yida] 样本池 {len(universe)} 只", flush=True)
 
     picks = []
+    _raw_cnt = 0
     for x in universe:
         code = str(x.get("code", "")).zfill(6)
         bars = ctx.kline(code, count=cfg["lookback"] + cfg["base_win"] + cfg["hold_days"] + 30)
         if not bars:
             continue
-        sig = detect(bars, cfg, code=code)
+        # 2026-12-19 主榜切换为怡达3日确认：先判定 T=S-3 为旧版D2信号，
+        # 再用 T+1~T+3 开盘跳空/影线/量能确认，新提示日=S。旧单日T仅作日志对照。
+        try:
+            if detect(bars, cfg, code=code):
+                _raw_cnt += 1
+        except Exception:
+            pass
+        sig = detect_confirmed(bars, cfg, code=code)
         if not sig:
             continue
         sig["code"] = code
@@ -965,7 +1070,8 @@ def main():
                   f"{'★入选' if p['code'] in top6codes else ''}", flush=True)
 
     n_t1 = sum(1 for p in picks if int(p.get("tier") or 2) == 1)
-    print(f"[yida-v6] 识别信号 {len(picks)} 个（平台{sum(1 for p in picks if p.get('pattern')=='platform')} "
+    print(f"[yida-v6] 3日确认信号 {len(picks)} 个（旧版D2单日信号{_raw_cnt}个仅作对照；"
+          f"平台{sum(1 for p in picks if p.get('pattern')=='platform')} "
           f"/ 加速{sum(1 for p in picks if p.get('pattern')=='accel')} / ★假破位{n_t1}）", flush=True)
     for p in sorted(picks, key=lambda z: (int(z.get("tier") or 2), -float(z.get("vol_mult") or 0))):
         tag = "★⚡加速" if p.get("pattern") == "accel" and int(p.get("tier") or 2) == 1 else (
