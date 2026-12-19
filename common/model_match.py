@@ -68,18 +68,26 @@ def match_one(code, bars=None, end=None, name=""):
     end = end or bars[-1].get("date", "")
     trade_dates = [x["date"] for x in bars]   # 升序交易日，用于统一新鲜度判定
 
-    # ---- 破位：detect(_norm(bars)) → events，取 age<=RECENT_AGE ----
+    # ---- 破位：detect_confirmed 3日确认主榜（2026-12-19 升级）----
+    # 主榜口径已由旧单日 detect 切换为 detect_confirmed：S=T+3确认日，取更
+    # 新确认日的命中事件（age=距最新交易日），不再用旧 detect 事件直接命中。
     pw = _load_powei()
     if pw is not None:
         try:
-            evs = pw.detect(pw._norm(bars), code=code, name=name)
-            fresh = [e for e in (evs or [])
-                     if (e.get("age") is not None and e["age"] <= RECENT_AGE)
-                     and _fresh_ok(e.get("sig_day"), trade_dates)]
+            nb = pw._norm(bars)
+            evs = pw.detect(nb, code=code, name=name)
+            confirmed = []
+            for _s in range(max(0, len(nb) - 1 - RECENT_AGE), len(nb)):
+                ce = pw.detect_confirmed(nb, code=code, name=name,
+                                         s_idx=_s, events=evs if _s == len(nb) - 1 else None)
+                if ce:
+                    ce["age"] = (len(nb) - 1) - _s
+                    confirmed.append(ce)
+            fresh = [e for e in confirmed if _fresh_ok(e.get("sig_day"), trade_dates)]
             if fresh:
-                e = max(fresh, key=lambda x: -x.get("quality", 0) if x.get("quality") else 0)
+                e = min(fresh, key=lambda x: x.get("age", 99))
                 hits["破位"] = {"age": e.get("age"), "sig_day": e.get("sig_day"),
-                               "quality": e.get("quality"), "score": e.get("score")}
+                               "conf_branch": e.get("conf_branch"), "score": e.get("score")}
         except Exception:
             pass
 
@@ -98,22 +106,23 @@ def match_one(code, bars=None, end=None, name=""):
         except Exception:
             pass
 
-    # ---- 怡达：detect(bars, cfg, code) → dict or None ----
+    # ---- 怡达：detect_confirmed 3日确认主榜（2026-12-19 升级）----
     yd = _load("daily_yida", "yida")
     if yd is not None:
         try:
             cfg = yd.load_cfg()
-            sig = yd.detect(bars, cfg, code=code)
+            sig = yd.detect_confirmed(bars, cfg, code=code)
             if sig:
-                # 怡达字段：d1(启动日)/signal(信号日)/entry_day(买入日)。用 signal 作新鲜度基准，
-                # 避免十几个交易日前的旧信号被当成当日命中（2026-12-17 修复）。
-                sd = sig.get("signal") or sig.get("entry_day") or sig.get("d1") or sig.get("date") or ""
+                # detect_confirmed 的 signal 已是确认日 S；confirm_T 为原始 T 日。
+                sd = sig.get("signal") or sig.get("confirm_S") or ""
                 if _fresh_ok(sd, trade_dates):
-                    hits["怡达"] = {"sig_date": sd, "pattern": sig.get("pattern", "怡达")}
+                    hits["怡达"] = {"sig_date": sd, "confirm_T": sig.get("confirm_T"),
+                                   "conf_branch": sig.get("confirm_branch"),
+                                   "pattern": sig.get("pattern", "怡达")}
         except Exception:
             pass
 
-    # ---- 奥雅：detect(code, b, idx, p) → dict or None；b 用 'last' 字段 ----
+    # ---- 奥雅：detect_confirmed 3日确认主榜（2026-12-19 升级）----
     om = _load("oya_model", "oya")
     if om is not None:
         try:
@@ -121,11 +130,12 @@ def match_one(code, bars=None, end=None, name=""):
                   "low": x["low"], "last": x["close"], "volume": x["volume"]}
                  for x in bars]
             idx = len(b) - 1
-            sig = om.detect(code, b, idx, om.PARAMS)
+            sig = om.detect_confirmed(code, b, idx, om.PARAMS)
             if sig:
-                sd = b[idx]["date"]   # 奥雅在最新一根K线(idx)上判定，天然当日信号
+                sd = sig.get("conf_S_date") or b[idx]["date"]   # 确认日 S
                 if _fresh_ok(sd, trade_dates):
-                    hits["奥雅"] = {"sig_date": sd,
+                    hits["奥雅"] = {"sig_date": sd, "conf_T_date": sig.get("conf_T_date"),
+                                   "conf_branch": sig.get("conf_branch"),
                                    "pattern": sig.get("pattern", "奥雅")}
         except Exception:
             pass
