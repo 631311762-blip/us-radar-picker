@@ -849,7 +849,9 @@ def _fetch_one_kline_tx(code, count=KLINE_CACHE_COUNT, fqt=1, start=None):
                     "date": str(p[0]),
                     "open": float(p[1]), "close": float(p[2]),
                     "high": float(p[3]), "low": float(p[4]),
-                    "volume": float(p[5]),
+                    # 腾讯历史接口对科创板（688/689）返回「股」，其余为「手」，
+                    # 统一到全库口径「手」（2026-12-19 实盘校验）。
+                    "volume": float(p[5]) / (100.0 if code.startswith(("688", "689")) else 1.0),
                     "turnover": 0.0,
                 })
             except (ValueError, TypeError):
@@ -1086,6 +1088,20 @@ def _parse_tx_snapshot_line(line):
         return None
     if len(code) != 6 or not code.isdigit() or close <= 0:
         return None
+    # 量纲自检（2026-12-19）：腾讯对科创板（688/689）返回「股」，其余板块为「手」；
+    # 用「成交额/收盘价/100 = 隐含手数」做独立校验，偏离 1 超过 50 倍即纠正。
+    try:
+        implied = (amount_wan * 10000.0) / (close * 100.0) if (amount_wan > 0 and close > 0) else 0.0
+        if implied > 0:
+            r = vol / implied
+            if 50 <= r <= 200:
+                vol /= 100.0
+            elif 0.005 <= r <= 0.02:
+                vol *= 100.0
+        elif code.startswith(("688", "689")):
+            vol /= 100.0
+    except (TypeError, ZeroDivisionError):
+        pass
     # 快照时间戳长度不足（部分标的字段缺失）时用外部传入的 quote_date。
     date = ("%s-%s-%s" % (stamp[0:4], stamp[4:6], stamp[6:8])) if len(stamp) >= 8 else None
     if min(openp, close, high, low) <= 0:
@@ -1163,14 +1179,17 @@ def update_today_bars(universe, quote_date, batch=80, verbose=True, overwrite=No
         "targets": len(codes), "ok": len(ok_codes), "failed": len(codes) - len(ok_codes),
         "inserted": saved.get("inserted", 0), "updated": saved.get("updated", 0),
         "shards_written": saved.get("shards_written", 0),
+        "volume_fixed": saved.get("volume_fixed", 0),
         "coverage": round(len(ok_codes) / float(len(codes)), 4) if codes else 0.0,
         "last_date": cov.get("last_date"),
     }
     if verbose:
         print("[common] 当日行情快照写入：成功 %d / 目标 %d（%.1f%%），新增 %d 行，"
-              "行情表最新日=%s"
+              "行情表最新日=%s%s"
               % (result["ok"], result["targets"], result["coverage"] * 100,
-                 result["inserted"], result["last_date"]), flush=True)
+                 result["inserted"], result["last_date"],
+                 ("，纠正量纲 %d 行" % result["volume_fixed"])
+                 if result["volume_fixed"] else ""), flush=True)
     return result
 
 

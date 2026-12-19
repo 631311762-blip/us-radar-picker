@@ -185,6 +185,9 @@ class MarketStore:
         codes = set(manifest["codes"])
         last_by_code = dict(manifest["last_by_code"])
         inserted = updated = shards = 0
+        # 写入前量纲守卫（2026-12-19）：股/手混用会造成 100 倍量能，
+        # 直接毁掉量比、试盘、回测；在入库前统一纠正并记录。
+        guard = self._guard_volumes(grouped)
         for date in sorted(grouped):
             incoming = grouped[date]
             existing = self._read_shard(date)
@@ -222,7 +225,79 @@ class MarketStore:
         self._index_cache = None  # 数据已变，索引缓存失效
         self._index_sig = None
         return {"inserted": inserted, "updated": updated, "shards_written": shards,
-                "invalid": invalid, "backfilled": len(complete)}
+                "invalid": invalid, "backfilled": len(complete),
+                "volume_fixed": guard.get("fixed_rows", 0),
+                "volume_days": guard.get("days", [])}
+
+    # ------------------------------------------------------------ 量纲守卫
+    def _guard_volumes(self, grouped):
+        """入库前把「股」写成「手」的 100 倍量能纠正回来。
+
+        判定（只信强证据，避免误改真实放量）：
+          1) 整日：与前一日共同代码的量能比值中位数在 30~300 倍，且 ≥50% 的
+             个股落在 50~200 倍 → 视为整日量纲错，全片 ÷100（如 2026-11-23）；
+          2) 单行：成交额隐含手数 = 成交额 /(收盘价×100)，实际量能与之相差
+             50~200 倍 → ÷100；反向（1/200~1/50）→ ×100；
+          3) 单行兜底：科创板 688/689 与前一交易日比值 50~200 倍 → ÷100
+             （腾讯快照/历史接口对科创板返回股数，是本次问题来源）。
+        """
+        info = {"fixed_rows": 0, "days": []}
+        if not grouped:
+            return info
+        all_dates = sorted(set(self._dates()) | set(grouped))
+        for date in sorted(grouped):
+            incoming = grouped[date]
+            idx = all_dates.index(date)
+            prev = {}
+            if idx > 0:
+                pdate = all_dates[idx - 1]
+                prev = grouped.get(pdate) or self._read_shard(pdate)
+            if not prev:
+                continue
+            common = [c for c in incoming
+                      if c in prev and incoming[c]["volume"] > 0
+                      and prev[c]["volume"] > 0]
+            if len(common) >= 50:
+                ratios = sorted(incoming[c]["volume"] / prev[c]["volume"]
+                                for c in common)
+                med = ratios[len(ratios) // 2]
+                share = sum(1 for r in ratios if 50 <= r <= 200) / len(ratios)
+                if 30 <= med <= 300 and share >= 0.5:
+                    for bar in incoming.values():
+                        bar["volume"] /= 100.0
+                    info["fixed_rows"] += len(incoming)
+                    info["days"].append({"date": date, "rows": len(incoming),
+                                         "action": "scale_day"})
+                    print("[market_store] %s 成交量整体 ÷100（疑似整日“股/手”混用），"
+                          "已纠正 %d 行" % (date, len(incoming)), flush=True)
+                    continue
+            fixed = 0
+            for code, bar in incoming.items():
+                vol = bar["volume"]
+                amt = bar.get("turnover") or 0.0
+                if amt > 0 and bar["close"] > 0:
+                    implied = amt / (bar["close"] * 100.0)
+                    if implied > 0:
+                        if 50 <= vol / implied <= 200:
+                            bar["volume"] = vol / 100.0
+                            fixed += 1
+                            continue
+                        if 0.005 <= vol / implied <= 0.02:
+                            bar["volume"] = vol * 100.0
+                            fixed += 1
+                            continue
+                p = prev.get(code)
+                if p and code.startswith(("688", "689")) and p["volume"] > 0:
+                    if 50 <= vol / p["volume"] <= 200:
+                        bar["volume"] = vol / 100.0
+                        fixed += 1
+            if fixed:
+                info["fixed_rows"] += fixed
+                info["days"].append({"date": date, "rows": fixed,
+                                     "action": "fix_rows"})
+                print("[market_store] %s 纠正 %d 行“股/手”量纲（100 倍）"
+                      % (date, fixed), flush=True)
+        return info
 
     def last_date(self, code):
         code = _code(code)

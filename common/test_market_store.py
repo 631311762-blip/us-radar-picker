@@ -411,5 +411,69 @@ class RegulatoryExcludeTest(unittest.TestCase):
         self.assertEqual(cm.universe_status().get("regulatory_drop"), 1)
 
 
+class VolumeUnitGuardTest(unittest.TestCase):
+    """2026-12-19 量纲事故回归：科创板快照/腾讯K线返回「股」，必须纠正为「手」。"""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.store = ms.MarketStore(os.path.join(self.tmp.name, "market"))
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def test_tx_snapshot_kcb_volume_is_scaled_by_amount(self):
+        parts = [""] * 40
+        parts[2] = "688001"
+        parts[3] = "10.0"       # 收盘
+        parts[4] = "9.8"        # 昨收
+        parts[5] = "9.9"        # 今开
+        parts[33] = "10.1"
+        parts[34] = "9.7"
+        parts[36] = "8274482"   # 腾讯返回「股」
+        parts[37] = "8274.482"  # 成交额（万元）→ 隐含 82,744.8 手
+        parts[30] = "20261218150000"
+        bar = cm._parse_tx_snapshot_line('v_sh688001="%s"' % "~".join(parts))
+        self.assertIsNotNone(bar)
+        self.assertAlmostEqual(bar["volume"], 82744.82, places=1)
+        self.assertEqual(bar["turnover"], 82744820.0)
+
+    def test_save_bars_fixes_kcb_100x(self):
+        self.store.save_bars([
+            {"code": "688001", "date": "2026-12-01", "open": 10, "high": 11,
+             "low": 9, "close": 10, "volume": 80000.0, "turnover": 0.0},
+        ])
+        saved = self.store.save_bars([
+            {"code": "688001", "date": "2026-12-02", "open": 10, "high": 11,
+             "low": 9, "close": 10, "volume": 8000000.0, "turnover": 0.0},
+        ])
+        self.assertGreaterEqual(saved["volume_fixed"], 1)
+        bars = self.store.load_many(codes=["688001"], start="2026-12-02")
+        self.assertAlmostEqual(bars["688001"][0]["volume"], 80000.0)
+
+    def test_save_bars_scales_whole_day_when_all_100x(self):
+        codes = ["6%05d" % i for i in range(60)]
+        day1 = [{"code": c, "date": "2026-12-03", "open": 10, "high": 11,
+                 "low": 9, "close": 10, "volume": 1000.0, "turnover": 0.0}
+                for c in codes]
+        day2 = [dict(b, date="2026-12-04", volume=100000.0) for b in day1]
+        self.store.save_bars(day1)
+        saved = self.store.save_bars(day2)
+        self.assertGreaterEqual(saved["volume_fixed"], 60)
+        bars = self.store.load_many(codes=codes[:1], start="2026-12-04")
+        self.assertAlmostEqual(bars[codes[0]][0]["volume"], 1000.0)
+
+    def test_normal_volume_change_is_untouched(self):
+        codes = ["0%05d" % i for i in range(1, 61)]
+        day1 = [{"code": c, "date": "2026-12-07", "open": 10, "high": 11,
+                 "low": 9, "close": 10, "volume": 1000.0, "turnover": 0.0}
+                for c in codes]
+        day2 = [dict(b, date="2026-12-08", volume=1800.0) for b in day1]
+        self.store.save_bars(day1)
+        saved = self.store.save_bars(day2)
+        self.assertEqual(saved["volume_fixed"], 0)
+        bars = self.store.load_many(codes=codes[:1], start="2026-12-08")
+        self.assertAlmostEqual(bars[codes[0]][0]["volume"], 1800.0)
+
+
 if __name__ == "__main__":
     unittest.main()
