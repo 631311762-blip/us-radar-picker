@@ -531,15 +531,31 @@ def plain_label(up, dn):
     return "·".join(parts) if parts else ""
 
 
-def display_tag_codes(codes, date=None):
-    """统一标识：题材·R0.xx·直白标签（涨维度·退潮维度）。
+def display_tag_codes(codes, date=None, with_strength=True):
+    """统一标识：题材·R0.xx·直白标签（涨维度·退潮维度）·强弱势标注。
 
     自包含：先确保缓存生成，再读爆发/退潮超额组装。题材被清退(不同步)则不显示。
     与莲花模型 _theme() 口径一致，确保四模型推荐/历史票列式统一。
+
+    2026-12-19 修复：内置「回调抗跌强弱势标注」（↗强势/↗偏强/↘弱势），
+    格式如 `旅游概念·R0.61·涨少·退潮持平·↘弱势`。此前强弱势靠各模型自己拼，
+    一旦某处漏拼就丢标注——改为共享函数统一产出，杜绝遗漏。
+    with_strength=False 可关闭（兼容特殊调用）。
     """
     codes = [_code(c) for c in codes if str(c).strip()]
     tags = tag_codes(codes, date=date)          # 确保缓存就绪
     dets = detail_codes(codes, date=date)
+    # 回调抗跌强弱势标注（共享，四模型统一）
+    strength = {}
+    if with_strength and codes:
+        try:
+            import pullback_strength as _PBSTR
+            for _r in _PBSTR.judge_codes(codes, end=date):
+                _c = str(_r["code"]).lstrip("shsz")[-6:]
+                strength[_c] = {"★强势": "↗强势", "准强势": "↗偏强",
+                                "×弱势": "↘弱势"}.get(_r.get("tag"), "")
+        except Exception as _e:
+            print("[theme_attr] 强弱势标注失败(不影响推送): %s" % _e, file=sys.stderr)
     out = {}
     for c in codes:
         d = dets.get(c) or {}
@@ -549,7 +565,9 @@ def display_tag_codes(codes, date=None):
         corr = d.get("相关")
         seg = ("%s·R%.2f" % (theme, corr)) if corr is not None else theme
         lab = plain_label(d.get("爆发超额"), d.get("退潮超额"))
-        out[c] = (seg + "·" + lab) if lab else seg
+        base = (seg + "·" + lab) if lab else seg
+        st = strength.get(c, "")
+        out[c] = (base + "·" + st) if st else base
     return out
 
 

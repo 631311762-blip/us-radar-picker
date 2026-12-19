@@ -918,6 +918,9 @@ def _push_two_section(ctx, picks, universe, cfg):
     def _with_strength(code, base):
         _c = str(code).lstrip("shsz")[-6:]
         st = strength.get(_c, "")
+        # 2026-12-19：display_tag_codes 已内置强弱势标注，避免重复拼 `·↘弱势·↘弱势`
+        if st and (not base or base.rstrip().endswith(st)):
+            return base
         return base + "·" + st if (base and st) else (base or st or "")
 
     def theme_mark(code):

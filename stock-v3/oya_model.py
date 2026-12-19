@@ -1057,7 +1057,10 @@ def render_follow_md(r, whitelist=None):
         parts = []
         base = _ftags.get(_c, "")
         st = _strength.get(_c, "")
-        if base:
+        # 2026-12-19：display_tag_codes 已内置强弱势标注，避免重复拼
+        if base and st and base.rstrip().endswith(st):
+            parts.append(base)
+        elif base:
             parts.append(base + ("·" + st if st else ""))   # 题材·r·直白标签·强势标注
         elif st:
             parts.append(st)
