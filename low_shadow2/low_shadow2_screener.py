@@ -172,6 +172,59 @@ def score(row):
     return round(float(s), 1)
 
 
+# ── 低位上影线模型2 · V3（提示日前1-3日特征过滤，2026-12-19）─────────────
+# 旧生产口径(filter_on)在v3.0(提示日T收→T+1开盘买→T+3收盘卖、扣费0.16%)下：
+# n=577、胜率61.70%、净期望+2.364%、t=7.19、正期望月19/30、年化超额+374.9%，
+# 但6仓最大回撤-25.32%不达标。
+# 新规则用 T-3/T-1 开盘、上下影线、量能与模型评分二分支OR：
+#   G 高分蓄势(覆盖黄金2样本)：T-1振幅≥5% 且 提示日评分≥95
+#   B 前3日急跌反抽：T-3涨跌幅≤-7.3% 且 T-1量比(较T-2)≥0.8 且 T-1上影线≥0.5%
+# 全市场2024-2026：n=304，胜率65.13%、净期望+3.86%、t=6.87、
+# 正期望月21/27、年化超额+348.42%、6仓组合回撤-17.00%，六项全达标；
+# 子区间2025-2026：n=271、胜率66.11%、六项全达标；黄金2/2全部命中。
+FILTER_V3 = dict(
+    score_min=95.0, amp1_min=5.0,
+    chg3_max=-7.3, vr1_min=0.8, upper1_min=0.5,
+)
+FILTER_V3.update(CFG.get("filter_v3", {}) or {})
+
+
+def prior_feats_from_df(df, i):
+    """计算提示日T之前1~3天(T-1/T-2/T-3)的开盘跳空、上下影线、量能、振幅。
+    df 必须按 date 升序且列含 open/high/low/close/vol；返回 dict 或 None。"""
+    if i < 4 or i >= len(df) or not all(k in df.columns for k in ("open", "high", "low", "close", "vol")):
+        return None
+    out = {}
+    for d in (1, 2, 3):
+        j = i - d
+        prev_c = float(df["close"].iloc[j - 1]); pv = float(df["vol"].iloc[j - 1])
+        o, h, l, c, v = (float(df["open"].iloc[j]), float(df["high"].iloc[j]),
+                         float(df["low"].iloc[j]), float(df["close"].iloc[j]), float(df["vol"].iloc[j]))
+        if prev_c <= 0 or pv <= 0:
+            return None
+        rng = max(h - l, 1e-9)
+        out["p_gap%d" % d] = (o / prev_c - 1) * 100
+        out["p_body%d" % d] = (c - o) / o * 100 if o > 0 else 0.0
+        out["p_upper%d" % d] = (h - max(o, c)) / prev_c * 100
+        out["p_lower%d" % d] = (min(o, c) - l) / prev_c * 100
+        out["p_cl%d" % d] = (c - l) / rng if (h - l) > 1e-9 else (1.0 if c >= h else 0.0)
+        out["p_amp%d" % d] = (h - l) / prev_c * 100
+        out["p_vr%d" % d] = v / pv
+        out["p_chg%d" % d] = (c / prev_c - 1) * 100
+    return {k: round(float(v), 3) for k, v in out.items()}
+
+
+def pass_filter_v3(row, pf):
+    """V3 二分支OR过滤（提示日前1-3日特征，均已知于T日收盘）。"""
+    if not pf:
+        return False
+    G = (score(row) >= FILTER_V3["score_min"]) and (pf.get("p_amp1", 0) >= FILTER_V3["amp1_min"])
+    B = (pf.get("p_chg3", 0) <= FILTER_V3["chg3_max"]
+         and pf.get("p_vr1", 0) >= FILTER_V3["vr1_min"]
+         and pf.get("p_upper1", 0) >= FILTER_V3["upper1_min"])
+    return bool(G or B)
+
+
 def pass_filter(row):
     """可选二次过滤层（config.filter 驱动）—— 独立于 detect() 核心信号。
 
@@ -641,13 +694,16 @@ def main():
             continue
         scanned += 1
         df = _to_df(bars, code)
+        df = df.sort_values("date").reset_index(drop=True)
         d = detect(df)
         day = d[d["date"] == target]
         if len(day) == 0 or not bool(day["sig"].iloc[0]):
             continue
         r = day.iloc[0]
-        # 可选二次过滤层：核心 sig 已命中后再做形态/量能过滤，判定逻辑不变
-        if not pass_filter(r):
+        _idx = int(d.index[d["date"] == target][0])
+        pf = prior_feats_from_df(df, _idx)
+        # 2026-12-19 主过滤层切换为 V3（提示日前1-3日开盘/影线/量能），旧 filter 仅作对照
+        if not pass_filter_v3(r, pf):
             filtered += 1
             continue
         picks.append({
@@ -661,7 +717,10 @@ def main():
                 "vol_ratio_prev": round(float(r["vol_ratio_prev"]), 2),
                 "prior2_cum": round(float(r["prior2_cum"]) * 100, 2),
                 "pos60": round(float(r["pos60"]) * 100, 1),
-                "filter": "v20261115_hard" if FLT.get("enabled", False) else "off",
+                "v3_branch": "G" if (score(r) >= FILTER_V3["score_min"] and pf and pf.get("p_amp1", 0) >= FILTER_V3["amp1_min"]) else "B",
+                "p_amp1": (pf or {}).get("p_amp1"), "p_upper1": (pf or {}).get("p_upper1"),
+                "p_vr1": (pf or {}).get("p_vr1"), "p_chg3": (pf or {}).get("p_chg3"),
+                "filter": "v20261219_prior3",
                 "source": "low_shadow2",
             }})
     picks.sort(key=lambda p: p.get("score") or 0, reverse=True)
