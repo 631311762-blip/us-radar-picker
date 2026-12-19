@@ -986,7 +986,7 @@ def _push_two_section(ctx, picks, universe, cfg):
         lines += _golden_block()
 
     foot = ("★假破位收复优先 ｜ 跟3日,三日内收盘破D1阳线实体一半即出局" if not entry_open
-            else "📌 提示日=D2(放量第2天盘后) ｜ D3开盘价介入(T+1次日可卖) ｜ 跟3日,收盘破D1阳线实体一半即出局 ｜ 当日与历史均只看评分Top6 ｜ 最高价口径")
+            else "📌【新标准V3】提示日=确认日S(T+3确认) ｜ S+1开盘买 ｜ S+3收盘卖 ｜ 25-26回溯胜率59.1%/期望+2.24%/t=4.33/回撤-12.9%(六项达标) ｜ 扣费后收盘口径·不按最高价")
     lines += ["", foot, "⚠️非投资建议"]
     title = f"怡达{ver} {today} · 新提示{len(seg1)}(★{n_tier1}) 跟踪中{len(seg2)}"
     body = "\n".join(lines)

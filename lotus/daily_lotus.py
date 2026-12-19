@@ -711,7 +711,7 @@ def build_push(ctx, picks, universe_n, tip_date, retrace_hits, track_groups, tra
         lines.append("今日无缩量不跌标的。")
     lines.append("")
 
-    lines.append("📈操作：T+1开盘买，+5~6%止盈、不超3日、破买入价-5%止损；最高价为理想卖点、实盘打折，快出优于死拿。")
+    lines.append("📈【新标准V4】操作：提示日T+1开盘买、T+3收盘卖(基准策略) ｜ 25-26回溯胜率61.0%/期望+2.09%/t=4.46/回撤-11.4%(六项达标) ｜ 扣费后收盘口径·不按最高价；+5~6%止盈/破买入价-5%止损仍可增强。")
     lines.append("历史形态统计，不构成投资建议。")
     return title, "\n".join(lines)
 

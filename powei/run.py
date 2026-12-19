@@ -1774,6 +1774,7 @@ def _push_report(top_picks, today, positions=None, skipped=0, gapdown_picks=None
 
     lines += ["", ORIGINAL_SAMPLES,
               "退出规则：收盘跌破止损价即结束观察；持有满%d个交易日自然到期。二次确认为优先级提示非买点。非投资建议。" % HOLD_DAYS]
+    lines += ["", "📌【新标准V3】提示日=确认日S(T+3六分支确认) ｜ S+1开盘买 ｜ S+3收盘卖(不要拿到S+5,实测胜率降到48.6%) ｜ 25-26回溯胜率61.1%/期望+1.44%/t=3.44 ｜ 扣费后收盘口径。"]
     push("%s %s（精选%d只）" % (MODEL_LABEL, today, len(top_picks)), "\n".join(lines))
 
     # 2026-12-17 用户要求：破位重点1命中时，在常规汇总之外单独再推一条醒目提醒（必买清单）。
