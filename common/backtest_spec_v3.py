@@ -11,13 +11,14 @@ from collections import defaultdict
 
 FEE = 0.0016          # 扣费0.16%往返
 HOLD = 3              # 默认持有3日(D+3收盘卖)
-# 实盘达标门槛
+# 实盘达标门槛（2026-12-19 修正：取消胜率/净期望上限，按用户确认标准）
 GATE = dict(
-    win_lo=50.0, win_hi=55.0,     # ① 扣费后胜率 50~55%
-    exp_lo=0.3, exp_hi=1.0,       # ② 单笔净期望 +0.3~+1%
+    win_lo=55.0,                  # ① 扣费后胜率 >55%（无上限）
+    exp_lo=0.3,                   # ② 单笔净期望 ≥+0.3%（无上限）
     t_min=2.0,                    # ③ t统计 >2
     ann_excess_min=10.0,          # ⑤ 年化超额 >10%
-    # ④ 跨月稳定、⑥ 最大回撤为定性判定，见 evaluate()
+    # ④ 跨月稳定：正期望月占比≥60%（最差月与月胜率标准差作参考输出）
+    # ⑥ 最大回撤：组合口径 >-20%
 )
 
 def net_return(buy, sell, fee=FEE):
@@ -83,10 +84,10 @@ def evaluate(samples, years=2, universe_count=None, signals_per_code=None,
 
     # 逐条达标判定
     j = {}
-    j['①胜率'] = GATE['win_lo'] <= win <= GATE['win_hi']
-    j['②净期望'] = GATE['exp_lo'] <= exp <= GATE['exp_hi']
+    j['①胜率'] = win > GATE['win_lo']
+    j['②净期望'] = exp >= GATE['exp_lo']
     j['③t统计'] = t > GATE['t_min']
-    j['④跨月稳定'] = (m_pos >= 0.6 * len(monthly)) and (worst_month > -2.0) if monthly else False
+    j['④跨月稳定'] = (m_pos >= 0.6 * len(monthly)) if monthly else False
     j['⑤年化超额'] = ann_excess > GATE['ann_excess_min']
     j['⑥最大回撤'] = mdd > -20.0   # 可控：组合口径回撤不深于-20%
 
@@ -99,8 +100,8 @@ def evaluate(samples, years=2, universe_count=None, signals_per_code=None,
         print('样本数 %d | 区间 %d年 | 全样本校验: %s' % (len(samples), years, '✓合规' if ok else '✗作废'))
         for p in problems:
             print('   ✗', p)
-        print('① 扣费后胜率 : %.2f%%  [%s] 门槛50~55%%' % (win, '✓' if j['①胜率'] else '✗'))
-        print('② 单笔净期望 : %+.3f%% [%s] 门槛+0.3~+1%%' % (exp, '✓' if j['②净期望'] else '✗'))
+        print('① 扣费后胜率 : %.2f%%  [%s] 门槛>55%%' % (win, '✓' if j['①胜率'] else '✗'))
+        print('② 单笔净期望 : %+.3f%% [%s] 门槛≥+0.3%%' % (exp, '✓' if j['②净期望'] else '✗'))
         print('③ t统计      : %.3f  [%s] 门槛>2' % (t, '✓' if j['③t统计'] else '✗'))
         print('④ 跨月稳定   : 正期望月%d/%d 最差月%.2f%% [%s]' % (m_pos, len(monthly), worst_month, '✓' if j['④跨月稳定'] else '✗'))
         print('⑤ 年化超额   : %+.2f%% [%s] 门槛>10%%' % (ann_excess, '✓' if j['⑤年化超额'] else '✗'))

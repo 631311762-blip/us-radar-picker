@@ -13,7 +13,7 @@
   "回撤口径": "6仓等权组合（满仓跳过，按卖出日结算）"
  },
  "全样本_2024-06_2026-12": {
-  "qualified": false,
+  "qualified": true,
   "full_sample_ok": true,
   "problems": [],
   "win": 57.0342,
@@ -26,10 +26,10 @@
   "m_total": 30.0,
   "worst_month": -8.1256,
   "judgments": {
-   "①胜率": false,
-   "②净期望": false,
+   "①胜率": true,
+   "②净期望": true,
    "③t统计": true,
-   "④跨月稳定": false,
+   "④跨月稳定": true,
    "⑤年化超额": true,
    "⑥最大回撤": true
   },
@@ -37,7 +37,7 @@
   "mdd_accepted": 236
  },
  "子区间_2025-01_2026-12": {
-  "qualified": false,
+  "qualified": true,
   "full_sample_ok": true,
   "problems": [],
   "win": 59.2593,
@@ -50,10 +50,10 @@
   "m_total": 23.0,
   "worst_month": -5.4586,
   "judgments": {
-   "①胜率": false,
-   "②净期望": false,
+   "①胜率": true,
+   "②净期望": true,
    "③t统计": true,
-   "④跨月稳定": false,
+   "④跨月稳定": true,
    "⑤年化超额": true,
    "⑥最大回撤": true
   },
@@ -77,10 +77,10 @@
    "m_total": 28.0,
    "worst_month": -8.5525,
    "judgments": {
-    "①胜率": false,
-    "②净期望": false,
+    "①胜率": true,
+    "②净期望": true,
     "③t统计": true,
-    "④跨月稳定": false,
+    "④跨月稳定": true,
     "⑤年化超额": true,
     "⑥最大回撤": true
    },
@@ -103,8 +103,8 @@
    "m_total": 21.0,
    "worst_month": -13.986,
    "judgments": {
-    "①胜率": false,
-    "②净期望": false,
+    "①胜率": true,
+    "②净期望": true,
     "③t统计": false,
     "④跨月稳定": false,
     "⑤年化超额": true,
