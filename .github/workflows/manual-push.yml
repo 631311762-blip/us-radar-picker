@@ -1,0 +1,55 @@
+name: 手动自定义推送（紧急补发/复盘）
+
+on:
+  workflow_dispatch:
+    inputs:
+      title_b64:
+        description: "标题的 base64（UTF-8）"
+        required: true
+      body_b64:
+        description: "正文 markdown 的 base64（UTF-8）"
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  push:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: 解码并推送（PushPlus + Server酱）
+        env:
+          PUSHPLUS_TOKEN: ${{ secrets.PUSHPLUS_TOKEN }}
+          SERVERCHAN_SENDKEY: ${{ secrets.SERVERCHAN_SENDKEY }}
+          TITLE_B64: ${{ inputs.title_b64 }}
+          BODY_B64: ${{ inputs.body_b64 }}
+        run: |
+          python3 - <<'PY'
+          import os, base64, json, urllib.request, urllib.parse
+          title = base64.b64decode(os.environ["TITLE_B64"]).decode("utf-8")
+          body = base64.b64decode(os.environ["BODY_B64"]).decode("utf-8")
+          print("标题:", title)
+          # PushPlus
+          tok = os.environ.get("PUSHPLUS_TOKEN", "").strip()
+          if tok:
+              try:
+                  data = json.dumps({"token": tok, "title": title, "content": body, "template": "markdown"}).encode()
+                  req = urllib.request.Request("https://www.pushplus.plus/send", data=data,
+                        headers={"Content-Type": "application/json"}, method="POST")
+                  r = json.loads(urllib.request.urlopen(req, timeout=20).read().decode())
+                  print("PushPlus:", r.get("code"), r.get("msg"))
+              except Exception as e:
+                  print("PushPlus ERR:", e)
+          # Server酱
+          key = os.environ.get("SERVERCHAN_SENDKEY", "").strip()
+          if key:
+              try:
+                  data = urllib.parse.urlencode({"title": title, "desp": body}).encode()
+                  req = urllib.request.Request("https://sctapi.ftqq.com/%s.send" % key, data=data,
+                        headers={"Content-Type": "application/x-www-form-urlencoded"}, method="POST")
+                  r = urllib.request.urlopen(req, timeout=20).read().decode()
+                  print("Server酱:", r[:200])
+              except Exception as e:
+                  print("Server酱 ERR:", e)
+          PY
