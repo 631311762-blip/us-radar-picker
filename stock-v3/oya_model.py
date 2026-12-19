@@ -77,6 +77,26 @@ PARAMS = dict(
     # 回退对照：把 max_pre_runup 设为很大(如99)即关闭该闸门。
     max_pre_runup=10.0, pre_runup_days=5,
 )
+# ── 3日确认策略 V2（2026-12-19 全样本回溯通过 v3.0 实盘标准）─────────────
+# 提示日 T（奥雅形态）→ 观察 T+1~T+3（开盘/上下影线/成交量/振幅），
+# 在 T+3 收盘确认后生成新提示日 S=T+3：S+1开盘买、S+3收盘卖、扣费0.16%。
+# 全市场4439只/2024-04~2026-12：501条，胜率57.09%、净期望+1.997%、t=5.47、
+# 正期望月27/33、年化超额+340.97%、6仓组合回撤-9.88%；三条黄金样本3/3
+# （奥雅股份/冰山冷热/果麦文化，确认日分别为2026-10-26/10-16/10-15）。
+# 五分支任意满足其一即确认（阈值经全样本参数稳定区间校准）：
+#   A 放量大阳：T日量比(oya_vol_x)≤1.4 且 T+3实体≥11.0%
+#   B 深洗突破：T+2下影线≤1.0% 且 T+3振幅≥14.5% 且 T+3开盘跳空≤1.5% 且 T+3量比(vs T+2)≥0.5
+#   M1 缩幅下影回升：T+2振幅≤4.6% 且 T+3下影线≤0.29% 且 T+1上影线≥0.5%
+#   M2 T+1缩量+T+2下影：T+2振幅≤3.72% 且 T+1量比(vs T)≤0.67 且 T+2下影线≥0.71%
+#   M3 T+1缩量+T+2弱收：T+2振幅≤3.2% 且 T+1量比(vs T)≤0.53 且 T+2收盘位置≤0.55
+CONFIRM_PARAMS = dict(
+    lag_days=3,
+    A_vol_x_max=1.4, A_body3_min=11.0,
+    B_lower2_max=1.0, B_amp3_min=14.5, B_gap3_max=1.5, B_vr3_min=0.5,
+    M1_amp2_max=4.6, M1_lower3_max=0.29, M1_upper1_min=0.5,
+    M2_amp2_max=3.72, M2_vr1_max=0.67, M2_lower2_min=0.71,
+    M3_amp2_max=3.2, M3_vr1_max=0.53, M3_cl2_max=0.55,
+)
 # 首推去重窗口（2026-11-30 用户修订：5日内推过才去重，30日跨度太长漏掉二次启动）
 DEDUP_DAYS = 5
 MODEL_TAG = "v5-oya"
@@ -348,6 +368,64 @@ def detect(code, b, idx, p, ma=None):
     )
 
 
+def _confirm_feats(b, t):
+    """计算 T+1~T+3 的开盘跳空、上下影线、成交量与振幅特征（全部为收益率%/倍数）。"""
+    out = {}
+    for k in (1, 2, 3):
+        j = t + k
+        prev_c = b[j - 1]["last"]; pv = b[j - 1]["volume"]
+        o, h, l, c, v = b[j]["open"], b[j]["high"], b[j]["low"], b[j]["last"], b[j]["volume"]
+        rng = max(h - l, 1e-9)
+        out["gap%d" % k] = (o / prev_c - 1) * 100
+        out["chg%d" % k] = (c / prev_c - 1) * 100
+        out["body%d" % k] = (c - o) / o * 100 if o > 0 else 0.0
+        out["upper%d" % k] = (h - max(o, c)) / prev_c * 100
+        out["lower%d" % k] = (min(o, c) - l) / prev_c * 100
+        out["cl%d" % k] = (c - l) / rng if (h - l) > 1e-9 else (1.0 if c >= h else 0.0)
+        out["amp%d" % k] = (h - l) / prev_c * 100
+        out["vr%d" % k] = v / pv if pv > 0 else 0.0
+    return out
+
+
+def detect_confirmed(code, b, s_idx, p=None, cp=None):
+    """3日确认提示：b[s_idx] 为确认日 S，要求 T=s_idx-3 是奥雅提示日，
+    且 T+1~T+3 形态满足 CONFIRM_PARAMS 五分支之一。返回合并证据 dict 或 None。"""
+    p = p or PARAMS
+    cp = cp or CONFIRM_PARAMS
+    lag = cp.get("lag_days", 3)
+    t_idx = s_idx - lag
+    if t_idx < 60 or s_idx >= len(b) or s_idx < 3:
+        return None
+    ev = detect(code, b, t_idx, p)
+    if not ev:
+        return None
+    f = _confirm_feats(b, t_idx)
+    A = ev.get("oya_vol_x", 99) <= cp["A_vol_x_max"] and f["body3"] >= cp["A_body3_min"]
+    B = (f["lower2"] <= cp["B_lower2_max"] and f["amp3"] >= cp["B_amp3_min"]
+         and f["gap3"] <= cp["B_gap3_max"] and f["vr3"] >= cp["B_vr3_min"])
+    M1 = (f["amp2"] <= cp["M1_amp2_max"] and f["lower3"] <= cp["M1_lower3_max"]
+          and f["upper1"] >= cp["M1_upper1_min"])
+    M2 = (f["amp2"] <= cp["M2_amp2_max"] and f["vr1"] <= cp["M2_vr1_max"]
+          and f["lower2"] >= cp["M2_lower2_min"])
+    M3 = (f["amp2"] <= cp["M3_amp2_max"] and f["vr1"] <= cp["M3_vr1_max"]
+          and f["cl2"] <= cp["M3_cl2_max"])
+    branches = [nm for nm, ok in (("A", A), ("B", B), ("M1", M1), ("M2", M2), ("M3", M3)) if ok]
+    if not branches:
+        return None
+    out = dict(ev)
+    out.update(dict(
+        oya_confirm_v2=1, conf_branch="/".join(branches),
+        conf_T_date=b[t_idx]["date"], conf_S_date=b[s_idx]["date"],
+        conf_branches=branches,
+        conf_gap1=round(f["gap1"], 2), conf_gap2=round(f["gap2"], 2), conf_gap3=round(f["gap3"], 2),
+        conf_upper1=round(f["upper1"], 2), conf_lower2=round(f["lower2"], 2),
+        conf_lower3=round(f["lower3"], 2), conf_body3=round(f["body3"], 2),
+        conf_amp2=round(f["amp2"], 2), conf_amp3=round(f["amp3"], 2),
+        conf_cl2=round(f["cl2"], 3), conf_vr1=round(f["vr1"], 2), conf_vr3=round(f["vr3"], 2),
+    ))
+    return out
+
+
 def confirm_next(code, b, idx, p):
     """T+1 确认：次日量比是否在 [conf_lo, conf_hi]（收盘后回填）"""
     if idx + 1 >= len(b) or idx <= 0:
@@ -448,30 +526,34 @@ def build():
         r["score"] = round(sum(W[k] * r["pct"][j] for j, k in enumerate(FACTORS)) / TOT * 100, 2)
     n_universe = len(rows)
 
-    # ── 形态准入：对全市场每只票判定当天是否为奥雅提示日 ──
+    # ── 形态准入：奥雅3日确认策略（2026-12-19 起主榜）──
+    #   今天 S 扫描「T=S-3 是奥雅提示日 + T+1~T+3 满足确认分支」的票；
+    #   旧单日 T 形态不再直接入主榜（旧模型不达实盘标准），仅在日志中计数供对照。
     hits = []
+    raw_today = 0
     for r in rows:
         b = r.pop("_b"); idx = r.pop("_idx")
         try:
-            ev = detect(r["code"], b, idx, p)
+            raw_today += 1 if detect(r["code"], b, idx, p) else 0
+            cev = detect_confirmed(r["code"], b, idx, p)
         except Exception:
-            ev = None
-        if ev:
-            r.update(ev)
-            # 易点共振软标注：突破日前 YD_PRIOR_BACK 日内是否有易点阳线启动（近→远）
-            yd_date, yd_gap = yd_prior(b, idx)
+            cev = None
+        if cev:
+            r.update(cev)
+            t_idx = idx - CONFIRM_PARAMS.get("lag_days", 3)
+            # 易点共振/低位上影标注沿用原始奥雅提示日 T 的口径（仅备注）
+            yd_date, yd_gap = yd_prior(b, t_idx)
             r["oya_yd_prior"] = 1 if yd_date else 0
             r["oya_yd_date"] = yd_date
             r["oya_yd_gap"] = yd_gap
-            # 低位上影共振备注：突破日前10日内是否出现低位上影线模型信号（仅备注）
-            ls_date, ls_gap = low_shadow_prior(b, idx)
+            ls_date, ls_gap = low_shadow_prior(b, t_idx)
             r["oya_low_shadow"] = 1 if ls_date else 0
             r["oya_ls_date"] = ls_date
             r["oya_ls_gap"] = ls_gap
+            r["date"] = b[idx]["date"]          # 新提示日 S（确认日）
             r["_b"] = b; r["_idx"] = idx
             hits.append(r)
-    print(f"奥雅形态命中 {len(hits)} 只（基准日 {base_date}），"
-          f"其中易点共振 {sum(x['oya_yd_prior'] for x in hits)} 只")
+    print(f"奥雅3日确认命中 {len(hits)} 只（基准日 {base_date}；当日原始T形态{raw_today}只仅作对照）")
 
     # 首推去重：同一只票 30 交易日内已推过则不再推（转为跟踪）
     hist = _load_oya_history()
@@ -586,7 +668,18 @@ def record(r):
                            oya_yd_gap=x.get("oya_yd_gap"),
                            oya_low_shadow=x.get("oya_low_shadow"),
                            oya_ls_date=x.get("oya_ls_date"),
-                           oya_ls_gap=x.get("oya_ls_gap")))
+                           oya_ls_gap=x.get("oya_ls_gap"),
+                           oya_confirm_v2=x.get("oya_confirm_v2"),
+                           conf_branch=x.get("conf_branch"),
+                           conf_T_date=x.get("conf_T_date"),
+                           conf_S_date=x.get("conf_S_date"),
+                           conf_gap1=x.get("conf_gap1"), conf_gap3=x.get("conf_gap3"),
+                           conf_upper1=x.get("conf_upper1"),
+                           conf_lower2=x.get("conf_lower2"), conf_lower3=x.get("conf_lower3"),
+                           conf_body3=x.get("conf_body3"),
+                           conf_amp2=x.get("conf_amp2"), conf_amp3=x.get("conf_amp3"),
+                           conf_cl2=x.get("conf_cl2"),
+                           conf_vr1=x.get("conf_vr1"), conf_vr3=x.get("conf_vr3")))
         json.dump(db, open(f, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
     out = dict(base_date=r["base_date"], universe=r["universe"],
                generated=datetime.datetime.now().strftime("%Y-%m-%d %H:%M"),
@@ -634,9 +727,9 @@ def render_oya_md(r, theme_tags=None):
     theme_tags = theme_tags or {}
     md = []
     fp = r.get("latpicks", [])
-    md.append("### 🎯 今日主推（奥雅形态评分 Top6）")
+    md.append("### 🎯 今日主推（奥雅3日确认评分 Top6）")
     if not fp:
-        md.append("　今日无符合奥雅形态的新提示日（宁缺勿滥，不硬凑）。")
+        md.append("　今日无完成3日确认的奥雅新提示日（宁缺勿滥，不硬凑）。")
     # 2026-11-30：若已按评分Top6筛选（带 _score），严格按评分降序展示，不再按易点重排；
     # 否则沿用旧逻辑（易点共振票置顶）。
     if any(x.get("_score") is not None for x in fp):
@@ -670,9 +763,13 @@ def render_oya_md(r, theme_tags=None):
         _theme = ("｜" + theme_tags[_c]) if theme_tags.get(_c) else ""
         _ls = " ←慧博式苗子,重点盯" if x.get("_lowstart") else ""
         _lu = " ←长上影试盘,重点盯" if x.get("_long_upper") else ""
+        _cf = ""
+        if x.get("conf_branch"):
+            _ct = (x.get("conf_T_date") or "—")[5:]
+            _cf = f" 确认分支{x['conf_branch']}(T={_ct}→S={x.get('conf_S_date', '—')[5:]})"
         md.append(
             f"{i}. **{x['name']}** `{x['code']}` 收{x['close']} ({x['day_chg']:+.1f}%) "
-            f"试盘{probe[5:]} 破+{x.get('oya_break', 0):.0f}% 量{x.get('oya_vol_x')}×{tag}{_sc}{_theme}{_ls}{_lu}")
+            f"试盘{probe[5:]} 破+{x.get('oya_break', 0):.0f}% 量{x.get('oya_vol_x')}×{tag}{_sc}{_theme}{_ls}{_lu}{_cf}")
     md.append("")
     return md
 

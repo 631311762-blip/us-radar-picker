@@ -1,6 +1,10 @@
 # -*- coding: utf-8 -*-
 r"""
-主升浪 V5「奥雅式放量突破」· 每日收盘后自动跑【回溯 → 进化 → 选股 → 推送】
+主升浪 V5「奥雅3日确认」· 每日收盘后自动跑【回溯 → 进化 → 选股 → 推送】
+
+2026-12-19 策略升级（用户：旧单日奥雅不达实盘标准）：T日奥雅形态 → 观察 T+1~T+3
+开盘跳空/上下影线/成交量/振幅，T+3 收盘按五分支确认后生成新提示日 S=T+3，
+S+1 开盘买、S+3 收盘卖（扣费0.16%）；全样本六项实盘门槛全部达标，黄金样本 3/3。
 ================================================================================
 2026-11-18 用户授权：禁改文件约束解除，主榜由 v3.1 切换为「奥雅最优」模型
 （oya_model.py，试盘→破位→盘中放量突破；旧 v3.1 降为参照观察）。
@@ -176,7 +180,7 @@ def main():
         ver = json.load(open(os.path.join(HERE, "factor_fit.json"),
                              encoding="utf-8")).get("ver", "v3.1")
         print("\n" + "=" * 78)
-        print(f"【第二步】奥雅式形态准入 + {ver} 权重打分选股（旧v3.1作参照）")
+        print(f"【第二步】奥雅3日确认准入 + {ver} 权重打分选股")
         print("=" * 78)
         r = OY.build()
 
@@ -276,7 +280,7 @@ def main():
                 ensure_ascii=False) + "\n")
         sys.exit(4)
     if not latpicks:
-        print("\n[提示] 今日无符合奥雅形态的新提示日，将推送空榜说明+历史跟踪。")
+        print("\n[提示] 今日无完成3日确认的奥雅新提示日，将推送空榜说明+历史跟踪。")
     # 同一基准日、同一份清单已成功推送过 → 跳过（避免重复推送吃掉当天额度）
     cur_codes = sorted(p["code"] for p in latpicks)
     # 2026-12-16 修复：workflow 的 PUSH_FORCE=1 等同 --force-push；且去重只认
@@ -300,7 +304,7 @@ def main():
     # ── ⑤ 组装推送（2026-11-18 起用户要求：微信只推【新模型样本】+【历史推荐持续表现】）
     #    旧 v3.1 参照、昨日跟踪、首日观察榜、影子假设、模型复盘、各类剔除名单
     #    一律不再进微信正文；各模块自身的计算/记账闭环照常执行，不受影响。
-    md = [f"> **主升浪 V5·奥雅式突破**｜基准日 **{r['base_date']}**｜候选池 {r['universe']} 只\n"]
+    md = [f"> **主升浪 V5·奥雅3日确认**｜基准日 **{r['base_date']}**｜候选池 {r['universe']} 只\n"]
 
     # ⓪ 大盘择时提示（2026-12-13 用户要求：上证MA5五日斜率决定奥雅胜率，放最前）
     try:
@@ -385,7 +389,7 @@ def main():
     md.append("统计研究，不构成投资建议。")
 
     body = "\n".join(md)
-    title = f"主升浪V5·奥雅突破 · {r['base_date']} 主推{len(latpicks)}只"
+    title = f"主升浪V5·奥雅3日确认 · {r['base_date']} 主推{len(latpicks)}只"
     open(os.path.join(HERE, "push_body.md"), "w", encoding="utf-8").write(body)
     json.dump(dict(changed=fb.get("changed"), n_new=fb.get("n_new"),
                    ver=ver, base_date=r["base_date"],

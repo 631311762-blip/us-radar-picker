@@ -293,9 +293,9 @@ def scan_hits(base):
         if not idxs:
             continue
         idx = idxs[0]
-        ma = O.volma20(b)
         try:
-            ev = O.detect(code, b, idx, P, ma)
+            # 2026-12-19 主榜切换为奥雅3日确认（S=base），评分扫描同步用确认口径
+            ev = O.detect_confirmed(code, b, idx, P)
         except Exception:
             ev = None
         if not ev:
