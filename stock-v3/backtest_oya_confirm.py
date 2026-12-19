@@ -5,6 +5,9 @@
 ==========================================
 策略：提示日 T（奥雅形态）→ 观察 T+1~T+3 的开盘跳空、上下影线、成交量、振幅 →
 T+3 收盘确认生成新提示日 S=T+3 → S+1 开盘买、S+3 收盘卖、扣费 0.16%。
+V2.1（2026-12-19）：新增 C 强势延续分支（T+1跳空≥4% 且 T+3跳空≥1% 且 T+3实体≥2%），
+覆盖光线传媒/合富中国/志特新材等主升加速样本；并附 5 只新增强势样本回归诊断
+（志特新材因 lixin_exclude 立信审计名单不在全市场样本池，仅做规则直接验证）。
 
 口径（common/BACKTEST_SPEC_v3.md）：
   · 样本池：common/state/universe.json 全市场（已剔 ST/立信/监管/次新）
@@ -45,6 +48,14 @@ GOLDEN = [
     ("000530", "2026-10-13", "冰山冷热"),
     ("301052", "2026-10-12", "果麦文化"),
 ]
+# 新增强势样本（20日最高浮盈 +218%~+264%，2026-12-19 用户补充）
+STRONG = [
+    ("300251", "2025-02-05", "光线传媒"),
+    ("603122", "2025-10-28", "合富中国"),
+    ("300986", "2026-01-05", "志特新材"),
+    ("920725", "2026-05-25", "惠丰钻石"),
+    ("920576", "2025-12-08", "天力复合"),
+]
 
 
 def load_all():
@@ -63,7 +74,7 @@ def load_all():
     df = df.drop_duplicates(["code", "date"]).sort_values(["code", "date"])
     uni = json.load(open(os.path.join(REPO, "common/state/universe.json"), encoding="utf-8"))
     codes = {str(u["code"]).zfill(6): u.get("name", "") for u in uni}
-    return df[df["code"].isin(codes)], codes
+    return df, codes
 
 
 def scan_all(df, codes, hs_open, hs_close):
@@ -152,7 +163,8 @@ def evaluate(rows, years, universe_count, verbose=False):
 
 def main():
     t0 = time.time()
-    df, codes = load_all()
+    df_all, codes = load_all()
+    df = df_all[df_all["code"].isin(codes)]
     hs = json.load(open(os.path.join(REPO, "common/state/hs300_daily.json"), encoding="utf-8"))["data"]
     hs_open = {x["date"]: x["open"] for x in hs}
     hs_close = {x["date"]: x["close"] for x in hs}
@@ -167,7 +179,7 @@ def main():
     sub = evaluate(sub_rows, 2.0, len(codes), verbose=True)
 
     branch = {}
-    for b in ("A", "B", "M1", "M2", "M3"):
+    for b in ("A", "B", "C", "M1", "M2", "M3"):
         br = [r for r in rows if b in r["conf_branches"]]
         if br:
             branch[b] = evaluate(br, max(2.0, years), len(codes))
@@ -193,6 +205,40 @@ def main():
         if g["命中"]:
             g["确认日命中"] = (g["代码"], g["确认日S"]) in got_s
 
+    # 新增强势样本回归诊断（含池外样本直接验证生产 detect_confirmed）
+    by_code_t = {(r["code"], r["T"]): r for r in rows}
+    strong = []
+    for code, tday, nm in STRONG:
+        g = df_all[df_all["code"] == code].sort_values("date")
+        bars_s = [dict(date=r.date, open=float(r.open), high=float(r.high), low=float(r.low),
+                       last=float(r.close), close=float(r.close), volume=float(r.volume))
+                  for r in g.itertuples()]
+        direct = None
+        if tday in [z["date"] for z in bars_s]:
+            ti = [z["date"] for z in bars_s].index(tday)
+            if ti + 3 < len(bars_s):
+                direct = om.detect_confirmed(code, bars_s, ti + 3)
+        r = by_code_t.get((code, tday))
+        item = {
+            "代码": code, "名称": nm, "原始提示日T": tday,
+            "在样本池": code in codes,
+            "规则直接命中": bool(direct),
+            "确认分支": direct["conf_branch"] if direct else None,
+            "确认日S": direct["conf_S_date"] if direct else None,
+        }
+        if r:
+            item.update({"净收益": r["ret"], "买入日": r["buy_date"], "卖出日": r["sell_date"]})
+        if direct and "确认日S" in item and item["确认日S"] in [z["date"] for z in bars_s]:
+            si = [z["date"] for z in bars_s].index(item["确认日S"])
+            if si + 3 < len(bars_s) and bars_s[si + 1]["open"] > 0:
+                item["净收益"] = round(
+                    (bars_s[si + 3]["last"] / bars_s[si + 1]["open"] - 1) * 100 - spec.FEE * 100, 4)
+                item["买入日"] = bars_s[si + 1]["date"]
+                item["卖出日"] = bars_s[si + 3]["date"]
+        if not item["在样本池"]:
+            item["说明"] = "不在 universe.json（lixin_exclude 立信审计名单剔除），仅规则直接验证，不计入全样本"
+        strong.append(item)
+
     monthly = defaultdict(list)
     for r in rows:
         monthly[r["S"][:7]].append(r["ret"])
@@ -200,7 +246,7 @@ def main():
                    key=lambda x: x[2])[:6]
 
     out = {
-        "模型": "奥雅式突破", "版本": "V2-3日确认（2026-12-19）",
+        "模型": "奥雅式突破", "版本": "V2.1-3日确认含强势延续（2026-12-19）",
         "脚本": "stock-v3/backtest_oya_confirm.py",
         "生产函数": "oya_model.detect_confirmed (stock-v3/oya_model.py)",
         "规范": "common/BACKTEST_SPEC_v3.md + common/backtest_spec_v3.py（2026-12-19修正标准）",
@@ -211,6 +257,7 @@ def main():
             "分支": {
                 "A": "T日量比≤1.4 且 T+3实体≥11.0%",
                 "B": "T+2下影线≤1.0% 且 T+3振幅≥14.5% 且 T+3开盘跳空≤1.5% 且 T+3量比(T+3/T+2)≥0.5",
+                "C": "T+1开盘跳空≥4.0% 且 T+3开盘跳空≥1.0% 且 T+3实体≥2.0%（强势延续）",
                 "M1": "T+2振幅≤4.6% 且 T+3下影线≤0.29% 且 T+1上影线≥0.5%",
                 "M2": "T+2振幅≤3.72% 且 T+1量比(T+1/T)≤0.67 且 T+2下影线≥0.71%",
                 "M3": "T+2振幅≤3.2% 且 T+1量比(T+1/T)≤0.53 且 T+2收盘位置≤0.55",
@@ -232,10 +279,13 @@ def main():
         "最差月前6": [{"月": k, "n": n, "均净收益": m} for k, n, m in worst],
         "黄金样本回归": gold,
         "黄金样本通过": sum(1 for g in gold if g["命中"]),
+        "强势样本回归": strong,
+        "强势样本规则命中": sum(1 for g in strong if g["规则直接命中"]),
     }
     path = os.path.join(REPO, "stock-v3/oya_confirm_v2_result.json")
     json.dump(out, open(path, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
-    print("saved", path, "golden", out["黄金样本通过"], "/", len(GOLDEN))
+    print("saved", path, "golden", out["黄金样本通过"], "/", len(GOLDEN),
+          "strong", out["强势样本规则命中"], "/", len(STRONG))
 
 
 if __name__ == "__main__":

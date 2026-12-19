@@ -77,15 +77,19 @@ PARAMS = dict(
     # 回退对照：把 max_pre_runup 设为很大(如99)即关闭该闸门。
     max_pre_runup=10.0, pre_runup_days=5,
 )
-# ── 3日确认策略 V2（2026-12-19 全样本回溯通过 v3.0 实盘标准）─────────────
+# ── 3日确认策略 V2.1（2026-12-19 全样本回溯通过 v3.0 实盘标准）───────────
 # 提示日 T（奥雅形态）→ 观察 T+1~T+3（开盘/上下影线/成交量/振幅），
 # 在 T+3 收盘确认后生成新提示日 S=T+3：S+1开盘买、S+3收盘卖、扣费0.16%。
-# 全市场4439只/2024-04~2026-12：501条，胜率57.09%、净期望+1.997%、t=5.47、
-# 正期望月27/33、年化超额+340.97%、6仓组合回撤-9.88%；三条黄金样本3/3
-# （奥雅股份/冰山冷热/果麦文化，确认日分别为2026-10-26/10-16/10-15）。
-# 五分支任意满足其一即确认（阈值经全样本参数稳定区间校准）：
+# 全市场4439只/2024-04~2026-12：529条，胜率57.28%、净期望+2.179%、t=5.64、
+# 正期望月28/33、年化超额+420.72%、6仓组合回撤-8.03%；黄金样本3/3；
+# 新增强势样本（光线传媒/合富中国/惠丰钻石/天力复合/志特新材）全部规则命中
+# （志特新材被 lixin_exclude 立信审计名单剔除，不计入全样本池）。
+# 六分支任意满足其一即确认（阈值经全样本参数稳定区间校准）：
 #   A 放量大阳：T日量比(oya_vol_x)≤1.4 且 T+3实体≥11.0%
 #   B 深洗突破：T+2下影线≤1.0% 且 T+3振幅≥14.5% 且 T+3开盘跳空≤1.5% 且 T+3量比(vs T+2)≥0.5
+#   C 强势延续：T+1开盘跳空≥4.0% 且 T+3开盘跳空≥1.0% 且 T+3实体≥2.0%
+#     （连续跳空高开+实体收强，覆盖光线传媒/合富中国/志特新材等主升加速型；
+#       全样本新增28条，胜率60.71%、净期望+5.44%）
 #   M1 缩幅下影回升：T+2振幅≤4.6% 且 T+3下影线≤0.29% 且 T+1上影线≥0.5%
 #   M2 T+1缩量+T+2下影：T+2振幅≤3.72% 且 T+1量比(vs T)≤0.67 且 T+2下影线≥0.71%
 #   M3 T+1缩量+T+2弱收：T+2振幅≤3.2% 且 T+1量比(vs T)≤0.53 且 T+2收盘位置≤0.55
@@ -93,6 +97,7 @@ CONFIRM_PARAMS = dict(
     lag_days=3,
     A_vol_x_max=1.4, A_body3_min=11.0,
     B_lower2_max=1.0, B_amp3_min=14.5, B_gap3_max=1.5, B_vr3_min=0.5,
+    C_gap1_min=4.0, C_gap3_min=1.0, C_body3_min=2.0,
     M1_amp2_max=4.6, M1_lower3_max=0.29, M1_upper1_min=0.5,
     M2_amp2_max=3.72, M2_vr1_max=0.67, M2_lower2_min=0.71,
     M3_amp2_max=3.2, M3_vr1_max=0.53, M3_cl2_max=0.55,
@@ -403,13 +408,16 @@ def detect_confirmed(code, b, s_idx, p=None, cp=None):
     A = ev.get("oya_vol_x", 99) <= cp["A_vol_x_max"] and f["body3"] >= cp["A_body3_min"]
     B = (f["lower2"] <= cp["B_lower2_max"] and f["amp3"] >= cp["B_amp3_min"]
          and f["gap3"] <= cp["B_gap3_max"] and f["vr3"] >= cp["B_vr3_min"])
+    C = (f["gap1"] >= cp["C_gap1_min"] and f["gap3"] >= cp["C_gap3_min"]
+         and f["body3"] >= cp["C_body3_min"])
     M1 = (f["amp2"] <= cp["M1_amp2_max"] and f["lower3"] <= cp["M1_lower3_max"]
           and f["upper1"] >= cp["M1_upper1_min"])
     M2 = (f["amp2"] <= cp["M2_amp2_max"] and f["vr1"] <= cp["M2_vr1_max"]
           and f["lower2"] >= cp["M2_lower2_min"])
     M3 = (f["amp2"] <= cp["M3_amp2_max"] and f["vr1"] <= cp["M3_vr1_max"]
           and f["cl2"] <= cp["M3_cl2_max"])
-    branches = [nm for nm, ok in (("A", A), ("B", B), ("M1", M1), ("M2", M2), ("M3", M3)) if ok]
+    branches = [nm for nm, ok in (("A", A), ("B", B), ("C", C),
+                                  ("M1", M1), ("M2", M2), ("M3", M3)) if ok]
     if not branches:
         return None
     out = dict(ev)
