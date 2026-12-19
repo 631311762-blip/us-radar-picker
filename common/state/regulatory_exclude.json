@@ -796,11 +796,11 @@
     }
   },
   "window_days": 365,
-  "updated_at": "2026-12-19T04:27:05+08:00",
+  "updated_at": "2026-12-19T15:30:14+08:00",
   "stats": {
-    "universe": 5378,
+    "universe": 5323,
     "mode": "full",
-    "scanned": 665590,
+    "scanned": 665591,
     "new_hits": 132,
     "scan_empty": false,
     "window": "2025-12-19~2026-12-19",

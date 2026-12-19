@@ -1581,17 +1581,17 @@
     "920957": "f10:立信会计师事务所(特殊普通合伙)",
     "920985": "f10:立信会计师事务所(特殊普通合伙)"
   },
-  "updated_at": "2026-12-19T04:00:59+08:00",
+  "updated_at": "2026-12-19T14:49:37+08:00",
   "stats": {
-    "universe": 5378,
-    "f10_hit": 759,
+    "universe": 5323,
+    "f10_hit": 752,
     "ann_mode": "full",
-    "ann_scanned": 427226,
+    "ann_scanned": 427227,
     "ann_candidates": 3239,
     "ann_hit": 22,
     "ann_window": "2026-01-01~2026-12-19",
     "ann_detail": {
-      "notices": 427226,
+      "notices": 427227,
       "candidates": 3239,
       "body_checked": 3343,
       "hits": 24,
