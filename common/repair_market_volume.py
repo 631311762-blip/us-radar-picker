@@ -77,13 +77,24 @@ def main():
     day_meds = deque(maxlen=WINDOW)
     report = {"since": args.since, "apply": args.apply, "days": [],
               "fixed_days": 0, "fixed_rows": 0, "review": []}
-    shards = shard_dates(args.since)
+    shards = shard_dates(None)
+    scanned = 0
     for date, path in shards:
         rows = read_rows(path)
         if not rows:
             continue
         day_median = statistics.median([float(r["volume"]) for r in rows
                                         if r.get("volume") not in (None, "")])
+        if args.since and date < args.since:
+            # 只喂历史（滚动中位数/市场量能），不修不写
+            day_meds.append(day_median)
+            for row in rows:
+                try:
+                    hist[row["code"]].append(float(row["volume"]))
+                except (TypeError, ValueError):
+                    pass
+            continue
+        scanned += 1
         # 整日量纲错（如 2026-11-23 全市场 100 倍）：当日量能中位数相对
         # 最近 20 日市场量能中位数突变 30~300 倍，直接把整片缩放。
         whole = None
@@ -104,15 +115,10 @@ def main():
                 close = float(row["close"])
             except (TypeError, ValueError):
                 continue
-            h = hist[row["code"]]
-            if len(h) < 5:
-                continue
-            med = statistics.median(h)
-            r = ratio(vol, med)
-            if r is None:
-                continue
-            # 独立佐证 1：成交额换算股数（turnover 为元，volume 为手）
-            #   隐含手数 = 成交额 / (收盘价 × 100)，与实际 volume 应≈1:1。
+            # 独立佐证：成交额换算股数（turnover 为元，volume 为手）
+            #   隐含手数 = 成交额 / (收盘价 × 100)，与实际 volume 应≈1:1；
+            #   这是精确校验（成交额本身就是量×价），窗口可放宽到 20~500 倍，
+            #   且不依赖历史（停牌复牌、次新也能识别）。
             try:
                 amt = float(row.get("turnover") or 0)
             except (TypeError, ValueError):
@@ -120,14 +126,22 @@ def main():
             amt_r = None
             if amt > 0 and close > 0:
                 amt_r = vol / (amt / (close * 100.0))
-            # 独立佐证 2：科创板（688/689）在腾讯快照/历史接口返回「股」，
-            #   是本次 100 倍问题的已知来源。
-            is_kcb = row["code"].startswith(("688", "689"))
-            if ((is_kcb or (amt_r is not None and 40 <= amt_r <= 250))
-                    and LO <= r <= HI):
+            if amt_r is not None and 20 <= amt_r <= 500:
                 cand.append((row, 1.0 / 100.0))
-            elif amt_r is not None and 1.0 / HI <= amt_r <= 1.0 / LO:
+                continue
+            if amt_r is not None and 1.0 / 500 <= amt_r <= 1.0 / 20:
                 cand.append((row, 100.0))
+                continue
+            # 无成交额时（历史 K 线路径）退回中位数 + 科创板规则
+            h = hist[row["code"]]
+            if len(h) < 5:
+                continue
+            med = statistics.median(h)
+            r = ratio(vol, med)
+            if r is None:
+                continue
+            if row["code"].startswith(("688", "689")) and LO <= r <= HI:
+                cand.append((row, 1.0 / 100.0))
         action = "none"
         fixed = 0
         if whole:
@@ -152,12 +166,12 @@ def main():
             except (TypeError, ValueError):
                 pass
 
-    report["scanned_days"] = len(shards)
+    report["scanned_days"] = scanned
     os.makedirs(os.path.dirname(AUDIT), exist_ok=True)
     with open(AUDIT, "w", encoding="utf-8") as fh:
         json.dump(report, fh, ensure_ascii=False, indent=2)
     print("[volume] 扫描 %d 个分片，需修正 %d 日 / %d 行（apply=%s）"
-          % (len(shards), report["fixed_days"], report["fixed_rows"], args.apply))
+          % (scanned, report["fixed_days"], report["fixed_rows"], args.apply))
     for d in report["days"][:40]:
         print("  %s 行=%d 修正=%d 方式=%s 候选=%d"
               % (d["date"], d["rows"], d["fixed"], d["action"], d["cand"]))

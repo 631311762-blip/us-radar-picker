@@ -278,11 +278,13 @@ class MarketStore:
                 if amt > 0 and bar["close"] > 0:
                     implied = amt / (bar["close"] * 100.0)
                     if implied > 0:
-                        if 50 <= vol / implied <= 200:
+                        # 成交额是精确校验（成交额=量×价），窗口可放宽到 20~500
+                        # 倍，覆盖“量纲错 × 当日真实放量”的叠加情形。
+                        if 20 <= vol / implied <= 500:
                             bar["volume"] = vol / 100.0
                             fixed += 1
                             continue
-                        if 0.005 <= vol / implied <= 0.02:
+                        if 0.002 <= vol / implied <= 0.05:
                             bar["volume"] = vol * 100.0
                             fixed += 1
                             continue
