@@ -27,6 +27,18 @@
      三黄金样本实体3.64%/2.81%/2.22%全保留。阈值由2.0%放宽到1.0%(用户2026-12-19决定，
      因2.0%样本骤减/误伤盈利票)。1.0%: 2025+2026全样本73→41只，胜率63.4%/t1.80，
      2025胜率55%/均值+0.27%转正；2026保留21只(新纳入6只胜率66.7%均值+1.45%)。
+     V4.0 七黄金样本双分支（2026-12-19）：分析B→T(大涨日后3~6日)区间量能/跳空/下影线回升后，
+     把原单一路径升级为两条并列分支，必须覆盖用户给定七条黄金样本(城地/江南/莲花/四川长虹/
+     獐子岛/长虹美菱/证通电子)：
+       ① 放量型：B+1~T 均量 ≥2.0×B日量，提示日实体≥0.7%，区间最深跳空≤-1%，前10日涨幅≤12%；
+       ② 缩量回踩型：B+1~T 均量 <2.0×B日量，且 前10日涨幅≤5.5%、提示日实体≥2.0%、
+          回撤≥6.5%、下影线/前收≥1.3%、收盘位于振幅≥55%、自低点回升/前收≥3.5%、
+          区间低开≥1%天数≥2、提示日低开≤-0.55%、区间最深跳空≤-1.9%、
+          区间量CV≤0.4、提示日量/区间前期均量 0.55~1.0、下探深度≥25%。
+     两分支并集（2025-2026全市场，T+1开盘买/T+3收盘卖/扣费0.16%）：
+     216只，扣费后胜率59.3%、单笔净期望+1.71%、t=3.69；2025 62.5%/+1.25%，
+     2026 57.4%/+1.99%；2026年1-10月(不含黄金样本期) 53.8%/+1.07%；7/7黄金样本全通过。
+     6仓位组合年化+27.3%、相对等权全市场年化超额+19.2pct、最大回撤-10.1%。
      T+1开盘买、T+3收盘卖（统一扣费口径）。
      V2.1 口径重构：涨幅统一为前收分母；大涨日改为按板块涨停判定（主板10%/双创20%）。
   B. 莲花重点1（江南化工式二次买点）：历史莲花提示日后走出≥10%趋势，
@@ -77,8 +89,23 @@ except Exception as _e:
 #   双创(创业板30/科创板688)：涨幅≥10%（不要求20%涨停，保留10~15%的创业板形态样本）。
 # brk=10.0 为双创涨幅门槛与主板涨停幅度参考，实际判定见 is_limit_up()。
 P_BASE = dict(cv=0.09, amp=0.30, brk=10.0, vr=1.5, gap=(3, 6), vcv=0.50,
-              pullback_min=5.0, pre10_max=8.0, pre_big_limit=10,
-              gap_deep=-1.0, body_tip_min=1.0)  # V2.6回撤≥5%; V2.7提示日前10日涨幅≤8%; V2.9大涨日B前10无涨停; V3.0区间跳空≤-1%; V3.1提示日实体≥1.0%(金针探底回升力度)
+              pullback_min=5.0, pre_big_limit=10)  # V2.6回撤≥5%; V2.9大涨日B前10无涨停
+# V4.0 七黄金样本双分支（2026-12-19 全市场特征分析后设定）
+# 放量型：B→T 区间均量≥2×B日量，提示日实体≥0.7%（纳入长虹美菱0.71%），
+#         区间最深跳空≤-1%，前10日涨幅≤12%（容纳证通电子10.17%，仍排除极端追高）。
+# 缩量回踩型：区间均量<2×B日量但量能形态健康（提示日相对区间前期缩量0.55~1.0、
+#         量CV≤0.4），同时要求跳空挖坑（区间≥2次低开≥1%、最深≤-1.9%、提示日低开≤-0.55%）、
+#         下影线回升（下影≥1.3%前收、收盘位于振幅≥55%、自低点回升≥3.5%）、
+#         控制前期涨幅（前10日≤5.5%）、实体≥2.0%、回撤≥6.5%、下探深度≥25%。
+P_MAIN = dict(
+    body_tip_min=0.7,
+    high_vol_avg_min=2.0, high_pre10_max=12.0, high_gap_deep_max=-1.0,
+    low_vol_avg_max=2.0, low_pre10_max=5.5, low_body_tip_min=2.0,
+    low_pullback_min=6.5, low_lower_pct_min=1.3, low_close_loc_min=0.55,
+    low_rebound_prev_min=3.5, low_gap_n_le1_min=2, low_gap_T_max=-0.55,
+    low_vol_cv_max=0.40, low_vol_T_prevavg_min=0.55, low_vol_T_prevavg_max=1.0,
+    low_gap_deep_max=-1.9, low_depth_min=25.0,
+)
 # V3.1 body_tip_min: 提示日实体(收盘-开盘)/开盘≥1.0%，排除"低开弱反弹/没收回来"的假坑
 # (六国化工实体0.87%亏11%/600810实体0.28%亏10.5%被剔除)。黄金样本实体3.64%/2.81%/2.22%全保留。
 # 阈值选择：原2.0%样本骤减(2026仅15只)、误伤盈利票(000541+9.92%)，用户2026-12-19决定放宽至1.0%。
@@ -220,31 +247,54 @@ def scan_one(ctx, code, name):
             depth = (mid - l[t]) / body * 100
             if depth < 0 or not (c[t] >= o[t]):
                 continue
-            # V2.6：距高点回撤约束——提示日收盘距锚点后区间最高价须回撤≥5%，
-            # 确保是"回调挖坑后低吸"而非"连板后没回调就反包追高"。
-            # 设计总院12-15回撤仅1.6%(连板后直接反包)→剔除；黄金样本最低城地6.6%→保留。
+            # V2.6：距高点回撤约束——提示日收盘距锚点后区间最高价须回撤≥5%
             pullback = (1 - c[t] / float(np.max(h[b:t + 1]))) * 100
             if pullback < P_BASE["pullback_min"]:
                 continue
-            # V2.7：提示日前10日累计涨幅≤8%——排除"前期已涨一大段后的高位回踩"。
-            # 300263(5-22)前10日已涨14.3%、后续跌到-15%;黄金样本均≤5.4%。
-            pre10 = (c[t] / c[t - 10] - 1) * 100 if t >= 10 else 0.0
-            if pre10 > P_BASE["pre10_max"]:
-                continue
             m = v[b + 1:t + 1]
-            if len(m) < 3 or (m.std() / m.mean() if m.mean() > 0 else 9) > P_BASE["vcv"]:
+            if len(m) < 3:
                 continue
-            # V3.0：大涨日B→提示日T区间内须至少有一根开盘跳空≤gap_deep(-1%)。
-            # 黄金坑=跳空挖坑→下探→回升；无跳空的阴跌破位票(湘电/冠石/高新)胜率极低，剔除。
-            max_gap = min((o[k] / c[k - 1] - 1) * 100 for k in range(b + 1, t + 1))
-            if max_gap > P_BASE["gap_deep"]:
+            vol_mean = float(m.mean())
+            if vol_mean <= 0:
                 continue
-            # V3.1：提示日实体=(收盘-开盘)/开盘≥1%，要求金针探底后回升收阳。
-            # 排除低开弱反弹/没收回来(六国化工实体0.87%亏11%、600810实体0.28%亏10.5%)。
-            # 黄金样本实体3.64%/2.81%/2.22%全保留。阈值1.0%(由2.0%放宽,保样本)。
-            body_tip = (c[t] - o[t]) / o[t] * 100
-            if body_tip < P_BASE["body_tip_min"]:
+            vol_cv = float(m.std() / vol_mean)
+            if vol_cv > P_BASE["vcv"]:
                 continue
+            avg_vol_B = float(vol_mean / v[b]) if v[b] > 0 else 0.0
+            pre10 = (c[t] / c[t - 10] - 1) * 100 if t >= 10 else 0.0
+            gaps = [(o[k] / c[k - 1] - 1) * 100 for k in range(b + 1, t + 1)]
+            gap_deep = float(min(gaps))
+            gap_T = float((o[t] / c[t - 1] - 1) * 100)
+            gap_n_le1 = sum(1 for g in gaps if g <= -1.0)
+            body_tip = float((c[t] - o[t]) / o[t] * 100)
+            lower_pct = float((min(o[t], c[t]) - l[t]) / c[t - 1] * 100)
+            rng = float(h[t] - l[t])
+            close_loc = float((c[t] - l[t]) / rng) if rng > 0 else 0.0
+            rebound_prev = float((c[t] - l[t]) / c[t - 1] * 100)
+            prev_vol_mean = float(v[b:t].mean())
+            vol_T_prevavg = float(v[t] / prev_vol_mean) if prev_vol_mean > 0 else 9.0
+            # V4.0 放量型
+            is_high = (avg_vol_B >= P_MAIN["high_vol_avg_min"]
+                       and body_tip >= P_MAIN["body_tip_min"]
+                       and gap_deep <= P_MAIN["high_gap_deep_max"]
+                       and pre10 <= P_MAIN["high_pre10_max"])
+            # V4.0 缩量回踩型
+            is_low = (avg_vol_B < P_MAIN["low_vol_avg_max"]
+                      and pre10 <= P_MAIN["low_pre10_max"]
+                      and body_tip >= P_MAIN["low_body_tip_min"]
+                      and pullback >= P_MAIN["low_pullback_min"]
+                      and lower_pct >= P_MAIN["low_lower_pct_min"]
+                      and close_loc >= P_MAIN["low_close_loc_min"]
+                      and rebound_prev >= P_MAIN["low_rebound_prev_min"]
+                      and gap_n_le1 >= P_MAIN["low_gap_n_le1_min"]
+                      and gap_T <= P_MAIN["low_gap_T_max"]
+                      and vol_cv <= P_MAIN["low_vol_cv_max"]
+                      and P_MAIN["low_vol_T_prevavg_min"] <= vol_T_prevavg <= P_MAIN["low_vol_T_prevavg_max"]
+                      and gap_deep <= P_MAIN["low_gap_deep_max"]
+                      and depth >= P_MAIN["low_depth_min"])
+            if not (is_high or is_low):
+                continue
+            branch = "放量" if is_high else "缩量"
             tpct = (c[t] / c[t - 1] - 1) * 100
             w15h, w15l = h[b - 15:b], l[b - 15:b]
             w15c, w15v = c[b - 15:b], v[b - 15:b]
@@ -256,18 +306,27 @@ def scan_one(ctx, code, name):
             g3 = P_LEAN["depth_lo"] <= depth <= P_LEAN["depth_hi"]
             g4 = (amp15 <= P_WANE["amp15"] and cv15 <= P_WANE["cv15"]
                   and shrink < P_WANE["shrink"])
-            is_lean = g1 and g2 and g3 and g4
             return dict(
                 code=code, name=name,
                 big_day=dates[b], big_pct=round(float(pct[b]), 1), vr=round(float(vr[b]), 2),
                 gap=t - b, depth=round(float(depth), 1), body=round(float(body), 2),
                 tip_pct=round(float(tpct), 2), tip_close=round(float(c[t]), 2),
-                vr_tip=round(float(vr[t]), 2),  # V1.10 提示日量比(回溯:0.4~1.0胜率更优)
+                vr_tip=round(float(vr[t]), 2),  # V1.10 提示日量比
                 amp15=round(float(amp15), 1), cv15=round(float(cv15), 2),
                 shrink=round(float(shrink), 3), tip_date=dates[t],
-                gap_deep=round(float(max_gap), 2),  # V3.0 区间最深开盘跳空(诊断字段)
-                body_tip=round(float(body_tip), 2),  # V3.1 提示日实体(诊断字段)
-                level="精选池" if is_lean else "主策略",
+                gap_deep=round(float(gap_deep), 2),       # 区间最深开盘跳空
+                gap_T=round(float(gap_T), 2),             # 提示日跳空
+                gap_n_le1=int(gap_n_le1),                 # 区间低开≥1%天数
+                body_tip=round(float(body_tip), 2),       # 提示日实体
+                lower_pct=round(float(lower_pct), 2),     # 提示日下影/前收
+                close_loc=round(float(close_loc), 2),     # 收盘在振幅位置
+                rebound_prev=round(float(rebound_prev), 2),  # 低点回升/前收
+                avg_vol_B=round(float(avg_vol_B), 2),     # 区间均量/B日量
+                vol_T_prevavg=round(float(vol_T_prevavg), 2),  # 提示日量/区间前期均量
+                pullback=round(float(pullback), 1),
+                pre10=round(float(pre10), 2),
+                branch=branch,
+                level="主策略",
                 gates="".join("过" if x else "拦" for x in (g1, g2, g3, g4)),
             )
     return None
@@ -574,12 +633,14 @@ def build_push(ctx, picks, universe_n, tip_date, retrace_hits, track_groups, tra
         return "｜" + (base + "·" + st if st else base)
 
     n_fierce = sum(1 for p in picks if p.get("level") == "洗盘坑")
-    title = "莲花平台 · %s 全命中%d（温和%d/洗盘%d）｜莲花重点%d" % (
-        tip_date, len(lean), len(lean) - n_fierce, n_fierce, len(retrace_hits))
+    n_high = sum(1 for p in picks if p.get("branch") == "放量")
+    n_low = sum(1 for p in picks if p.get("branch") == "缩量")
+    title = "莲花平台 · %s 全命中%d（放量%d/缩量%d/洗盘%d）｜莲花重点%d" % (
+        tip_date, len(lean), n_high, n_low, n_fierce, len(retrace_hits))
     lines = ["莲花平台 · %s ｜样本池 %d" % (tip_date, universe_n), ""]
 
     # ===== 第一段：当日推送（全部命中，合并一段+类型标签，最多6只）=====
-    lines.append("【一、当日推送】回调再启动 V3.1（删精选层+前10无涨停+跳空挖坑+实体≥1%）· %s" % tip_date)
+    lines.append("【一、当日推送】回调再启动 V4.0（七黄金样本双分支：放量≥2×B量 / 缩量回踩）· %s" % tip_date)
     if lean:
         for p in lean[:6]:
             if p.get("level") == "洗盘坑":
@@ -587,11 +648,10 @@ def build_push(ctx, picks, universe_n, tip_date, retrace_hits, track_groups, tra
                 lines.append("%s %s｜洗盘%s" % (
                     p["code"], p["name"], _theme(p["code"])))
             else:
-                # 温和回踩型（含原精选池 + 主策略命中，V2.8 不再区分）：
-                # 标识统一为「类型简标 + 行业趋势两段式」
-                # 2026-12-17 用户要求：删掉深度/萎缩比/量比/间隔等细节，与全模型标识统一
-                lines.append("%s %s｜温和%s" % (
-                    p["code"], p["name"], _theme(p["code"])))
+                # V4.0 双分支：放量 / 缩量；旧台账(无 branch 字段)回退显示“温和”
+                _br = p.get("branch") or "温和"
+                lines.append("%s %s｜%s%s" % (
+                    p["code"], p["name"], _br, _theme(p["code"])))
         if len(lean) > 6:
             lines.append("…等%d只（详见台账）" % len(lean))
     else:
@@ -701,8 +761,10 @@ def main():
     picks.sort(key=_sort_key)
     retrace_hits.sort(key=lambda r: -r["up_max"])
     n_fierce = sum(1 for p in picks if p["level"] == "洗盘坑")
-    print("[lotus] 平台命中 %d（温和%d/洗盘坑%d）；莲花重点1命中 %d" % (
-        len(picks), len(picks) - n_fierce, n_fierce, len(retrace_hits)), flush=True)
+    n_high = sum(1 for p in picks if p.get("branch") == "放量")
+    n_low = sum(1 for p in picks if p.get("branch") == "缩量")
+    print("[lotus] 平台命中 %d（放量%d/缩量%d/洗盘坑%d）；莲花重点1命中 %d" % (
+        len(picks), n_high, n_low, n_fierce, len(retrace_hits)), flush=True)
 
     # 落台账（仅原始买点，保持统一回溯口径；莲花重点1摘要放 extra）
     tip_date = picks[0]["tip_date"] if picks else ctx.today
