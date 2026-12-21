@@ -617,13 +617,13 @@
     }
   },
   "window_days": 365,
-  "updated_at": "2026-12-21T16:17:04+08:00",
+  "updated_at": "2026-12-21T22:24:45+08:00",
   "stats": {
     "mode": "incremental",
-    "scanned": 13216,
-    "new_hits": 6,
+    "scanned": 38660,
+    "new_hits": 13,
     "scan_empty": false,
-    "window": "2026-12-11~2026-12-21",
+    "window": "2026-11-22~2026-12-22",
     "auto_excluded": 85,
     "manual_veto": 3,
     "total_excluded": 86

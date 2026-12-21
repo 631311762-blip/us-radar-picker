@@ -45,7 +45,10 @@ import common_lib as cm
 import lixin as lx
 
 GOV_JSON = os.path.join(cm.STATE_DIR, "governance_exclude.json")
+WARN_JSON = os.path.join(cm.STATE_DIR, "governance_warning.json")
 WINDOW_DAYS = 365
+WARN_WINDOW_DAYS = 30          # 股东司法处置前兆：近30天滚动
+WARN_HIGH_LEVEL = 2            # 近30天≥2次前兆公告 → 🔴高危（不做物理剔除，仅标注）
 INCREMENT_DAYS = 10
 SEGMENT_DAYS = 7
 
@@ -94,6 +97,28 @@ RE_GOV_NOISE = re.compile(
     r"|副总经理|执行副总裁|副总裁|联席|核心技术人员")
 # 弱事件（辞职/离任）公告若已明确"聘任/选举继任者"，属正常交替，不计入
 RE_NORMAL_SUCCESSION = re.compile(r"聘任.{0,8}(总经理|董事长)|选举.{0,8}董事长|补选.{0,8}董事")
+
+# ------------------------------------------------------------------ 股东司法处置前兆（预警，非剔除）
+# 2026-12-21 百傲化学教训：12-04/10/12/17 连续「5%以上股东股份冻结→司法拍卖→
+#   司法强制卖出」+ 12-11 交易风险提示，12-21 盘后即被实施其他风险警示(ST)。
+#   这类前兆本身不必然导致 ST（A股股东股份冻结较常见），物理剔除误伤极高，
+#   故单独做成「近30天累计前兆」预警：≥2 次标 🔴高危，1 次标 🟡观察，
+#   供第-1关人工复核，而非自动踢出样本池。
+RE_WARN_PRE = re.compile(
+    r"(持股5%以上股东|控股股东|实际控制人|实控人|大股东).{0,30}"
+    r"(股份被冻结|股份冻结|被司法拍卖|司法拍卖|司法强制卖出|强制卖出"
+    r"|被动减持|强制平仓|被司法划转|司法划转)"
+    r"|股票交易风险提示|交易风险提示性公告")
+# 解除类/正常减持不计入前兆
+RE_WARN_NOISE = re.compile(r"解除冻结|解冻|解除质押|质押解除|自愿减持|集中竞价减持|大宗交易减持")
+
+
+def is_warning_title(title):
+    """股东司法处置前兆标题判定（预警用，不做物理剔除）。"""
+    t = str(title or "")
+    if not t or RE_WARN_NOISE.search(t):
+        return False
+    return bool(RE_WARN_PRE.search(t))
 
 
 def _today():
@@ -192,7 +217,8 @@ def scan_window(begin, end, verbose=True):
 
 
 def scan_incremental(days=INCREMENT_DAYS, verbose=True):
-    end = _today()
+    # 盘后公告 notice_date 常标次日，上界多留 1 天
+    end = _today() + datetime.timedelta(days=1)
     begin = end - datetime.timedelta(days=days)
     return scan_window(begin.isoformat(), end.isoformat(), verbose)
 
@@ -261,6 +287,78 @@ def build(mode="incremental", days=None, verbose=True):
     return set(payload["codes"]), payload["stats"]
 
 
+def _warn_scan_window(begin, end, verbose=True):
+    """扫描区间内股东司法处置前兆公告，返回 {code: [{"date","title"}, ...]}。"""
+    hits, notices = {}, 0
+    for a in lx._ann_pages(begin, end):
+        notices += 1
+        title = str(a.get("title", ""))
+        if not is_warning_title(title):
+            continue
+        date = str(a.get("notice_date", ""))[:10]
+        for c in (a.get("codes") or []):
+            code = str(c.get("stock_code") or "").zfill(6)
+            if len(code) != 6 or not code.isdigit() or code == "000000":
+                continue
+            if not code.startswith(("60", "68", "00", "30", "8", "4")):
+                continue
+            hits.setdefault(code, []).append({"date": date, "title": title})
+    if verbose:
+        print("[governance] 前兆预警窗口 %s：扫描 %d 条 / 命中 %d 只" %
+              ("%s~%s" % (begin, end), notices, len(hits)))
+    return hits, notices
+
+
+def build_warning(days=WARN_WINDOW_DAYS, verbose=True):
+    """生成近 N 天股东司法处置前兆预警集（不物理剔除，仅高危标注）。"""
+    # 盘后公告 notice_date 常标次日，上界多留 1 天避免漏当晚公告
+    end = _today() + datetime.timedelta(days=1)
+    begin = end - datetime.timedelta(days=days)
+    hits, notices = _warn_scan_window(begin.isoformat(), end.isoformat(), verbose=False)
+    warn = {}
+    for code, recs in hits.items():
+        # 同一天多条合并计 1 次，避免同日多份公告虚增次数
+        uniq_days = sorted({r["date"] for r in recs})
+        recs.sort(key=lambda r: r["date"], reverse=True)
+        cnt = len(uniq_days)
+        level = "🔴高危" if cnt >= WARN_HIGH_LEVEL else "🟡观察"
+        warn[code] = {"count": cnt, "level": level,
+                      "first_date": uniq_days[0], "last_date": uniq_days[-1],
+                      "records": recs[:8]}
+    payload = {
+        "codes": sorted(warn),
+        "high_risk": sorted(c for c, v in warn.items() if v["level"] == "🔴高危"),
+        "watch": sorted(c for c, v in warn.items() if v["level"] == "🟡观察"),
+        "records": warn,
+        "window_days": days,
+        "high_threshold": WARN_HIGH_LEVEL,
+        "updated_at": datetime.datetime.now(cm.BJT).isoformat(timespec="seconds"),
+        "stats": {"scanned": notices, "warned": len(warn),
+                  "high_risk": sum(1 for v in warn.values() if v["level"] == "🔴高危"),
+                  "window": "%s~%s" % (begin.isoformat(), end.isoformat()),
+                  "scan_empty": notices == 0},
+    }
+    tmp = WARN_JSON + ".tmp"
+    with open(tmp, "w", encoding="utf-8") as fh:
+        json.dump(payload, fh, ensure_ascii=False, indent=2)
+    os.replace(tmp, WARN_JSON)
+    if verbose:
+        print("[governance] 股东司法前兆预警：%d 只（🔴高危 %d / 🟡观察 %d）→ %s"
+              % (len(warn), len(payload["high_risk"]), len(payload["watch"]), WARN_JSON))
+    return set(payload["high_risk"]), payload["stats"]
+
+
+def load_warning():
+    """读取前兆预警集，返回 {code: record}；文件缺失返回 {}（fail-safe 不影响主流程）。"""
+    if not os.path.exists(WARN_JSON):
+        return {}
+    try:
+        with open(WARN_JSON, "r", encoding="utf-8") as fh:
+            return dict(json.load(fh).get("records") or {})
+    except Exception:
+        return {}
+
+
 def main():
     args = sys.argv[1:]
     mode = "full" if "--full" in args else "incremental"
@@ -277,6 +375,8 @@ def main():
     if stats.get("scan_empty"):
         print("[governance][WARN] 公告扫描 0 条（可能限流）；"
               "手工黑名单仍然生效，未释放任何标的。")
+    if "--warn-only" not in args:
+        build_warning(verbose=True)
     return 0
 
 

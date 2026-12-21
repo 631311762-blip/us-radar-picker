@@ -111,6 +111,19 @@ def load_governance_exclude(today=None):
         return codes
 
 
+def load_governance_warning():
+    """读取「股东司法处置前兆预警集」（由 governance.py build_warning 生成）。
+
+    返回 {code: {"count", "level", "records", ...}}，🔴高危/🟡观察。
+    仅作第-1关风险标注，不参与物理剔除（避免股东股份冻结等常见公告误伤）。
+    """
+    try:
+        import governance as _gov
+        return _gov.load_warning()
+    except Exception:
+        return {}
+
+
 def load_unlock_exclude(today=None):
     """读取「大额限售解禁排除集」（由 unlock_risk.py 每周六生成）。
 
