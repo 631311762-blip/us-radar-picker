@@ -322,3 +322,12 @@
 - 历史观察/持仓跟踪段同步过滤：只跟踪新逻辑样本，老逻辑历史票不再出现。
 - 所有策略尾注统一 12-19 全样本 v3.0 达标口径，扣费后收盘价、不按最高价。
 - 落地 commit：`3572b909`（2026-12-21），改动文件 `lotus/daily_lotus.py`、`lotus/config.json`、`powei/run.py`、`stock-v3/daily_v3.py`、`stock-v3/oya_model.py`、`yida/daily_yida.py`。
+
+### 12-21 汇总口径补丁：破位只认当日真实推送
+
+- 问题：`powei/state/summary.json` 的 `top` 含近 `max_age` 交易日全部候选（旧信号），
+  `daily_digest._powei` 直接展示导致 12-16/12-17 已推的电投能源(002128)、廊坊发展(600149)
+  在 12-21 汇总里被重复推出。
+- 修复：`_powei` 改以 `powei/state/holdings.json` 中 `start_date==当日` 的持仓为唯一真源
+  （即 `_push_report` 当日新提示经近N日去重后 `_add_holdings` 写入的票），再从 summary 补评分。
+- 落地 commit：`5e44d4e4`（2026-12-21）。
