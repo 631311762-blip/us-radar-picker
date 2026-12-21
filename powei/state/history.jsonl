@@ -1540,3 +1540,5 @@
 {"date": "2026-12-18", "model": "powei", "code": "300078", "name": "思创智联", "sig_day": "2026-12-18", "sig_close": 2.74, "support": 2.36, "break_to_sig": 3, "score": 29}
 {"date": "2026-12-18", "model": "powei", "code": "002258", "name": "利尔化学", "sig_day": "2026-12-18", "sig_close": 13.52, "support": 13.36, "break_to_sig": 10, "score": 22}
 {"date": "2026-12-18", "model": "powei", "code": "001208", "name": "华菱线缆", "sig_day": "2026-12-17", "sig_close": 12.36, "support": 12.19, "break_to_sig": 6, "score": 23}
+{"date": "2026-12-21", "model": "powei", "code": "002128", "name": "电投能源", "sig_day": "2026-12-17", "sig_close": 26.4, "support": 26.65, "break_to_sig": 1, "score": 25}
+{"date": "2026-12-21", "model": "powei", "code": "600149", "name": "廊坊发展", "sig_day": "2026-12-16", "sig_close": 4.16, "support": 4.23, "break_to_sig": 10, "score": 13}
