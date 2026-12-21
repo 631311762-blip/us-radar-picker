@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-莲花模型 · 每日选股推送（统一流水线版 · 三段式）
+莲花模型 · 每日选股推送（统一流水线版 · 两段式 · V4.0双分支）
 ==================================================
 按仓库共同前置层契约接入，与其他模型（yida/kaizhong/low_shadow 等）一致：
   · 样本池：读 common/state/universe.json（已剔除 ST/立信/监管立案/次新）
@@ -9,12 +9,13 @@
   · 台账：ctx.record() 落盘，自动进入次日统一回溯（条件④）
   · 推送：复用 common/notify.py（PushPlus，token 从 PUSHPLUS_TOKEN 环境变量读）
 
-三段式微信推送：
-  第一段【当日推送】  —— 当日莲花全部命中（V2.8 删除精选层：主策略命中不再被四闸门压掉）
-  第二段【历史样本观察】—— 最近已推所有命中样本的后续表现（统一复盘口径）
-  第三段【莲花重点1】  —— 江南化工式二次买点：从历史莲花样本里找"今日缩量不跌日"
+两段式微信推送（2026-12-21 用户决定：老逻辑全部停用，只推12-19更新后的新逻辑）：
+  第一段【当日推送】  —— 当日 V4.0 双分支（放量/缩量）全部命中
+  第二段【历史样本观察】—— 最近已推 V4.0 双分支样本的后续表现（统一复盘口径）
+  已停用老逻辑：scan_fierce 洗盘坑(V2.2)、scan_retrace 莲花重点1二次买点(V1.2)、
+                 g1~g4 四闸门精选层(V2.8已删)、旧单日T+2最高价口径。
 
-两段选股逻辑：
+唯一选股逻辑：
   A. 原始买点：涨停突破后3~6日下探实体中位线并回升（黄金坑），提示日=下探回升当日；
      V2.8 起删除精选层：四闸门(g1~g4)仅作诊断字段gates保留，不再决定推送资格，
      主策略全部命中与"精选池"同等进入第一段与台账（统一口径回溯胜率：全部60.0% vs 精选59.1%，
@@ -517,11 +518,11 @@ def build_history_observe(ctx, lookback=6):
             day = str(d.get("date") or os.path.basename(f)[:10])[:10]
             if day >= ctx.today:          # 2026-12-09：只保留前几日推荐，排除当日
                 continue
-            # V2.8 删除精选层：台账里所有命中(主策略/温和/洗盘坑)都纳入历史观察。
-            # 兼容旧台账：旧数据 level 可能是精选池/主策略/洗盘坑，全部跟踪。
+            # 2026-12-21 老逻辑停用：历史观察只跟踪 V4.0 双分支(放量/缩量)样本，
+            # 排除洗盘坑(V2.2)/二次买点/旧精选池/温和回踩等老逻辑票。
             lean = [p for p in d.get("picks", [])
-                    if str((p.get("raw") or {}).get("level", "")) in
-                    ("精选池", "主策略", "洗盘坑")]
+                    if (p.get("raw") or {}).get("branch") in ("放量", "缩量")
+                    and (p.get("raw") or {}).get("level") == "主策略"]
             for p in lean:
                 recos.append(dict(day=day, code=str(p.get("code", "")).zfill(6),
                                   name=p.get("name", "")))
@@ -578,20 +579,18 @@ def build_history_observe(ctx, lookback=6):
     return groups, stat
 
 
-def build_push(ctx, picks, universe_n, tip_date, retrace_hits, track_groups, track_stat):
-    """生成三段式微信推送（纯文本版·PushPlus txt 模板，严禁任何HTML标签）。
-    第一段当日全部命中(最多6只)；第二段命中样本逐日跟踪；第三段莲花重点1(最多6只)。
-    V2.8：删除精选层，第一段不再按四闸门过滤。"""
-    # V2.8 删除精选层：第一段纳入全部命中（主策略 + 温和回踩 + 凶狠洗盘坑），
-    # 四闸门不再决定推送资格；level 字段保留仅作类型标识（温和/洗盘坑）。
-    lean = list(picks)
+def build_push(ctx, picks, universe_n, tip_date, track_groups, track_stat):
+    """生成两段式微信推送（纯文本版·PushPlus txt 模板，严禁任何HTML标签）。
+    2026-12-21 老逻辑全部停用：第一段只推 V4.0 双分支(放量/缩量)当日命中(最多6只)；
+    第二段 V4.0 命中样本逐日跟踪。洗盘坑/二次买点不再进入推送。"""
+    # 2026-12-21：只保留 V4.0 双分支（放量/缩量），老逻辑一律不推
+    lean = [p for p in picks
+            if p.get("branch") in ("放量", "缩量") and p.get("level") == "主策略"]
     # 题材归属标识：最匹配题材·R数值·直白标签（共享K线+按天缓存，失败不影响推送）
-    # 覆盖第一段全部命中、第二段历史留存股、第三段莲花重点的全部股票
     tt = {}
     td = {}
     track_codes = [r["code"] for _, _rows in (track_groups or []) for r in _rows]
-    codes = list(dict.fromkeys([p["code"] for p in picks] +
-                               [r["code"] for r in retrace_hits] + track_codes))
+    codes = list(dict.fromkeys([p["code"] for p in lean] + track_codes))
     if theme_attr is not None:
         try:
             tt = theme_attr.tag_codes(codes, date=tip_date)
@@ -638,26 +637,18 @@ def build_push(ctx, picks, universe_n, tip_date, retrace_hits, track_groups, tra
         st = strength.get(_c, "")
         return "｜" + (base + "·" + st if st else base)
 
-    n_fierce = sum(1 for p in picks if p.get("level") == "洗盘坑")
-    n_high = sum(1 for p in picks if p.get("branch") == "放量")
-    n_low = sum(1 for p in picks if p.get("branch") == "缩量")
-    title = "莲花平台 · %s 全命中%d（放量%d/缩量%d/洗盘%d）｜莲花重点%d" % (
-        tip_date, len(lean), n_high, n_low, n_fierce, len(retrace_hits))
+    n_high = sum(1 for p in lean if p.get("branch") == "放量")
+    n_low = sum(1 for p in lean if p.get("branch") == "缩量")
+    title = "莲花平台 · %s V4.0命中%d（放量%d/缩量%d）" % (
+        tip_date, len(lean), n_high, n_low)
     lines = ["莲花平台 · %s ｜样本池 %d" % (tip_date, universe_n), ""]
 
-    # ===== 第一段：当日推送（全部命中，合并一段+类型标签，最多6只）=====
+    # ===== 第一段：当日推送（仅 V4.0 双分支命中，最多6只）=====
     lines.append("【一、当日推送】回调再启动 V4.0（七黄金样本双分支：放量≥2×B量 / 缩量回踩）· %s" % tip_date)
     if lean:
         for p in lean[:6]:
-            if p.get("level") == "洗盘坑":
-                # 凶狠洗盘加速型：标识统一为「类型简标 + 行业趋势两段式」
-                lines.append("%s %s｜洗盘%s" % (
-                    p["code"], p["name"], _theme(p["code"])))
-            else:
-                # V4.0 双分支：放量 / 缩量；旧台账(无 branch 字段)回退显示“温和”
-                _br = p.get("branch") or "温和"
-                lines.append("%s %s｜%s%s" % (
-                    p["code"], p["name"], _br, _theme(p["code"])))
+            lines.append("%s %s｜%s%s" % (
+                p["code"], p["name"], p.get("branch", ""), _theme(p["code"])))
         if len(lean) > 6:
             lines.append("…等%d只（详见台账）" % len(lean))
     else:
@@ -695,23 +686,7 @@ def build_push(ctx, picks, universe_n, tip_date, retrace_hits, track_groups, tra
         lines.append("暂无处于观察期内的命中样本。")
     lines.append("")
 
-    # ===== 第三段：莲花重点1（最多6只）=====
-    # 2026-12-09 统一提示日口径：本段真正的提示日=今日 S（只用今日及之前数据判定）；
-    # 历史莲花日 T 仅作「形态起点」参考，不再反过来充当提示日（避免反推时点、样本过期）。
-    lines.append("【三、莲花重点1】江南化工式二次买点（提示日=今日）")
-    if retrace_hits:
-        for r in retrace_hits[:6]:
-            lines.append("%s %s｜今提示日%s｜形态起点%s 累涨%.0f%% 今量比%.2f 今收买%s" % (
-                r["code"], r["name"], r.get("s_date") or r["tip_date"], r["tip_date"],
-                r["up_max"], r["vr_s"], _theme(r["code"])))
-        if len(retrace_hits) > 6:
-            lines.append("…等%d只" % len(retrace_hits))
-        lines.append("回溯975样本：理想卖52.31%／现实收盘37.23%。")
-    else:
-        lines.append("今日无缩量不跌标的。")
-    lines.append("")
-
-    lines.append("📈【新标准V4】操作：提示日T+1开盘买、T+3收盘卖(基准策略) ｜ 25-26回溯胜率61.0%/期望+2.09%/t=4.46/回撤-11.4%(六项达标) ｜ 扣费后收盘口径·不按最高价；+5~6%止盈/破买入价-5%止损仍可增强。")
+    lines.append("📈【新标准V4】操作：提示日T+1开盘买、T+3收盘卖(基准策略) ｜ 全样本v3.0(263条)胜率57.03%/期望+1.27%/t=3.14/年化超额+134.08%/6仓回撤-10.58%(六项达标) ｜ 扣费后收盘口径·不按最高价；+5~6%止盈/破买入价-5%止损仍可增强。")
     lines.append("历史形态统计，不构成投资建议。")
     return title, "\n".join(lines)
 
@@ -723,75 +698,47 @@ def main():
 
     cfg = load_cfg()
     ctx = kit.ModelContext("lotus")
-    print("[lotus] 莲花模型每日流程启动(三段式)，日期=%s" % ctx.today, flush=True)
+    print("[lotus] 莲花模型每日流程启动(V4.0双分支两段式)，日期=%s" % ctx.today, flush=True)
 
     universe = ctx.universe()
     print("[lotus] 共同样本池 %d 只" % len(universe), flush=True)
 
     picks = []
-    retrace_hits = []
     for x in universe:
         code = str(x.get("code", "")).zfill(6)
         name = x.get("name", "")
         if not code or code == "000000":
             continue
-        # 第一段①：温和回踩型（当日原始买点）
+        # 2026-12-21 只跑 V4.0 双分支(放量/缩量)，老逻辑 scan_fierce/scan_retrace 停用
         try:
             sig = scan_one(ctx, code, name)
             if sig:
                 picks.append(sig)
         except Exception as e:
-            print("[lotus] %s 原始买点扫描异常: %s" % (code, e), flush=True)
-        # 第一段②：凶狠洗盘加速型（V2.2 平台化，坑日收盘买）
-        try:
-            fg = scan_fierce(ctx, code, name)
-            if fg:
-                picks.append(fg)
-        except Exception as e:
-            print("[lotus] %s 洗盘坑扫描异常: %s" % (code, e), flush=True)
-        # 第三段：莲花重点1 江南化工式二次买点
-        try:
-            rh = scan_retrace(ctx, code, name)
-            if rh:
-                retrace_hits.append(rh)
-        except Exception as e:
-            print("[lotus] %s 二次买点扫描异常: %s" % (code, e), flush=True)
+            print("[lotus] %s V4.0双分支扫描异常: %s" % (code, e), flush=True)
 
-    # V2.8 删除精选层排序：不再分"精选池/主策略"档位，全部温和型统一按
-    # 间隔5~6日优先、下探深度排序；洗盘坑仍单列按跳空深度排序。
-    def _sort_key(p):
-        lv = p.get("level", "")
-        if lv == "洗盘坑":
-            return (0, 0, p.get("gap", 0))  # 跳空越深(负值)排前
-        return (1, 0 if p.get("gap", 0) >= 5 else 1, -p.get("depth", 0))  # 全部温和型
-    picks.sort(key=_sort_key)
-    retrace_hits.sort(key=lambda r: -r["up_max"])
-    n_fierce = sum(1 for p in picks if p["level"] == "洗盘坑")
+    # 间隔5~6日优先、下探深度排序
+    picks.sort(key=lambda p: (0 if p.get("gap", 0) >= 5 else 1, -p.get("depth", 0)))
     n_high = sum(1 for p in picks if p.get("branch") == "放量")
     n_low = sum(1 for p in picks if p.get("branch") == "缩量")
-    print("[lotus] 平台命中 %d（放量%d/缩量%d/洗盘坑%d）；莲花重点1命中 %d" % (
-        len(picks), n_high, n_low, n_fierce, len(retrace_hits)), flush=True)
+    print("[lotus] V4.0命中 %d（放量%d/缩量%d）；老逻辑已停用" % (
+        len(picks), n_high, n_low), flush=True)
 
-    # 落台账（仅原始买点，保持统一回溯口径；莲花重点1摘要放 extra）
+    # 落台账（仅 V4.0 双分支，保持统一回溯口径）
     tip_date = picks[0]["tip_date"] if picks else ctx.today
     ctx.record(picks, date=tip_date,
-               extra={"model_version": cfg.get("版本", "V2.1"),
-                      "莲花重点1": [{"code": r["code"], "name": r["name"],
-                                  "tip_date": r["tip_date"], "s_date": r["s_date"]}
-                                 for r in retrace_hits]})
+               extra={"model_version": cfg.get("版本", "V2.1")})
 
-    # 第二段：命中样本逐日跟踪（V2.8 覆盖全部命中）
+    # 第二段：V4.0 命中样本逐日跟踪
     track_groups, track_stat = build_history_observe(ctx)
 
     # 推送
+    title, content = build_push(ctx, picks, len(universe), tip_date,
+                                track_groups, track_stat)
     if not args.no_push:
-        title, content = build_push(ctx, picks, len(universe), tip_date,
-                                    retrace_hits, track_groups, track_stat)
         ok, detail = common_notify.send_alert(title, content)
         print("[lotus] 推送结果: %s (%s)" % (ok, detail), flush=True)
     else:
-        title, content = build_push(ctx, picks, len(universe), tip_date,
-                                    retrace_hits, track_groups, track_stat)
         print("[lotus] --no-push，跳过推送。标题=%s" % title, flush=True)
 
     print("[lotus] 完成", flush=True)

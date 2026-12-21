@@ -975,7 +975,7 @@ def render_follow_md(r, whitelist=None):
     if not cache:
         return []
     stopped = _load_stopped()
-    md = [f"### 🔁 历史Top6跟踪（首推后{FOLLOW_DAYS}日内、跌幅≤7%仍展示｜破位/单日大跌≥7%/高点回撤≥10%/放量下跌/阴包阳即停｜跳空低开收阴会提示｜附🎯最优买点）"]
+    md = [f"### 🔁 历史Top6跟踪（首推后{FOLLOW_DAYS}日内、跌幅≤7%仍展示｜破位/单日大跌≥7%/高点回撤≥10%/放量下跌/阴包阳即停｜跳空低开收阴会提示｜扣费后收盘口径）"]
     active, just_stopped = [], []
     for x in picks:
         code = x["code"]
@@ -1077,10 +1077,9 @@ def render_follow_md(r, whitelist=None):
         else:
             flag, state = "➖", "小幅回落未破位"
         tail = f"｜{gap_note}" if gap_note else ""
-        bnote = f"｜{buytime_note}" if buytime_note else ""
         _line = (f"- {flag} **{x['name']}** `{x['code']}`{_ftag(x['code'])} 首推{x['date']} 第{days+1}日｜"
                  f"现价{_c0_px(x, ret):.2f}　累计 **{ret:+.1f}%**（最高{hi_ret:+.1f}%）｜"
-                 f"止损{stop} {state}{tail}{bnote}")
+                 f"止损{stop} {state}{tail}")
         # 持有决策信号（题材退潮/炸板/高点回撤 → 拿/减/走）
         if hold_signal is not None:
             _c6 = "".join(ch for ch in str(x['code']) if ch.isdigit())[-6:]
@@ -1095,9 +1094,8 @@ def render_follow_md(r, whitelist=None):
     # 刚触发终止信号：说明一次并写入台账
     for x, ret, hi_ret, stop, days, sd, sreason, sdetail, gap_note, buytime_note in just_stopped:
         tail = f"｜{gap_note}" if gap_note else ""
-        bnote = f"｜{buytime_note}" if buytime_note else ""
         md.append(f"- ⛔ **{x['name']}** `{x['code']}`{_ftag(x['code'])} 首推{x['date']}｜"
-                  f"{sd} {sreason}（{sdetail}）　跟踪终止，累计{ret:+.1f}%（最高{hi_ret:+.1f}%）{tail}{bnote}")
+                  f"{sd} {sreason}（{sdetail}）　跟踪终止，累计{ret:+.1f}%（最高{hi_ret:+.1f}%）{tail}")
         stopped[x["code"]] = x["date"]
     if just_stopped:
         _save_stopped(stopped)

@@ -1414,14 +1414,7 @@ def run_review(ctx, max_age=None, top_n=None):
             ce["board"] = u.get("board", ""); ce["close"] = ce.get("sig_close")
             ce["quality"] = quality_score(nb, ce)
             candidates.append(ce)
-        # 常山北明式形态：当日跳空低开（零额外拉数，复用 nb 与 evs）
-        gd = detect_gapdown_washout(nb, code=code, name=name, events=evs)
-        if gd:
-            gapdown_picks.append(gd)
-        # 破位重点2：提示日后第2个交易日收盘确认（国机通用式两日缩量横盘）
-        f2 = detect_focus2(nb, code=code, name=name, events=evs)
-        if f2:
-            focus2_picks.append(f2)
+        # 2026-12-21 老逻辑停用：detect_gapdown_washout(重点1)/detect_focus2(重点2) 不再扫描推送
         done += 1
         if done % 500 == 0:
             log("进度 %d/%d 命中 %d %.0fs" % (done, len(universe), len(candidates), time.time() - t0))
@@ -1469,14 +1462,9 @@ def run_review(ctx, max_age=None, top_n=None):
     _add_holdings(today, top_picks, stop_lookup={})
     positions = _load_holdings()["positions"]
     log("当日去重：跳过今日之前近%d日已推荐 %d 只，新精选 %d 只" % (CONST["DEDUP_DAYS"], skipped, len(top_picks)))
-    log("常山北明式当日跳空低开破位重点 %d 只" % len(gapdown_picks))
-    log("国机通用式两日缩量横盘破位重点2 %d 只" % len(focus2_picks))
-    # 方案A: 高弹性观察池（旁路，仅当日新信号，零额外请求复用bars_map）
-    _he = [r for r in high_elastic_filter(day_only, bars_map) if r["code"] not in recommended]
-    log("高弹性观察池当日命中 %d 只" % len(_he))
-    _push_report(top_picks, today, positions=positions, skipped=skipped, gapdown_picks=gapdown_picks,
-                 idx_chg=idx_chg, limitup_by_day=limitup_by_day, high_elastic=_he,
-                 focus2_picks=focus2_picks)
+    log("老逻辑(重点1/重点2/高弹性观察池)已停用，仅推破位V3-3日确认")
+    _push_report(top_picks, today, positions=positions, skipped=skipped,
+                 idx_chg=idx_chg, limitup_by_day=limitup_by_day)
     return candidates
 
 
@@ -1616,17 +1604,12 @@ def _trade_day_count(start_date, end_date):
 
 def _push_report(top_picks, today, positions=None, skipped=0, gapdown_picks=None,
                  idx_chg=None, limitup_by_day=None, high_elastic=None, focus2_picks=None):
-    """推送：①当日新提示 ②历史持仓跟进 ③破位重点1(常山北明式跳空低开)
-    ④高弹性观察池 ⑤破位重点2(国机通用式两日缩量横盘)。无表格。
-    2026-12-08: 当日新提示每只附三维上下文(大盘/行业联动/消息面)。
-    2026-12-10: 新增④高弹性观察池——深坑+光头强阳票，旁路提醒不进Top6。
-    2026-12-18: 新增⑤破位重点2——提示日后两日缩量横盘，第2日收盘提示、第3日开盘买。"""
+    """推送（2026-12-21 老逻辑全部停用，只推12-19新逻辑）：
+    ①破位V3-3日确认当日新提示 ②历史持仓跟进。无表格。
+    已停用：重点1常山北明式跳空低开、重点2国机通用式两日横盘、高弹性观察池及其独立提醒。"""
     # 题材归属标签（失败不影响推送）
     global _THEME_TAGS
-    focus2_picks = focus2_picks or []
-    _tag_codes = ([e["code"] for e in top_picks]
-                  + [g["code"] for g in (gapdown_picks or [])]
-                  + [g["code"] for g in focus2_picks])
+    _tag_codes = [e["code"] for e in top_picks]
     if _PBSTR is not None:
         try:
             _THEME_TAGS = _PBSTR.tag_codes_with_strength(_tag_codes, date=today)
@@ -1737,73 +1720,10 @@ def _push_report(top_picks, today, positions=None, skipped=0, gapdown_picks=None
             lines.append("- %s %s%s ｜ 首推%s(第%d天) ｜ 基准%.2f→%.2f ｜ %s%.2f%% ｜ 已%s(%s)" % (
                 p["code"], p["name"], _ftag(p["code"]), sd, day_n, p["entry"], p.get("exit_price", p["entry"]), sign, ret,
                 p.get("status", "平仓").replace("已",""), (p.get("exit_date") or "")[5:]))
-    # 第三段：破位重点——常山北明式「跳空低开洗盘」当日提示
-    gapdown_picks = gapdown_picks or []
-    if gapdown_picks:
-        lines += ["", "【破位重点1：常山北明式样本提示】"]
-        for g in gapdown_picks:
-            lines.append("- %s %s%s ｜ 提示日%s ｜ 今日跳空低开%+.1f%%(盘低%+.1f%%) ｜ 最低%.2f贴成本线%+.1f%% ｜ 平台%.1fx→今日%.1fx缩量" % (
-                g["code"], g["name"], _theme_mark(g["code"]), g["sig_day"][5:], g["gap_open"], g["gap_low"],
-                g["low"], g["floor_pct"], g["plat_avg"], g["gd_vr"]))
-        lines.append("  形态：涨停放量→天量平台→大跳空低开缩量→回踩成本线双优区(-8%~+2%)；只取本波首次标准大跳空，关注次日反包，反包涨停为发动信号。")
-    else:
-        lines += ["", "【破位重点1：常山北明式样本提示】今日无"]
-
-    # 第四段：高弹性观察池（2026-12-10 方案A，旁路提醒不进Top6）
-    he = high_elastic or []
-    if he:
-        he = sorted(he, key=lambda r: r.get("pit", 0), reverse=True)[:15]
-        lines += ["", "【高弹性观察：深坑光头强阳（牛股率约11%，观察非买入）】"]
-        for r in he:
-            lines.append("- %s %s ｜ 提示日%s ｜ 坑深%.1f%% ｜ 实体%.1f%% ｜ 上影%.1f%% ｜ 评分%d%s" % (
-                r["code"], r.get("name", ""), (r.get("sig_day") or "")[5:],
-                r.get("pit", 0), r.get("body") or 0, r.get("upper") or 0,
-                score_v2(r), _theme_mark(r["code"])))
-        lines.append("  深坑洗盘+光头强阳收复，为高弹性牛股温床；仅作观察，买点仍按T+1/T+2规则，非买入建议。")
-
-    # 第五段：破位重点2（国机通用式两日缩量横盘，2026-12-18 新增）
-    if focus2_picks:
-        lines += ["", "【破位重点2：国机通用式两日缩量横盘提示】"]
-        for g in focus2_picks:
-            lines.append("- %s %s%s ｜ 提示日%s(收%.2f) ｜ 两日收盘%+.1f%%/%+.1f%% ｜ 量能%.2f→%.2f(V2/V1 %.2f) ｜ 第3日开盘买入" % (
-                g["code"], g["name"], _theme_mark(g["code"]), g["sig_day"][5:], g["sig_close"],
-                g["c1"], g["c2"], g["v1"], g["v2"], g["v2v1"]))
-        lines.append("  形态：提示日收复后两日缩量温和横盘(量能≥65%不深缩、逐日等比递减)，上下影线贴着提示日收盘价；第2日收盘确认，第3日开盘买入；买入后第1~2日(T+4/T+5)收盘卖出为主，冲高+8%止盈、跌破提示日收盘-3.5%止损。")
-    else:
-        lines += ["", "【破位重点2：国机通用式两日缩量横盘提示】今日无"]
-
     lines += ["", ORIGINAL_SAMPLES,
               "退出规则：收盘跌破止损价即结束观察；持有满%d个交易日自然到期。二次确认为优先级提示非买点。非投资建议。" % HOLD_DAYS]
-    lines += ["", "📌【新标准V3】提示日=确认日S(T+3六分支确认) ｜ S+1开盘买 ｜ S+3收盘卖(不要拿到S+5,实测胜率降到48.6%) ｜ 25-26回溯胜率61.1%/期望+1.44%/t=3.44 ｜ 扣费后收盘口径。"]
+    lines += ["", "📌【新标准V3】提示日=确认日S(T+3六分支确认) ｜ S+1开盘买 ｜ S+3收盘卖(不要拿到S+5,实测胜率降到48.6%) ｜ 全样本483条胜率67.49%/期望+3.61%/t8.17/年化超额+436.29%/6仓回撤-14.15%(六项达标) ｜ 扣费后收盘口径。"]
     push("%s %s（精选%d只）" % (MODEL_LABEL, today, len(top_picks)), "\n".join(lines))
-
-    # 2026-12-17 用户要求：破位重点1命中时，在常规汇总之外单独再推一条醒目提醒（必买清单）。
-    # 全市场回测验证重点1为唯一有效形态（牛股率14.3%/3日胜率56.2%），故单列重点推送。
-    if gapdown_picks:
-        f1 = ["# ★ 破位重点1 · 单独重点提醒",
-              "**%s 命中 %d 只常山北明式形态（全市场验证：牛股率14.3%%，3日胜率56.2%%）**" % (today, len(gapdown_picks)),
-              "", "**操作**：低开日次日开盘买；持有3日为主、冲高止盈；跌破成本线(提示日收盘)止损；10日必走。", ""]
-        for g in gapdown_picks:
-            f1.append("- **%s %s%s** ｜ 提示日%s ｜ 今日跳空低开%+.1f%%(盘低%+.1f%%) ｜ 最低%.2f贴成本线%+.1f%% ｜ 平台%.1fx→今日%.1fx缩量" % (
-                g["code"], g["name"], _theme_mark(g["code"]), g["sig_day"][5:], g["gap_open"], g["gap_low"],
-                g["low"], g["floor_pct"], g["plat_avg"], g["gd_vr"]))
-        f1 += ["", "形态：涨停放量→天量平台→大跳空低开缩量→回踩成本线双优区(-8%~+2%)→有承接痕迹(排一字跌停)。",
-               "风险：约32%概率大亏，务必严格止损；本提醒为模型信号非投资建议。"]
-        push_focus1("★破位重点1·必买提醒 %s（%d只）" % (today, len(gapdown_picks)), "\n".join(f1))
-
-    # 2026-12-18：破位重点2命中时同样单独推一条醒目提醒（独立去重 tag powei_focus2）。
-    if focus2_picks:
-        f2 = ["# ★ 破位重点2 · 单独重点提醒",
-              "**%s 命中 %d 只国机通用式两日缩量横盘形态（2025-2026两年回溯118只：买入后次日(T+4)收盘卖均+1.62%%/胜率65.8%%；再下一日(T+5)均+1.99%%/胜率67.2%%）**" % (today, len(focus2_picks)),
-              "", "**操作**：第2日(T+2)收盘确认，第3日(T+3)开盘买入；买入后第1~2日(T+4/T+5)收盘卖出为主，冲高+8%止盈，跌破提示日收盘-3.5%止损。", ""]
-        for g in focus2_picks:
-            f2.append("- **%s %s%s** ｜ 提示日%s(收%.2f) ｜ 今日收盘确认 ｜ 两日收盘%+.1f%%/%+.1f%% ｜ 最高%+.1f%%/%+.1f%% 最低%+.1f%%/%+.1f%% ｜ 量能%.2f→%.2f(V2/V1 %.2f)" % (
-                g["code"], g["name"], _theme_mark(g["code"]), g["sig_day"][5:], g["sig_close"],
-                g["c1"], g["c2"], g["h1"], g["h2"], g["l1"], g["l2"], g["v1"], g["v2"], g["v2v1"]))
-        f2 += ["", "形态：提示日收复→随后两日缩量但缩幅不大(≥65%)、逐日温和递减(V2/V1≥0.8)，两日收盘/上下影线贴近提示日收盘价(±1.5%)。",
-               "黄金样本：国机通用 600444（提示日 2026-12-14 → 第2日收盘确认 → 第3日开盘买入）。风险：样本仍偏少(两年合计118只)，务必严格止损；本提醒为模型信号非投资建议。"]
-        push_focus2("★破位重点2·必买提醒 %s（%d只）" % (today, len(focus2_picks)), "\n".join(f2))
-
 
 def run_backtest(ctx):
     """次日回溯：对 history.jsonl 中的候选，用共享 K 线计算 T+1/5/10 收益，更新 summary。"""

@@ -984,12 +984,8 @@ def _push_two_section(ctx, picks, universe, cfg):
                 _line += " ｜ 决策:%s" % _hint
         lines.append(_line)
 
-    # v7.3：建模原型股票段(原型+提示日,方便用户记忆)。不再写抽象"原始模型口径"说明
-    if cfg.get("push_golden_block", True):
-        lines += _golden_block()
-
-    foot = ("★假破位收复优先 ｜ 跟3日,三日内收盘破D1阳线实体一半即出局" if not entry_open
-            else "📌【新标准V3】提示日=确认日S(T+3确认) ｜ S+1开盘买 ｜ S+3收盘卖 ｜ 25-26回溯胜率59.1%/期望+2.24%/t=4.33/回撤-12.9%(六项达标) ｜ 扣费后收盘口径·不按最高价")
+    # 2026-12-21 老逻辑停用：建模原型股票段(D2旧口径)不再推送
+    foot = ("📌【新标准V3】提示日=确认日S(T+3确认) ｜ S+1开盘买 ｜ S+3收盘卖 ｜ 全样本308条胜率60.39%/期望+2.50%/t=4.93/年化超额+274.51%/6仓回撤-8.40%(六项达标，黄金5/5) ｜ 扣费后收盘口径·不按最高价")
     lines += ["", foot, "⚠️非投资建议"]
     title = f"怡达{ver} {today} · 新提示{len(seg1)}(★{n_tier1}) 跟踪中{len(seg2)}"
     body = "\n".join(lines)
@@ -1015,13 +1011,7 @@ def main():
         bars = ctx.kline(code, count=cfg["lookback"] + cfg["base_win"] + cfg["hold_days"] + 30)
         if not bars:
             continue
-        # 2026-12-19 主榜切换为怡达3日确认：先判定 T=S-3 为旧版D2信号，
-        # 再用 T+1~T+3 开盘跳空/影线/量能确认，新提示日=S。旧单日T仅作日志对照。
-        try:
-            if detect(bars, cfg, code=code):
-                _raw_cnt += 1
-        except Exception:
-            pass
+        # 2026-12-21 老逻辑停用：只跑怡达V3-3日确认，旧单日 detect 不再对照扫描
         sig = detect_confirmed(bars, cfg, code=code)
         if not sig:
             continue
@@ -1073,7 +1063,7 @@ def main():
                   f"{'★入选' if p['code'] in top6codes else ''}", flush=True)
 
     n_t1 = sum(1 for p in picks if int(p.get("tier") or 2) == 1)
-    print(f"[yida-v6] 3日确认信号 {len(picks)} 个（旧版D2单日信号{_raw_cnt}个仅作对照；"
+    print(f"[yida-V3] 3日确认信号 {len(picks)} 个（老逻辑已停用；"
           f"平台{sum(1 for p in picks if p.get('pattern')=='platform')} "
           f"/ 加速{sum(1 for p in picks if p.get('pattern')=='accel')} / ★假破位{n_t1}）", flush=True)
     for p in sorted(picks, key=lambda z: (int(z.get("tier") or 2), -float(z.get("vol_mult") or 0))):
