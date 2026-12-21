@@ -40,6 +40,7 @@ import notify                           # noqa: E402
 STATE = os.path.join(HERE, "state")
 RECO = os.path.join(STATE, "recommendations")
 POWEI_SUMMARY = os.path.join(REPO, "powei", "state", "summary.json")
+POWEI_HOLDINGS = os.path.join(REPO, "powei", "state", "holdings.json")
 OYA_SNAPSHOT = os.path.join(REPO, "stock-v3", "今日推荐.json")
 INDEX_DAILY = os.path.join(STATE, "index_daily.json")
 META = os.path.join(STATE, "meta.json")
@@ -120,16 +121,27 @@ def _rec_model(model, today, label):
 
 
 def _powei(today, label):
+    # 2026-12-21 修复：summary.json 的 top 是近 max_age 交易日全部候选（含旧信号），
+    # 不能直接当「当日信号」推送（电投能源/廊坊发展 12-16/12-17 已推过却反复出现）。
+    # 当日真正推送的票 = powei/state/holdings.json 中 start_date==today 的记录
+    # （由 _push_report 的 top_picks 经近N日去重后 _add_holdings 写入）。
+    hd = _load(POWEI_HOLDINGS) or {}
+    today_pos = [p for p in (hd.get("positions") or [])
+                 if p.get("start_date") == today]
+    today_codes = {str(p.get("code")) for p in today_pos}
     d = _load(POWEI_SUMMARY)
     if not isinstance(d, dict) or d.get("date") != today:
         return ["- **%s**：未落盘（summary.date=%s）"
                 % (label, (d or {}).get("date") if isinstance(d, dict) else "-")]
-    top = d.get("top") or []
+    # 只保留当日真正推送的 code，并附 summary 的评分等信息
+    top = [e for e in (d.get("top") or []) if str(e.get("code")) in today_codes]
+    if not top and today_codes:
+        top = [{"code": p.get("code"), "name": p.get("name")} for p in today_pos]
     if not top:
         return ["- **%s**：今日无信号（0 只）" % label]
     shown = "、".join(_pick_line(p) for p in top[:TOP_N])
     more = "（另有 %d 只）" % (len(top) - TOP_N) if len(top) > TOP_N else ""
-    return ["- **%s**：%d 只｜%s%s" % (label, d.get("count", len(top)), shown, more)]
+    return ["- **%s**：%d 只｜%s%s" % (label, len(top), shown, more)]
 
 
 def _oya(today, label):
