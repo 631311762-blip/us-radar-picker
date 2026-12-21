@@ -1,0 +1,132 @@
+{
+  "date": "2026-12-21",
+  "model": "yida",
+  "count": 1,
+  "picks": [
+    {
+      "code": "603400",
+      "name": "华之杰",
+      "close": 40.25,
+      "score": 4.41,
+      "board": "沪市主板",
+      "raw": {
+        "code": "603400",
+        "pattern": "accel",
+        "d1": "2026-12-15",
+        "signal": "2026-12-21",
+        "buy": 40.25,
+        "entry_day": "",
+        "pending": true,
+        "d1_chg": 10.0,
+        "d2_vol_ratio": 2.99,
+        "decline": -48.5,
+        "vol_mult": 4.41,
+        "cv": 49.9,
+        "tier": 2,
+        "fake_break": false,
+        "d0_limit_up": false,
+        "d1_baoyin": false,
+        "plat_cv": 1.0,
+        "plat_low": 28.9,
+        "giveback": 0.0,
+        "break_line": 32.56,
+        "shrink_line": 31980,
+        "hold_days": 3,
+        "exit_reason": null,
+        "exit_day": null,
+        "held_days": 0,
+        "ret5": null,
+        "hmax": 0.0,
+        "hit": false,
+        "confirm_T": "2026-12-16",
+        "confirm_S": "2026-12-21",
+        "confirm_branch": "G",
+        "conf_gap1": -3.03,
+        "conf_gap2": 0.69,
+        "conf_gap3": -5.34,
+        "conf_body1": 13.44,
+        "conf_body2": 5.57,
+        "conf_body3": 1.9,
+        "conf_upper1": 0.0,
+        "conf_lower2": 5.58,
+        "conf_lower3": 3.33,
+        "conf_cl1": 1.0,
+        "conf_cl2": 0.903,
+        "conf_cl3": 0.606,
+        "conf_amp2": 12.38,
+        "conf_vr1": 1.08,
+        "conf_vr2": 1.24,
+        "conf_vr3": 0.7,
+        "name": "华之杰",
+        "score": 4.41,
+        "close": 40.25,
+        "board": "沪市主板",
+        "prev1_vol": 4.27,
+        "r21": 2.99,
+        "score_p": 0.6479,
+        "rank_in_day": 1,
+        "in_top6": true
+      },
+      "theme": {
+        "code": "603400",
+        "themes": [
+          "机器人概念",
+          "汽车电子",
+          "消费电子概念"
+        ],
+        "best_theme": "机器人概念",
+        "is_leader": false,
+        "style": "中性",
+        "strong": false,
+        "theme_pct1": 2.83,
+        "theme_pct5": 2.81,
+        "theme_rank": 106,
+        "theme_leaders": [
+          {
+            "code": "002583",
+            "name": "海能达",
+            "pct1": 10.05,
+            "pct5": 30.4,
+            "streak": 3
+          },
+          {
+            "code": "603360",
+            "name": "百傲化学",
+            "pct1": 9.97,
+            "pct5": 11.55,
+            "streak": 2
+          },
+          {
+            "code": "603926",
+            "name": "铁流股份",
+            "pct1": 9.99,
+            "pct5": 30.08,
+            "streak": 1
+          }
+        ],
+        "stock_pct1": -3.55,
+        "stock_pct5": 29.84,
+        "leader": {
+          "leader_code": "002583",
+          "leader_name": "海能达",
+          "leader_pct": 33.49,
+          "stock_pct": 36.16,
+          "gain_ratio": 1.08,
+          "dd_ratio": 0.89,
+          "corr": 0.06,
+          "label": "不同步",
+          "bad_follower": false
+        },
+        "bad_follower": false
+      }
+    }
+  ],
+  "dropped": [],
+  "extra": {},
+  "gate": {
+    "lixin": 789,
+    "universe": 4442,
+    "dropped": 0
+  },
+  "written_at": "2026-12-21T16:15:23+08:00"
+}
