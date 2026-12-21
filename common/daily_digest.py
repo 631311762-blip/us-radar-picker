@@ -105,7 +105,13 @@ def _rec_model(model, today, label):
     if not isinstance(d, dict):
         return ["- **%s**：未落盘（当日台账缺失，可能未运行/仍在跑）" % label]
     picks = d.get("picks") or []
-    count = d.get("count", len(picks))
+    # 2026-12-21 老逻辑停用：莲花汇总只展示 V4.0 双分支(放量/缩量)，
+    # 兼容当日及历史台账里已落盘的洗盘坑/二次买点等老逻辑票。
+    if model == "lotus":
+        picks = [p for p in picks
+                 if (p.get("raw") or {}).get("branch") in ("放量", "缩量")
+                 and (p.get("raw") or {}).get("level") == "主策略"]
+    count = len(picks)
     if not picks:
         return ["- **%s**：今日无信号（0 只）" % label]
     shown = "、".join(_pick_line(p) for p in picks[:TOP_N])
