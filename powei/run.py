@@ -1661,7 +1661,13 @@ def _push_report(top_picks, today, positions=None, skipped=0, gapdown_picks=None
     # 2026-12-02 用户要求：历史持仓累计跌幅≥7%(相对推荐基准价entry)→不再推送
     positions = [p for p in positions if (p.get("final_ret") is None or p["final_ret"] > -7.0)]
     active = [p for p in positions if p.get("status") == "持有中"]
-    closed = [p for p in positions if p.get("status") != "持有中"]
+    # 2026-12-21 用户要求：已止损次日不再推送，即使还没到5日持有期。
+    #   止损当日(exit_date==today)仍列一次「已止损」结算告知；
+    #   从次日起(exit_date<today)彻底移出推送，不再每天重复列示已止损票。
+    #   到期(status='到期')仍按原逻辑在5日窗口内展示。
+    closed = [p for p in positions if p.get("status") != "持有中"
+              and not (p.get("status") == "已止损"
+                       and (p.get("exit_date") or today) < today)]
     # 持仓段标签（2026-12-09 四模型统一）：主标签用 tag_codes（题材·r0.xx·定位，
     # 含与龙头横向比较的跟风/劣跟风(涨少跌多)判断——用户要求四模型所有推荐票列式展示），
     # follow_tags 的炸板/题材退潮作附加补充；每天用当天行情重算。
