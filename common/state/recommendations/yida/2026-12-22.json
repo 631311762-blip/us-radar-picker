@@ -1,0 +1,132 @@
+{
+  "date": "2026-12-22",
+  "model": "yida",
+  "count": 1,
+  "picks": [
+    {
+      "code": "000546",
+      "name": "金圆股份",
+      "close": 3.91,
+      "score": 4.9,
+      "board": "深市主板",
+      "raw": {
+        "code": "000546",
+        "pattern": "accel",
+        "d1": "2026-12-16",
+        "signal": "2026-12-22",
+        "buy": 3.91,
+        "entry_day": "",
+        "pending": true,
+        "d1_chg": 10.1,
+        "d2_vol_ratio": 5.5,
+        "decline": -30.7,
+        "vol_mult": 4.9,
+        "cv": 69.3,
+        "tier": 2,
+        "fake_break": false,
+        "d0_limit_up": false,
+        "d1_baoyin": false,
+        "plat_cv": 1.1,
+        "plat_low": 3.38,
+        "giveback": 0.0,
+        "break_line": 3.74,
+        "shrink_line": 289705,
+        "hold_days": 3,
+        "exit_reason": null,
+        "exit_day": null,
+        "held_days": 0,
+        "ret5": null,
+        "hmax": 0.0,
+        "hit": false,
+        "confirm_T": "2026-12-17",
+        "confirm_S": "2026-12-22",
+        "confirm_branch": "B8",
+        "conf_gap1": -1.73,
+        "conf_gap2": -4.06,
+        "conf_gap3": -1.48,
+        "conf_body1": 5.54,
+        "conf_body2": 1.0,
+        "conf_body3": -2.25,
+        "conf_upper1": 5.69,
+        "conf_lower2": 0.95,
+        "conf_lower3": 0.25,
+        "conf_cl1": 0.589,
+        "conf_cl2": 0.8,
+        "conf_cl3": 0.029,
+        "conf_amp2": 2.39,
+        "conf_vr1": 1.06,
+        "conf_vr2": 0.64,
+        "conf_vr3": 0.9,
+        "name": "金圆股份",
+        "score": 4.9,
+        "close": 3.91,
+        "board": "深市主板",
+        "prev1_vol": 4.9,
+        "r21": 5.5,
+        "score_p": 0.5226,
+        "rank_in_day": 1,
+        "in_top6": true
+      },
+      "theme": {
+        "code": "000546",
+        "themes": [
+          "盐湖提锂",
+          "金属回收",
+          "小金属概念"
+        ],
+        "best_theme": "盐湖提锂",
+        "is_leader": false,
+        "style": "中性",
+        "strong": false,
+        "theme_pct1": -0.57,
+        "theme_pct5": 0.2,
+        "theme_rank": 42,
+        "theme_leaders": [
+          {
+            "code": "301148",
+            "name": "嘉戎技术",
+            "pct1": 16.38,
+            "pct5": 21.38,
+            "streak": 0
+          },
+          {
+            "code": "600444",
+            "name": "国机通用",
+            "pct1": -0.53,
+            "pct5": 19.38,
+            "streak": 0
+          },
+          {
+            "code": "000546",
+            "name": "金圆股份",
+            "pct1": -3.69,
+            "pct5": 9.52,
+            "streak": 0
+          }
+        ],
+        "stock_pct1": -3.69,
+        "stock_pct5": 9.52,
+        "leader": {
+          "leader_code": "301148",
+          "leader_name": "嘉戎技术",
+          "leader_pct": 23.36,
+          "stock_pct": 9.52,
+          "gain_ratio": 0.41,
+          "dd_ratio": 1.28,
+          "corr": -0.63,
+          "label": "不同步",
+          "bad_follower": false
+        },
+        "bad_follower": false
+      }
+    }
+  ],
+  "dropped": [],
+  "extra": {},
+  "gate": {
+    "lixin": 801,
+    "universe": 4421,
+    "dropped": 0
+  },
+  "written_at": "2026-12-22T16:10:51+08:00"
+}
