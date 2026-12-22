@@ -1,0 +1,95 @@
+{
+  "date": "2026-12-22",
+  "model": "powei",
+  "count": 1,
+  "picks": [
+    {
+      "code": "002128",
+      "name": "电投能源",
+      "close": 26.4,
+      "score": 22,
+      "board": "深市主板",
+      "raw": {
+        "code": "002128",
+        "name": "电投能源",
+        "board": "深市主板",
+        "close": 26.4,
+        "score": 22,
+        "support": 26.65,
+        "break_day": "2026-12-11",
+        "sig_day": "2026-12-17",
+        "age": 3,
+        "break_to_sig": 1,
+        "vol_ratio": 1.79,
+        "sig_chg": 3.9,
+        "excess": 4.07,
+        "sector_follow": false,
+        "r5": null,
+        "r10": null,
+        "r20": null,
+        "hold3_ret": null,
+        "model": "powei"
+      },
+      "theme": {
+        "code": "002128",
+        "themes": [
+          "高股息精选",
+          "央企国企改革",
+          "西部大开发"
+        ],
+        "best_theme": "高股息精选",
+        "is_leader": false,
+        "style": "弱势题材",
+        "strong": false,
+        "theme_pct1": 0.21,
+        "theme_pct5": -1.14,
+        "theme_rank": 49,
+        "theme_leaders": [
+          {
+            "code": "601001",
+            "name": "晋控煤业",
+            "pct1": 0.77,
+            "pct5": 7.85,
+            "streak": 0
+          },
+          {
+            "code": "600428",
+            "name": "中远海特",
+            "pct1": 3.41,
+            "pct5": 7.5,
+            "streak": 0
+          },
+          {
+            "code": "002582",
+            "name": "好想你",
+            "pct1": 6.15,
+            "pct5": 5.29,
+            "streak": 0
+          }
+        ],
+        "stock_pct1": 1.07,
+        "stock_pct5": -1.24,
+        "leader": {
+          "leader_code": "601001",
+          "leader_name": "晋控煤业",
+          "leader_pct": 13.99,
+          "stock_pct": -2.87,
+          "gain_ratio": -0.21,
+          "dd_ratio": 4.04,
+          "corr": -0.01,
+          "label": "不同步",
+          "bad_follower": false
+        },
+        "bad_follower": false
+      }
+    }
+  ],
+  "dropped": [],
+  "extra": {},
+  "gate": {
+    "lixin": 801,
+    "universe": 4421,
+    "dropped": 0
+  },
+  "written_at": "2026-12-22T16:21:16+08:00"
+}
