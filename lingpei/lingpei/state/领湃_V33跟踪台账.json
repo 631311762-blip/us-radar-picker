@@ -4018,10 +4018,10 @@
         "done": true
       },
       "t5": {
-        "date": null,
-        "close": null,
-        "ret": null,
-        "done": false
+        "date": "2026-12-22",
+        "close": 14.27,
+        "ret": 0.0193,
+        "done": true
       },
       "t10": {
         "date": null,
@@ -4059,10 +4059,10 @@
         "done": true
       },
       "t5": {
-        "date": null,
-        "close": null,
-        "ret": null,
-        "done": false
+        "date": "2026-12-22",
+        "close": 2.46,
+        "ret": -0.0315,
+        "done": true
       },
       "t10": {
         "date": null,
@@ -4100,10 +4100,10 @@
         "done": true
       },
       "t5": {
-        "date": null,
-        "close": null,
-        "ret": null,
-        "done": false
+        "date": "2026-12-22",
+        "close": 26.75,
+        "ret": 0.1017,
+        "done": true
       },
       "t10": {
         "date": null,
@@ -4141,10 +4141,10 @@
         "done": true
       },
       "t5": {
-        "date": null,
-        "close": null,
-        "ret": null,
-        "done": false
+        "date": "2026-12-22",
+        "close": 15.35,
+        "ret": 0.0471,
+        "done": true
       },
       "t10": {
         "date": null,
@@ -4182,10 +4182,10 @@
         "done": true
       },
       "t5": {
-        "date": null,
-        "close": null,
-        "ret": null,
-        "done": false
+        "date": "2026-12-22",
+        "close": 21.5,
+        "ret": -0.0466,
+        "done": true
       },
       "t10": {
         "date": null,
@@ -4223,10 +4223,10 @@
         "done": true
       },
       "t5": {
-        "date": null,
-        "close": null,
-        "ret": null,
-        "done": false
+        "date": "2026-12-22",
+        "close": 98.8,
+        "ret": 0.0108,
+        "done": true
       },
       "t10": {
         "date": null,
@@ -4264,10 +4264,10 @@
         "done": true
       },
       "t5": {
-        "date": null,
-        "close": null,
-        "ret": null,
-        "done": false
+        "date": "2026-12-22",
+        "close": 12.26,
+        "ret": 0.0251,
+        "done": true
       },
       "t10": {
         "date": null,
@@ -4305,10 +4305,10 @@
         "done": true
       },
       "t5": {
-        "date": null,
-        "close": null,
-        "ret": null,
-        "done": false
+        "date": "2026-12-22",
+        "close": 27.17,
+        "ret": -0.0293,
+        "done": true
       },
       "t10": {
         "date": null,
