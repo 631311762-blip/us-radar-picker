@@ -960,6 +960,19 @@ def _push_two_section(ctx, picks, universe, cfg):
     n_tier1 = sum(1 for x in seg1 if int(x.get("tier") or 2) == 1)
     entry_open = cfg.get("entry_rule", "d3_open") == "d3_open"
     ver = str(cfg.get("_version", "v6.4")).split()[0]
+    # 2026-12-22 固化：大盘斜率环境提示（零外网、只读本地指数，失败不影响推送）
+    try:
+        import os as _os, sys as _sys
+        _repo_p = _os.path.dirname(_os.path.dirname(_os.path.abspath(__file__)))
+        for _p in (_repo_p, _os.path.join(_repo_p, "common")):
+            if _p not in _sys.path:
+                _sys.path.insert(0, _p)
+        import market_regime as _MR
+        _env_lines = _MR.regime_lines(model="怡达")
+        if _env_lines:
+            lines = _env_lines + lines
+    except Exception:
+        pass
     lines = [f"**怡达{ver} · {today}提示** ｜ 样本{len(universe)} ｜ D2当天实时预判", ""]
     if stale_data:
         lines += [

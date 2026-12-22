@@ -1638,6 +1638,19 @@ def _push_report(top_picks, today, positions=None, skipped=0, gapdown_picks=None
     _dup = ("（已剔除近%d日推荐过的%d只）" % (CONST["DEDUP_DAYS"], skipped)) if skipped else ""
     # 2026-12-03：仅推提示日当天信号；不足6只时如实说明，不拿存量凑数
     _lack = "（当日信号不足6只，已如实全列）" if len(top_picks) < CONST["TOP_PUSH_N"] else ""
+    # 2026-12-22 固化：大盘斜率环境提示（零外网、只读本地指数，失败不影响推送）
+    try:
+        import os as _os, sys as _sys
+        _repo_p = _os.path.dirname(_os.path.dirname(_os.path.abspath(__file__)))
+        for _p in (_repo_p, _os.path.join(_repo_p, "common")):
+            if _p not in _sys.path:
+                _sys.path.insert(0, _p)
+        import market_regime as _MR
+        _env_lines = _MR.regime_lines(model="破位")
+        if _env_lines:
+            lines = _env_lines + lines
+    except Exception:
+        pass
     lines = ["### 破位精选 · %s" % today,
              "原始模型：%s" % MODEL_LABEL,
              "口径：仅提示日当天新信号%s" % ("（无当日新信号，空仓等待）" if not top_picks else ""),

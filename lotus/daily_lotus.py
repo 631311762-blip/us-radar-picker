@@ -641,6 +641,19 @@ def build_push(ctx, picks, universe_n, tip_date, track_groups, track_stat):
     n_low = sum(1 for p in lean if p.get("branch") == "缩量")
     title = "莲花平台 · %s V4.0命中%d（放量%d/缩量%d）" % (
         tip_date, len(lean), n_high, n_low)
+    # 2026-12-22 固化：大盘斜率环境提示（零外网、只读本地指数，失败不影响推送）
+    try:
+        import os as _os, sys as _sys
+        _repo_p = _os.path.dirname(_os.path.dirname(_os.path.abspath(__file__)))
+        for _p in (_repo_p, _os.path.join(_repo_p, "common")):
+            if _p not in _sys.path:
+                _sys.path.insert(0, _p)
+        import market_regime as _MR
+        _env_lines = _MR.regime_lines(model="莲花")
+        if _env_lines:
+            lines = _env_lines + lines
+    except Exception:
+        pass
     lines = ["莲花平台 · %s ｜样本池 %d" % (tip_date, universe_n), ""]
 
     # ===== 第一段：当日推送（仅 V4.0 双分支命中，最多6只）=====

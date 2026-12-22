@@ -304,6 +304,19 @@ def main():
     # ── ⑤ 组装推送（2026-11-18 起用户要求：微信只推【新模型样本】+【历史推荐持续表现】）
     #    旧 v3.1 参照、昨日跟踪、首日观察榜、影子假设、模型复盘、各类剔除名单
     #    一律不再进微信正文；各模块自身的计算/记账闭环照常执行，不受影响。
+    # 2026-12-22 固化：大盘斜率环境提示（零外网、只读本地指数，失败不影响推送）
+    try:
+        import os as _os, sys as _sys
+        _repo_p = _os.path.dirname(_os.path.dirname(_os.path.abspath(__file__)))
+        for _p in (_repo_p, _os.path.join(_repo_p, "common")):
+            if _p not in _sys.path:
+                _sys.path.insert(0, _p)
+        import market_regime as _MR
+        _env_lines = _MR.regime_lines(model="奥雅")
+        if _env_lines:
+            md = _env_lines + md
+    except Exception:
+        pass
     md = [f"> **主升浪 V5·奥雅3日确认**｜基准日 **{r['base_date']}**｜候选池 {r['universe']} 只\n"]
 
     # ⓪ 大盘择时提示（2026-12-13 用户要求：上证MA5五日斜率决定奥雅胜率，放最前）
