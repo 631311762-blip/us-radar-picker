@@ -18,9 +18,9 @@ INDEX_F = os.path.join(_COMMON, "state", "index_daily.json")
 PLAN = {
     "强上升":   dict(attack="奥雅",             avoid="怡达/破位/莲花", note="过热不追高"),
     "温和上升": dict(attack="怡达/奥雅/莲花",   avoid="破位",           note="健康趋势"),
-    "震荡":     dict(attack="怡达/破位",        avoid="—",              note="结构行情"),
+    "震荡":     dict(attack="怡达/破位",        avoid="无（奥雅/莲花轻仓）", note="结构行情"),
     "温和下降": dict(attack="破位/莲花",        avoid="奥雅",           note="回调低吸"),
-    "强下降":   dict(attack="怡达/奥雅/莲花",   avoid="破位轻仓",       note="超跌反弹·S+3必走"),
+    "强下降":   dict(attack="怡达/奥雅/莲花",   avoid="破位（轻仓）",   note="超跌反弹·S+3必走"),
 }
 MODEL_STAT = {
     "强上升":   {"怡达": ("回避", "57.1%/-1.63%/t-0.87"), "破位": ("回避", "69.0%/+0.45%/t0.55"),
