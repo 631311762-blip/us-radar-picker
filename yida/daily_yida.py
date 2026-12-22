@@ -476,6 +476,9 @@ CONFIRM_PARAMS = dict(
     B2_cl2_max=0.05, B2_r21_max=0.8,
     B4_cl1_max=0.05, B4_cl3_min=0.9,
     B8_amp2_max=2.8, B8_vol_mult_min=4.8,
+    # 2026-12-22 华之杰教训：G分支+S日冲高回落(上影≥3% & 实体<3% & 收盘位置<0.7)
+    # 全样本12例胜率41.7%/中位-1.31%，为最弱子集 → 硬剔除（用户定案"最弱的不要"）。
+    G_VETO_upper_min=3.0, G_VETO_body_max=3.0, G_VETO_cl_max=0.7,
 )
 
 
@@ -523,6 +526,15 @@ def detect_confirmed(bars, cfg=None, code="", s_idx=None, cp=None):
           and float(sig.get("vol_mult") or 0) >= cp["B8_vol_mult_min"])
     branches = [nm for nm, ok in (("G", G), ("B1", B1), ("B2", B2),
                                   ("B4", B4), ("B8", B8)) if ok]
+    # 2026-12-22 华之杰教训：G分支若 S日(确认日=第3天)冲高回落(上影≥3 &
+    # 实体<3 & 收盘位置<0.7)，历史12例胜率41.7%/中位-1.31%为最弱子集 → 剔除G。
+    # 若剔除后无其他分支，则整条信号作废（不进样本池/不推送）。
+    if "G" in branches:
+        g_veto = (f["upper3"] >= cp.get("G_VETO_upper_min", 3.0)
+                  and f["body3"] < cp.get("G_VETO_body_max", 3.0)
+                  and f["cl3"] < cp.get("G_VETO_cl_max", 0.7))
+        if g_veto:
+            branches.remove("G")
     if not branches:
         return None
     s_date = str(bars[s_idx]["date"])
