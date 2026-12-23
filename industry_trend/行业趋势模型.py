@@ -558,6 +558,59 @@ def etf_golden_themes():
     return hit, detail
 
 
+# ===== ②主导信号源开关（2026-12-23 用户定稿）=====
+# "big_yang"（新·默认）：题材指数实体≥6%大阳线后第2日为提示日——
+#   2026 全题材回测选龙头(次日开盘买·持有1日)准确率56.39%/净期望+1.332%/t6.47/正期望月64%
+# "pullback"（旧）：缩量回踩后放量（回测44.63%/-0.191%，可回退对照）
+LEADER_SIGNAL = "big_yang"
+BIGYANG_BODY   = 6.0    # 大阳线实体阈值(%)
+BIGYANG_LAG    = 2      # 提示日=大阳线后第2日
+
+
+def big_yang_themes(asof=None):
+    """【②主导·新条件】题材指数实体≥BIGYANG_BODY%大阳线后第BIGYANG_LAG日为提示日。
+
+    判定（题材指数日线，严格因果只用 asof 及之前数据）：
+      提示日 D → 检查 D-BIGYANG_LAG 那根K线：(收-开)/开 ≥ BIGYANG_BODY%
+    信号仅在大阳线后第 LAG 日当天有效（不提前、不拖后，与回测口径一致）。
+    返回 (themes_set, detail{theme:{实体%,大阳线日,提示日}})。"""
+    cache = load_etf_cache() or {}
+    hit, detail = set(), {}
+    ranked = []
+    for code, info in cache.items():
+        theme = info.get("theme", "")
+        bars = info.get("bars", [])
+        if not theme or len(bars) < BIGYANG_LAG + 32:
+            continue
+        if asof:
+            bars = [b for b in bars if b.get("d", "") <= asof]
+        i = len(bars) - 1                      # 提示日=最新一根
+        j = i - BIGYANG_LAG                    # 大阳线位置
+        if j < 1:
+            continue
+        o, c = float(bars[j].get("o", 0)), float(bars[j].get("c", 0))
+        if o <= 0 or c <= 0:
+            continue
+        body = (c - o) / o * 100
+        if body < BIGYANG_BODY:
+            continue
+        d = {"实体": round(body, 1), "大阳线日": str(bars[j].get("d", ""))[:10],
+             "提示日": str(bars[i].get("d", ""))[:10]}
+        ranked.append((-body, theme, d))       # 实体越大越前
+    ranked.sort(key=lambda x: x[0])
+    for _, theme, d in ranked[:CONCEPT_GOLDEN_TOP_N]:
+        hit.add(theme)
+        detail[theme] = d
+    return hit, detail
+
+
+def leader_theme_signal(asof=None):
+    """按 LEADER_SIGNAL 开关返回 ②主导题材集合与明细。"""
+    if LEADER_SIGNAL == "big_yang":
+        return big_yang_themes(asof)
+    return etf_golden_themes()
+
+
 # ============ 【D】个股-题材相关性判定（强相关 / 跟风票）============
 def load_market_bars(repo_root=None):
     """惰性加载全市场个股日线 {code: [(date, close), ...]}，只读本地缓存。"""
@@ -1422,8 +1475,8 @@ def leader_pipeline(radar=None, radar_ok=False, radar_err="", repo_root=None, mo
 
     # 三块题材集合
     season_set, season_detail = season_themes(month)
-    etf_set, etf_detail = etf_golden_themes()          # ②主导
-    etf_set = set(sorted(etf_set)[:LEADER_THEMES_TOP])
+    # ②主导信号源（2026-12-23 用户定稿：默认实体≥6%大阳线后2日，可开关回退回踩放量）
+    etf_set, etf_detail = leader_theme_signal(asof=asof)
     watch_set = set(w.get("theme") for w in radar.get("watchlist", []) if w.get("theme"))
     leader_codes = set(radar.get("leader_codes", []))
     start_themes = set(radar.get("themes", []))
@@ -1566,9 +1619,16 @@ def build_leader_push(blocks, meta):
     meta = meta or {}
     lines = ["📊【行业趋势 · 龙头/潜龙直选播报】"]
     lines.append("")
-    lines.append("🎯【研判逻辑】②回踩放量主导选题材 → 成分股相对题材取龙头/领涨/潜龙；①历史强势·③蓄势预警·③雷达潜龙作加分")
+    _sig_name = ("实体≥%.0f%%大阳线后%d日" % (BIGYANG_BODY, BIGYANG_LAG)) if LEADER_SIGNAL == "big_yang" else "缩量回踩后放量"
+    lines.append("🎯【研判逻辑】②%s主导选题材 → 成分股相对题材取龙头/领涨/潜龙；①历史强势·③蓄势预警·③雷达潜龙作加分" % _sig_name)
     etf_th = meta.get("etf_themes", [])
     lines.append("   · ②主导题材 %d 个：%s" % (len(etf_th), "、".join(etf_th) if etf_th else "无"))
+    # 大阳线明细（新条件：展示实体与日期）
+    _bd = meta.get("etf_detail") or {}
+    _by = [t for t in etf_th if isinstance(_bd.get(t), dict) and "实体" in _bd[t]]
+    if _by:
+        lines.append("   · ②大阳线明细：" + "；".join(
+            "%s(实体%+.1f%%@%s)" % (t, _bd[t]["实体"], _bd[t]["大阳线日"][5:]) for t in _by[:8]))
     season_th = meta.get("season_themes", [])
     if season_th:
         lines.append("   · ①历史强势(加分)：%s" % "、".join(season_th[:8]))
@@ -1598,7 +1658,7 @@ def build_leader_push(blocks, meta):
         lines.append("今日②主导题材成分股中无 ✅龙头/领涨/潜龙 标的，暂不推荐。")
 
     lines.append("")
-    lines.append("（新口径2026-12-23：不再用四模型二次确认——T+3确认版样本极少几乎不共振；以②缩量回踩后放量为主导题材，直取成分股相对题材超额≥10%龙头 / 5~10%领涨 / 雷达潜龙①，退潮跌多剔除；①历史强势·③蓄势预警·③雷达潜龙作加分项提权；不在前置流水线样本池的票标⚠️非前置池；非投资建议）")
+    lines.append("（新口径2026-12-23：不再用四模型二次确认——T+3确认版样本极少几乎不共振；②主导题材=实体≥6%大阳线后第2日(2026全题材回测选龙头次日开盘买·持有1日:准确率56.4%/净期望+1.33%/t6.47/正期望月64%)，直取成分股相对题材超额≥10%龙头 / 5~10%领涨 / 雷达潜龙①，退潮跌多剔除；①历史强势·③蓄势预警·③雷达潜龙作加分项提权；不在前置流水线样本池的票标⚠️非前置池；非投资建议）")
     return "\n".join(lines)
 
 
@@ -2252,7 +2312,7 @@ def run_daily(do_push=True, repo_root=None, use_radar=None, mode="leader"):
 
     # ===== 选股链路：默认龙头/潜龙直选（mode="leader"），旧四模型链路可回退 =====
     if mode == "leader":
-        print("[每日] 龙头/潜龙直选：②回踩放量主导 → 成分股相对题材取龙头/领涨/潜龙 → ①③加分 → 前置池核对")
+        print("[每日] 龙头/潜龙直选：②%s主导 → 成分股相对题材取龙头/领涨/潜龙 → ①③加分 → 前置池核对" % (("实体≥%.0f%%大阳线后%d日"%(BIGYANG_BODY,BIGYANG_LAG)) if LEADER_SIGNAL=="big_yang" else "缩量回踩后放量"))
         blocks, meta = leader_pipeline(radar=radar, radar_ok=radar_ok,
                                        radar_err=radar_err, repo_root=repo_root)
         text = build_leader_push(blocks, meta)
