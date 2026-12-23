@@ -1354,6 +1354,216 @@ def resonance_pipeline(radar=None, radar_ok=False, radar_err="", repo_root=None,
     return blocks, meta
 
 
+# ============ 【H】龙头/潜龙直选链路（2026-12-23 用户定稿，替代四模型匹配）============
+# 思路：四模型 T+3 确认版样本极少、几乎不共振，故不再用四模型做二次确认。
+#   以 ②回踩放量 为主导题材，直接取主选题材成分股中的「龙头/领涨/潜龙」；
+#   ①历史强势、③蓄势预警、③雷达潜龙 作加分项（提权+标记，不作准入否决）；
+#   不在前置流水线样本池(common/state/universe.json)的票明确标注 ⚠️非前置池。
+LEADER_PER_THEME = 2      # 每个主选题材最多取前2只（龙头优先、超额降序）
+LEADER_THEMES_TOP = 8     # 主选题材数（与 CONCEPT_GOLDEN_TOP_N 对齐）
+
+
+def _prefilter_pool(repo_root=None):
+    """前置流水线样本池 code 集合（common/state/universe.json）。"""
+    root = repo_root or REPO_ROOT
+    uni = _load_json(os.path.join(root, "common", "state", "universe.json"), []) or []
+    if isinstance(uni, dict):
+        uni = uni.get("rows", [])
+    return set(str(x.get("code", "")).zfill(6)[-6:] for x in uni if isinstance(x, dict))
+
+
+def leader_pipeline(radar=None, radar_ok=False, radar_err="", repo_root=None, month=None,
+                    asof=None):
+    """【龙头/潜龙直选】②回踩放量主导 → 成分股相对题材判龙头/领涨/潜龙 → ①③加分 → 前置池核对。
+
+    与 resonance_pipeline 的区别：完全不调用四模型，直接按题材内相对强弱选龙头/潜龙。
+    返回 (blocks, meta)，blocks 每项含 code/name/theme/up/dn/us/ds/bonus/inpool 等，
+    供 build_leader_push 复用。
+    """
+    radar = radar or {}
+    if month is None:
+        month = datetime.now().month
+    asof = asof or radar.get("asof") or _latest_market_date(repo_root)
+
+    # 三块题材集合
+    season_set, season_detail = season_themes(month)
+    etf_set, etf_detail = etf_golden_themes()          # ②主导
+    etf_set = set(sorted(etf_set)[:LEADER_THEMES_TOP])
+    watch_set = set(w.get("theme") for w in radar.get("watchlist", []) if w.get("theme"))
+    leader_codes = set(radar.get("leader_codes", []))
+    start_themes = set(radar.get("themes", []))
+
+    members = load_sector_members()
+    pool = _prefilter_pool(repo_root)
+    name_map = {}
+    for _fname in ["base_universe.json", "universe.json"]:
+        try:
+            _uni = _load_json(os.path.join(repo_root or REPO_ROOT, "common", "state", _fname), []) or []
+            if isinstance(_uni, dict):
+                _uni = _uni.get("rows", [])
+            if isinstance(_uni, list):
+                for _x in _uni:
+                    name_map.setdefault(str(_x.get("code", "")).zfill(6)[-6:], _x.get("name", ""))
+        except Exception:
+            pass
+
+    try:
+        sys.path.insert(0, os.path.join(repo_root or REPO_ROOT, "common"))
+        import theme_attr as _TA
+        import market_store as _MS
+        cm = _MS.MarketStore()
+    except Exception as e:
+        print("[leader] 依赖加载失败: %s" % str(e)[:80], file=sys.stderr)
+        return [], {"error": str(e)[:80], "asof": asof, "etf_themes": sorted(etf_set)}
+
+    per_theme = {}
+    theme_member_n = {}
+    for theme in sorted(etf_set):
+        codes = members.get(theme, {}).get("codes", [])
+        theme_member_n[theme] = len(codes)
+        # 题材等权基准(收盘)
+        series = {}
+        for c in codes:
+            try:
+                bars = cm.load_bars(c, end=asof, count=30)
+            except Exception:
+                bars = None
+            if bars:
+                series[c] = {str(b["date"])[:10]: float(b["close"]) for b in bars}
+        if not series:
+            continue
+        common = set.intersection(*[set(s) for s in series.values()])
+        eq = {}
+        for d in common:
+            vals = [s[d] for s in series.values() if d in s and s[d] > 0]
+            if vals:
+                eq[d] = float(np.mean(vals))
+        if len(eq) < _TA.MIN_DAYS:
+            continue
+        cand = []
+        for c, da in series.items():
+            seg = _TA._seg(da, eq)
+            if not seg:
+                continue
+            lab = _TA.plain_label(seg["up"], seg["dn"]).split("·")
+            us = lab[0] if lab else ""
+            ds = lab[1] if len(lab) > 1 else ""
+            is_q = c in leader_codes
+            # 只留 龙头/领涨/雷达潜龙；退潮跌多剔除（潜龙豁免）
+            if us not in ("龙头", "领涨") and not is_q:
+                continue
+            if ds == "退潮跌多" and not is_q:
+                continue
+            bonus = []
+            if theme in season_set:
+                bonus.append("①历史强势")
+            if theme in watch_set:
+                bonus.append("③蓄势预警")
+            if theme in start_themes:
+                bonus.append("③雷达启动")
+            if is_q:
+                bonus.append("③雷达潜龙")
+            cand.append({
+                "code": c, "name": name_map.get(c, ""), "theme": theme,
+                "up": round(seg["up"], 1), "dn": round(seg["dn"], 1),
+                "us": "潜龙" if is_q else us, "ds": ds, "qilong": is_q,
+                "inpool": c in pool, "bonus": bonus,
+                "hit_count": 1 + len(bonus),   # ②主导计1块 + 加分块数
+                "rel_level": "强相关·龙头" if us in ("龙头", "潜龙") else "强相关",
+                "rel_desc": "相对%s超额%+.1f%%/%s" % (theme, seg["up"], ds),
+            })
+        # 题材内：龙头优先、涨段超额降序
+        cand.sort(key=lambda x: (0 if x["us"] in ("龙头", "潜龙") else 1, -x["up"]))
+        per_theme[theme] = cand[:LEADER_PER_THEME]
+
+    # 跨题材去重：同票只留超额最高者
+    best = {}
+    for theme, cand in per_theme.items():
+        for x in cand:
+            c = x["code"]
+            if c not in best or x["up"] > best[c]["up"]:
+                best[c] = x
+    # 排序：加分项多 → 龙头/潜龙优先 → 超额降序
+    blocks = sorted(best.values(), key=lambda x: (
+        -len(x["bonus"]), 0 if x["us"] in ("龙头", "潜龙") else 1, -x["up"]))
+
+    meta = {
+        "asof": asof, "market_date": asof,
+        "season_month": month, "season_themes": sorted(season_set),
+        "season_bulls": {t: {"历史牛股": d.get("历史牛股"), "每年最大": d.get("每年最大", {}),
+                             "胜率": d.get("胜率")}
+                         for t, d in season_detail.items() if t in season_set},
+        "etf_themes": sorted(etf_set), "etf_count": len(etf_set), "etf_detail": etf_detail,
+        "theme_member_n": theme_member_n,
+        "radar_ok": radar_ok, "radar_err": radar_err,
+        "radar_asof": radar.get("asof", ""),
+        "radar_themes": sorted(start_themes), "radar_count": len(start_themes),
+        "radar_leaders": [r.get("leader_name") or r.get("leader", "") for r in
+                          radar.get("secondary", []) + radar.get("primary", []) if r.get("leader")],
+        "radar_watch": [{"theme": w.get("theme"), "rising": w.get("rising")}
+                        for w in radar.get("watchlist", [])],
+        "radar_broad": radar.get("broad_themes", []), "radar_fade": radar.get("fade_themes", []),
+        "resonance_themes": sorted(etf_set), "radar_mark": {},
+        "pool_size": len(pool), "match_count": len(blocks), "total": len(blocks),
+        "pushed_blocks": blocks,
+        "counts": {"绝佳": sum(1 for b in blocks if len(b["bonus"]) >= 2),
+                   "双确认": sum(1 for b in blocks if len(b["bonus"]) == 1),
+                   "单信号": sum(1 for b in blocks if len(b["bonus"]) == 0)},
+    }
+    # ①块题材变动展示
+    sw = {}
+    try:
+        bars_cache = load_etf_cache()
+        for t in etf_set:
+            bars = (bars_cache.get(t) or {}).get("bars", [])
+            wk = (bars[-1]["c"] / bars[-6]["c"] - 1) * 100 if len(bars) >= 6 and bars[-6].get("c", 0) > 0 else None
+            sw[t] = {"本周涨跌": round(wk, 1) if wk is not None else None}
+    except Exception:
+        pass
+    meta["season_week"] = sw
+    return blocks, meta
+
+
+def build_leader_push(blocks, meta):
+    """【龙头/潜龙直选】推送文本：②主导选题材 → 龙头/潜龙(含加分项+前置池核对)。"""
+    meta = meta or {}
+    lines = ["📊【行业趋势 · 龙头/潜龙直选播报】"]
+    lines.append("")
+    lines.append("🎯【研判逻辑】②回踩放量主导选题材 → 成分股相对题材取龙头/领涨/潜龙；①历史强势·③蓄势预警·③雷达潜龙作加分")
+    etf_th = meta.get("etf_themes", [])
+    lines.append("   · ②主导题材 %d 个：%s" % (len(etf_th), "、".join(etf_th) if etf_th else "无"))
+    season_th = meta.get("season_themes", [])
+    if season_th:
+        lines.append("   · ①历史强势(加分)：%s" % "、".join(season_th[:8]))
+    watch = meta.get("radar_watch", [])
+    lines.append("   · ③蓄势预警(加分)：%s" % ("%d 个" % len(watch) if watch else "无"))
+    if meta.get("radar_ok"):
+        lines.append("   · ③题材雷达：扫描%s，启动题材 %d 个%s" % (
+            meta.get("radar_asof", ""), meta.get("radar_count", 0),
+            ("：" + "、".join(meta.get("radar_themes", [])[:6])) if meta.get("radar_themes") else ""))
+    lines.append("")
+
+    if blocks:
+        n_in = sum(1 for b in blocks if b.get("inpool"))
+        n_out = len(blocks) - n_in
+        lines.append("⭐【龙头/潜龙】%d只（加分多→龙头/潜龙→超额降序；前置池 %d 只 / ⚠️非前置池 %d 只）：" % (
+            len(blocks), n_in, n_out))
+        for b in blocks:
+            tag = "%s·%s·%s·%s" % (
+                b["theme"], "潜龙" if b.get("qilong") else b["us"],
+                "超额%+.1f%%" % b["up"], b["ds"])
+            bonus = " ｜ 加分:" + "+".join(b["bonus"]) if b["bonus"] else ""
+            poolflag = " ｜ 前置池✓" if b.get("inpool") else " ｜ ⚠️非前置池"
+            lines.append("  • %s(%s) ｜ %s%s%s" % (
+                b["name"] or b["code"], b["code"], tag, bonus, poolflag))
+    else:
+        lines.append("今日②主导题材成分股中无 ✅龙头/领涨/潜龙 标的，暂不推荐。")
+
+    lines.append("")
+    lines.append("（新口径2026-12-23：不再用四模型二次确认——T+3确认版样本极少几乎不共振；以②缩量回踩后放量为主导题材，直取成分股相对题材超额≥10%龙头 / 5~10%领涨 / 雷达潜龙①，退潮跌多剔除；①历史强势·③蓄势预警·③雷达潜龙作加分项提权；不在前置流水线样本池的票标⚠️非前置池；非投资建议）")
+    return "\n".join(lines)
+
+
 # ============ 【B】三模型选股按强行业过滤 ============
 def _latest_ledger(model, repo_root=None, lookback=None):
     """读取某模型选股台账，返回 {code:{name,score,date,fresh,raw}}。
@@ -1966,12 +2176,13 @@ def build_daily_push(resonance_list=None, emphasized=None, stats=None,
     return "\n".join(lines)
 
 
-def run_daily(do_push=True, repo_root=None, use_radar=None):
-    """【每日主入口】四模型选股 + 三块题材研判 → 微信推送。
+def run_daily(do_push=True, repo_root=None, use_radar=None, mode="leader"):
+    """【每日主入口】三块题材研判 → 微信推送。
 
-    三块均针对题材：①历史行业经验 ②题材ETF趋势 ③题材启动雷达；
-    「或」关系满足任一即推荐，三块全中=🔥绝佳。个股由四大模型选出。
-    雷达失败/无信号时自动降级为①②两块，不影响主流程。
+    mode="leader"（2026-12-23 用户定稿，默认）：龙头/潜龙直选链路
+      ②回踩放量主导选题材 → 直取成分股龙头/领涨/潜龙（不再用四模型确认），
+      ①历史强势/③蓄势预警/③雷达潜龙作加分项，标出非前置池票。
+    mode="model"（旧链路，可回退）：共振题材 → 成分股四模型现场匹配 → 强弱筛选。
     返回 (推送文本, 报告dict)。供每日 workflow 一键调用。"""
     report = {}
     members = load_sector_members()
@@ -2001,11 +2212,19 @@ def run_daily(do_push=True, repo_root=None, use_radar=None):
     report["radar"] = {"ok": radar_ok, "themes": radar.get("themes", []),
                        "asof": radar.get("asof", ""), "err": radar_err}
 
-    # ===== 新三步架构（2026-12-17）：共振题材 → 成分股四模型现场匹配 → 强弱标识 =====
-    print("[每日] 新架构：共振题材(②回踩放量为主) → 成分股现场跑四模型detect → 强弱筛选")
-    blocks, meta = resonance_pipeline(radar=radar, radar_ok=radar_ok,
-                                      radar_err=radar_err, repo_root=repo_root)
-    text = build_daily_push([], blocks=blocks, meta=meta)
+    # ===== 选股链路：默认龙头/潜龙直选（mode="leader"），旧四模型链路可回退 =====
+    if mode == "leader":
+        print("[每日] 龙头/潜龙直选：②回踩放量主导 → 成分股相对题材取龙头/领涨/潜龙 → ①③加分 → 前置池核对")
+        blocks, meta = leader_pipeline(radar=radar, radar_ok=radar_ok,
+                                       radar_err=radar_err, repo_root=repo_root)
+        text = build_leader_push(blocks, meta)
+        report["mode"] = "leader"
+    else:
+        print("[每日] 旧架构：共振题材(②回踩放量为主) → 成分股现场跑四模型detect → 强弱筛选")
+        blocks, meta = resonance_pipeline(radar=radar, radar_ok=radar_ok,
+                                          radar_err=radar_err, repo_root=repo_root)
+        text = build_daily_push([], blocks=blocks, meta=meta)
+        report["mode"] = "model"
 
     # ===== 推荐台账落盘 + 历史5日跟踪（2026-12-17 用户要求）=====
     try:
