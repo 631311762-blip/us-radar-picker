@@ -58,5 +58,70 @@
       "base_date": "2026-12-18",
       "base_close": 14.09
     }
+  ],
+  "2026-12-23": [
+    {
+      "code": "300959",
+      "name": "线上线下",
+      "theme": "快手概念",
+      "base_date": "2026-12-23",
+      "base_close": 69.55
+    },
+    {
+      "code": "688556",
+      "name": "高测股份",
+      "theme": "多模态AI",
+      "base_date": "2026-12-23",
+      "base_close": 7.82
+    },
+    {
+      "code": "301608",
+      "name": "博实结",
+      "theme": "蚂蚁集团概念",
+      "base_date": "2026-12-23",
+      "base_close": 53.41
+    },
+    {
+      "code": "301231",
+      "name": "荣信文化",
+      "theme": "AI视频",
+      "base_date": "2026-12-23",
+      "base_close": 29.1
+    },
+    {
+      "code": "002268",
+      "name": "电科网安",
+      "theme": "区块链",
+      "base_date": "2026-12-23",
+      "base_close": 26.92
+    },
+    {
+      "code": "002131",
+      "name": "利欧股份",
+      "theme": "区块链",
+      "base_date": "2026-12-23",
+      "base_close": 4.39
+    },
+    {
+      "code": "300579",
+      "name": "数字认证",
+      "theme": "知识产权保护",
+      "base_date": "2026-12-23",
+      "base_close": 27.18
+    },
+    {
+      "code": "300229",
+      "name": "拓尔思",
+      "theme": "知识产权保护",
+      "base_date": "2026-12-23",
+      "base_close": 13.5
+    },
+    {
+      "code": "300369",
+      "name": "绿盟科技",
+      "theme": "AI语料",
+      "base_date": "2026-12-23",
+      "base_close": 14.54
+    }
   ]
 }
