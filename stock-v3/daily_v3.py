@@ -359,6 +359,12 @@ def main():
                             _theme_tags[_c] = (_theme_tags.get(_c, "") + "·" + _st).lstrip("·") if _theme_tags.get(_c) else _st
                 except Exception:
                     pass
+            try:
+                import market_regime as _MR
+                for _c, _t in list(_theme_tags.items()):
+                    _theme_tags[_c] = _t + _MR.weak_follow_warn(_t)  # 2026-12-23 高相关+↘弱势醒目标注
+            except Exception:
+                pass
         except Exception as _e:
             print("  [警告] 题材归属标签生成失败(不影响推送):", _e)
         md += OY.render_oya_md(r, theme_tags=_theme_tags)

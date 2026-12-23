@@ -935,16 +935,24 @@ def _push_two_section(ctx, picks, universe, cfg):
             return base
         return base + "·" + st if (base and st) else (base or st or "")
 
+    def _warn(marked):
+        # 2026-12-23：高相关(R>0.8)+↘弱势 → 醒目标注跟风弱票，只标注不删信号
+        try:
+            import market_regime as _MR
+            return marked + (_MR.weak_follow_warn(marked) if marked else "")
+        except Exception:
+            return marked
+
     def theme_mark(code):
         base = tt.get(code) or ""
-        marked = _with_strength(code, base)
+        marked = _warn(_with_strength(code, base))
         return ("｜" + marked) if marked else ""
 
     def follow_mark(code):
         parts = []
         base = tt.get(code) or ""
         if base:
-            parts.append(_with_strength(code, base))  # 题材·R·直白标签·强势标注
+            parts.append(_warn(_with_strength(code, base)))  # 题材·R·直白标签·强势标注
         if tf.get(code):
             parts.append(tf[code])             # 退潮/炸板等状态附加
         return ("｜" + "｜".join(parts)) if parts else ""

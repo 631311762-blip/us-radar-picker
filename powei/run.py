@@ -100,7 +100,15 @@ _THEME_TAGS = {}   # 当日 {code: 精简标签}
 
 def _theme_mark(code):
     c = "".join(ch for ch in str(code) if ch.isdigit())[-6:]
-    return ("｜" + _THEME_TAGS[c]) if _THEME_TAGS.get(c) else ""
+    t = _THEME_TAGS.get(c)
+    if not t:
+        return ""
+    try:
+        import market_regime as _MR
+        t += _MR.weak_follow_warn(t)  # 2026-12-23 高相关+↘弱势醒目标注
+    except Exception:
+        pass
+    return "｜" + t
 
 
 # 温和放量中阳优先(2026-12-14): 实体>=6% + 量比<=1.5 + 非封板。

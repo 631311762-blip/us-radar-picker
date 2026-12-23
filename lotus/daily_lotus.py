@@ -635,7 +635,13 @@ def build_push(ctx, picks, universe_n, tip_date, track_groups, track_stat):
         lab = _plain_label(d.get("爆发超额"), d.get("退潮超额"))
         base = seg + "·" + lab if lab else seg
         st = strength.get(_c, "")
-        return "｜" + (base + "·" + st if st else base)
+        full = (base + "·" + st if st else base)
+        try:
+            import market_regime as _MR
+            full += _MR.weak_follow_warn(full)  # 2026-12-23 高相关+↘弱势醒目标注
+        except Exception:
+            pass
+        return "｜" + full
 
     n_high = sum(1 for p in lean if p.get("branch") == "放量")
     n_low = sum(1 for p in lean if p.get("branch") == "缩量")
