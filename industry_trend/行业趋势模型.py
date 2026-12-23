@@ -1445,6 +1445,10 @@ def resonance_pipeline(radar=None, radar_ok=False, radar_err="", repo_root=None,
 #   不在前置流水线样本池(common/state/universe.json)的票明确标注 ⚠️非前置池。
 LEADER_PER_THEME = 2      # 每个主选题材最多取前2只（龙头优先、超额降序）
 LEADER_THEMES_TOP = 8     # 主选题材数（与 CONCEPT_GOLDEN_TOP_N 对齐）
+# 个股提示日量能异常过滤（2026-12-23 用户定稿）：提示日成交量 > 前一日 × 4 → 剔除
+#   （三六零案例：12-22 提示日 +5.02%/上影3.4%/量471万手=前日4.4倍 → 次日大跌，疑似放量出货/高位接盘）
+#   2026 全题材回测：剔除后 1210→1168 样本，准确率 60.41%→61.30%、净期望 +2.10%→+2.31%、t10.49→11.51
+LEADER_VOL_SPIKE_MAX = 4.0
 
 
 def _prefilter_pool(repo_root=None):
@@ -1538,11 +1542,13 @@ def leader_pipeline(radar=None, radar_ok=False, radar_err="", repo_root=None, mo
 
     per_theme = {}
     theme_member_n = {}
+    vol_filtered = []
     for theme in sorted(etf_set):
         codes = members.get(theme, {}).get("codes", [])
         theme_member_n[theme] = len(codes)
         # 题材等权基准(收盘)
         series = {}
+        vol_ratio = {}
         for c in codes:
             try:
                 bars = cm.load_bars(c, end=asof, count=30)
@@ -1550,6 +1556,17 @@ def leader_pipeline(radar=None, radar_ok=False, radar_err="", repo_root=None, mo
                 bars = None
             if bars:
                 series[c] = {str(b["date"])[:10]: float(b["close"]) for b in bars}
+                # 个股提示日 vs 前一日成交量比（严格只取 asof 及之前）
+                try:
+                    _end_s = str(asof or "")[:10]
+                    bb = [b for b in bars if not _end_s or str(b.get("date", ""))[:10] <= _end_s]
+                    if len(bb) >= 2:
+                        v1 = float(bb[-1].get("volume") or 0)
+                        v0 = float(bb[-2].get("volume") or 0)
+                        if v1 > 0 and v0 > 0:
+                            vol_ratio[c] = v1 / v0
+                except Exception:
+                    pass
         if not series:
             continue
         common = set.intersection(*[set(s) for s in series.values()])
@@ -1574,6 +1591,15 @@ def leader_pipeline(radar=None, radar_ok=False, radar_err="", repo_root=None, mo
                 continue
             if ds == "退潮跌多" and not is_q:
                 continue
+            # 提示日量能异常剔除：个股提示日量 > 前日 × LEADER_VOL_SPIKE_MAX（疑似放量出货/高位接盘）
+            vr = vol_ratio.get(c)
+            if LEADER_VOL_SPIKE_MAX and vr is not None and vr > LEADER_VOL_SPIKE_MAX:
+                vol_filtered.append({
+                    "code": c, "name": name_map.get(c, ""), "theme": theme,
+                    "vol_ratio": round(vr, 2), "up": round(seg["up"], 1),
+                    "us": "潜龙" if is_q else us,
+                })
+                continue
             bonus = []
             if theme in season_set:
                 bonus.append("①历史强势")
@@ -1590,6 +1616,7 @@ def leader_pipeline(radar=None, radar_ok=False, radar_err="", repo_root=None, mo
                 "inpool": c in pool, "bonus": bonus,
                 "pool_reason": "" if c in pool else _non_pool_reason(c, repo_root, _excl_cache),
                 "hit_count": 1 + len(bonus),   # ②主导计1块 + 加分块数
+                "vol_ratio": round(vr, 2) if vr is not None else None,
                 "rel_level": "强相关·龙头" if us in ("龙头", "潜龙") else "强相关",
                 "rel_desc": "相对%s超额%+.1f%%/%s" % (theme, seg["up"], ds),
             })
@@ -1626,6 +1653,7 @@ def leader_pipeline(radar=None, radar_ok=False, radar_err="", repo_root=None, mo
         "radar_broad": radar.get("broad_themes", []), "radar_fade": radar.get("fade_themes", []),
         "resonance_themes": sorted(etf_set), "radar_mark": {},
         "pool_size": len(pool), "match_count": len(blocks), "total": len(blocks),
+        "vol_filtered": vol_filtered, "vol_spike_max": LEADER_VOL_SPIKE_MAX,
         "pushed_blocks": blocks,
         "counts": {"绝佳": sum(1 for b in blocks if len(b["bonus"]) >= 2),
                    "双确认": sum(1 for b in blocks if len(b["bonus"]) == 1),
@@ -1675,6 +1703,14 @@ def build_leader_push(blocks, meta):
             ("：" + "、".join(meta.get("radar_themes", [])[:6])) if meta.get("radar_themes") else ""))
     lines.append("")
 
+    _vf = meta.get("vol_filtered") or []
+    if _vf:
+        lines.append("🧹【量能过滤】剔除提示日量>前日%.0f倍个股 %d 只（疑似放量出货/高位接盘）：%s" % (
+            meta.get("vol_spike_max", 4) or 4, len(_vf),
+            "、".join("%s(%s·%.1f倍)" % (x.get("name") or x["code"], x.get("theme", ""),
+                                        x.get("vol_ratio", 0)) for x in _vf[:10])))
+        lines.append("")
+
     if blocks:
         n_in = sum(1 for b in blocks if b.get("inpool"))
         n_out = len(blocks) - n_in
@@ -1693,9 +1729,9 @@ def build_leader_push(blocks, meta):
         lines.append("今日②主导题材成分股中无 ✅龙头/领涨/潜龙 标的，暂不推荐。")
 
     lines.append("")
-    _cal = ("准确率60.4%/净期望+2.10%/t10.52/正期望月73%" if LEADER_SIGNAL == "big_yang1"
+    _cal = ("准确率61.3%/净期望+2.31%/t11.51" if LEADER_SIGNAL == "big_yang1"
             else "准确率56.4%/净期望+1.33%/t6.47/正期望月64%")
-    lines.append("（新口径2026-12-23：不再用四模型二次确认——T+3确认版样本极少几乎不共振；②主导题材=%s(%s；2026全题材回测选龙头次日开盘买·持有1日，追高越强越优、持有3/5日转负、等回踩更差)，直取成分股相对题材超额≥10%%龙头 / 5~10%%领涨 / 雷达潜龙①，退潮跌多剔除；①历史强势·③蓄势预警·③雷达潜龙作加分项提权；不在前置流水线样本池的票标⚠️非前置池；非投资建议）" % (_sig_label(), _cal))
+    lines.append("（新口径2026-12-23：不再用四模型二次确认——T+3确认版样本极少几乎不共振；②主导题材=%s(%s；2026全题材回测选龙头次日开盘买·持有1日，追高越强越优、持有3/5日转负、等回踩更差；已剔除提示日个股量>前日4倍的疑似放量出货票)，直取成分股相对题材超额≥10%%龙头 / 5~10%%领涨 / 雷达潜龙①，退潮跌多剔除；①历史强势·③蓄势预警·③雷达潜龙作加分项提权；不在前置流水线样本池的票标⚠️非前置池；非投资建议）" % (_sig_label(), _cal))
     return "\n".join(lines)
 
 
