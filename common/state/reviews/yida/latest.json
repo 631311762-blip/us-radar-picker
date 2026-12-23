@@ -1,56 +1,49 @@
 {
   "model": "yida",
   "spec": "v2.0 (D+1开盘买; 1/3/5日high+close, 10日close; 胜率R>3%)",
-  "generated_at": "2026-12-23T04:43:02+08:00",
+  "generated_at": "2026-12-23T16:12:48+08:00",
   "batches": 20,
-  "samples": 6152,
-  "win_rate": 0.2407,
+  "samples": 6153,
+  "win_rate": 0.2272,
   "win_rate_basis": "t5_close",
   "by_horizon": {
     "t1_high": {
-      "samples": 6151,
+      "samples": 6152,
       "win_rate": 0.4498,
       "avg_return": 0.0358
     },
     "t1_close": {
-      "samples": 6151,
+      "samples": 6152,
       "win_rate": 0.2339,
       "avg_return": 0.0062
     },
     "t3_high": {
-      "samples": 5398,
-      "win_rate": 0.4011,
-      "avg_return": 0.0301
+      "samples": 5817,
+      "win_rate": 0.3866,
+      "avg_return": 0.0279
     },
     "t3_close": {
-      "samples": 5398,
-      "win_rate": 0.2505,
-      "avg_return": 0.0014
+      "samples": 5817,
+      "win_rate": 0.2367,
+      "avg_return": -0.0019
     },
     "t5_high": {
-      "samples": 4420,
-      "win_rate": 0.3697,
-      "avg_return": 0.0219
+      "samples": 5270,
+      "win_rate": 0.3459,
+      "avg_return": 0.0198
     },
     "t5_close": {
-      "samples": 4420,
-      "win_rate": 0.2312,
-      "avg_return": -0.0084
+      "samples": 5270,
+      "win_rate": 0.2063,
+      "avg_return": -0.0122
     },
     "t10_close": {
-      "samples": 2770,
-      "win_rate": 0.257,
-      "avg_return": -0.0168
+      "samples": 3193,
+      "win_rate": 0.2415,
+      "avg_return": -0.0212
     }
   },
   "details": [
-    {
-      "code": "000068",
-      "name": "华控赛格",
-      "date": "2026-12-18",
-      "t1_high": 0.0072,
-      "t1_close": -0.0179
-    },
     {
       "code": "001896",
       "name": "豫能控股",
@@ -1440,7 +1433,14 @@
     {
       "code": "603400",
       "name": "华之杰",
-      "date": "2026-12-21"
+      "date": "2026-12-21",
+      "t1_high": -0.0368,
+      "t1_close": -0.1037
+    },
+    {
+      "code": "000546",
+      "name": "金圆股份",
+      "date": "2026-12-22"
     }
   ]
 }
