@@ -83,6 +83,24 @@ def regime_of(s):
     return "强下降"
 
 
+WARN_WEAK_FOLLOW = "⚠️跟风弱票·降权"
+
+
+def weak_follow_warn(tag):
+    """高相关(R>0.8) + ↘弱势 → 返回醒目标注串，否则空串。
+    只做标注、不删信号；仅作用于推送正文，不碰标签缓存和选股逻辑。"""
+    try:
+        t = str(tag or "")
+        import re
+        m = re.search(r"R\s*0\.(\d+)", t)
+        r = int(m.group(1)) / 100.0 if m else 0.0
+        if r > 0.8 and "↘弱势" in t:
+            return " " + WARN_WEAK_FOLLOW
+    except Exception:
+        pass
+    return ""
+
+
 def regime_lines(date=None, model=None):
     """返回推送顶部环境提示行列表（1~2行）。任何异常返回空列表，绝不影响推送。"""
     try:
