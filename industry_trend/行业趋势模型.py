@@ -1372,6 +1372,41 @@ def _prefilter_pool(repo_root=None):
     return set(str(x.get("code", "")).zfill(6)[-6:] for x in uni if isinstance(x, dict))
 
 
+# 非前置池的具体排除事项（按风控优先级核对各排除集，返回可读原因）
+_NON_POOL_EXCLUDES = [
+    ("lixin_exclude.json", "立信审计", "reasons"),
+    ("regulatory_exclude.json", "监管立案/处罚", "records"),
+    ("governance_exclude.json", "治理风险/司法事项", "records"),
+    ("unlock_exclude.json", "大解禁", "records"),
+]
+
+
+def _non_pool_reason(code, repo_root=None, excl_cache=None):
+    """返回个股不在前置池的具体事项；在池内或无明确命中返回 ''。"""
+    root = repo_root or REPO_ROOT
+    cache = excl_cache if excl_cache is not None else {}
+    for fn, label, detail_key in _NON_POOL_EXCLUDES:
+        if fn not in cache:
+            d = _load_json(os.path.join(root, "common", "state", fn), {}) or {}
+            cache[fn] = (set(str(x).zfill(6)[-6:] for x in d.get("codes", [])),
+                         d.get(detail_key, {}) or {})
+        codes, detail = cache[fn]
+        if code not in codes:
+            continue
+        # 尽量带出具体命中依据
+        info = detail.get(code, "")
+        if isinstance(info, dict):
+            info = info.get("title") or info.get("reason") or ""
+        elif isinstance(info, str):
+            pass
+        else:
+            info = ""
+        if fn == "lixin_exclude.json":
+            return "立信审计(年报审计=立信)" if info.startswith("f10:") else ("立信审计(%s)" % str(info).replace("ann:", "")[:40])
+        return ("%s：%s" % (label, str(info)[:50])) if info else label
+    return "ST/次新/停牌等前置过滤"
+
+
 def leader_pipeline(radar=None, radar_ok=False, radar_err="", repo_root=None, month=None,
                     asof=None):
     """【龙头/潜龙直选】②回踩放量主导 → 成分股相对题材判龙头/领涨/潜龙 → ①③加分 → 前置池核对。
@@ -1395,6 +1430,7 @@ def leader_pipeline(radar=None, radar_ok=False, radar_err="", repo_root=None, mo
 
     members = load_sector_members()
     pool = _prefilter_pool(repo_root)
+    _excl_cache = {}
     name_map = {}
     for _fname in ["base_universe.json", "universe.json"]:
         try:
@@ -1468,6 +1504,7 @@ def leader_pipeline(radar=None, radar_ok=False, radar_err="", repo_root=None, mo
                 "up": round(seg["up"], 1), "dn": round(seg["dn"], 1),
                 "us": "潜龙" if is_q else us, "ds": ds, "qilong": is_q,
                 "inpool": c in pool, "bonus": bonus,
+                "pool_reason": "" if c in pool else _non_pool_reason(c, repo_root, _excl_cache),
                 "hit_count": 1 + len(bonus),   # ②主导计1块 + 加分块数
                 "rel_level": "强相关·龙头" if us in ("龙头", "潜龙") else "强相关",
                 "rel_desc": "相对%s超额%+.1f%%/%s" % (theme, seg["up"], ds),
@@ -1553,7 +1590,8 @@ def build_leader_push(blocks, meta):
                 b["theme"], "潜龙" if b.get("qilong") else b["us"],
                 "超额%+.1f%%" % b["up"], b["ds"])
             bonus = " ｜ 加分:" + "+".join(b["bonus"]) if b["bonus"] else ""
-            poolflag = " ｜ 前置池✓" if b.get("inpool") else " ｜ ⚠️非前置池"
+            poolflag = " ｜ 前置池✓" if b.get("inpool") else (
+                " ｜ ⚠️非前置池(%s)" % b.get("pool_reason", "原因待查"))
             lines.append("  • %s(%s) ｜ %s%s%s" % (
                 b["name"] or b["code"], b["code"], tag, bonus, poolflag))
     else:
