@@ -1625,10 +1625,10 @@
    "entry": 9.22,
    "stop": 8.8,
    "start_date": "2026-12-18",
-   "status": "持有中",
-   "exit_date": null,
-   "exit_price": null,
-   "final_ret": -2.71,
+   "status": "已止损",
+   "exit_date": "2026-12-24",
+   "exit_price": 8.65,
+   "final_ret": -6.18,
    "path": [
     {
      "date": "2026-12-18",
@@ -1649,6 +1649,11 @@
      "date": "2026-12-23",
      "close": 8.97,
      "ret_pct": -2.71
+    },
+    {
+     "date": "2026-12-24",
+     "close": 8.65,
+     "ret_pct": -6.18
     }
    ]
   },
@@ -1658,10 +1663,10 @@
    "entry": 36.14,
    "stop": 33.98,
    "start_date": "2026-12-18",
-   "status": "持有中",
-   "exit_date": null,
-   "exit_price": null,
-   "final_ret": -3.15,
+   "status": "到期",
+   "exit_date": "2026-12-24",
+   "exit_price": 35.19,
+   "final_ret": -2.63,
    "path": [
     {
      "date": "2026-12-18",
@@ -1682,6 +1687,11 @@
      "date": "2026-12-23",
      "close": 35.0,
      "ret_pct": -3.15
+    },
+    {
+     "date": "2026-12-24",
+     "close": 35.19,
+     "ret_pct": -2.63
     }
    ]
   },
@@ -1738,6 +1748,24 @@
      "date": "2026-12-21",
      "close": 3.89,
      "ret_pct": -4.66
+    }
+   ]
+  },
+  {
+   "code": "688615",
+   "name": "合合信息",
+   "entry": 96.57,
+   "stop": 90.97,
+   "start_date": "2026-12-24",
+   "status": "持有中",
+   "exit_date": null,
+   "exit_price": null,
+   "final_ret": null,
+   "path": [
+    {
+     "date": "2026-12-24",
+     "close": 96.57,
+     "ret_pct": 0.0
     }
    ]
   }
