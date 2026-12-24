@@ -1545,3 +1545,4 @@
 {"date": "2026-12-22", "model": "powei", "code": "002128", "name": "电投能源", "sig_day": "2026-12-17", "sig_close": 26.4, "support": 26.65, "break_to_sig": 1, "score": 22}
 {"date": "2026-12-22", "model": "powei", "code": "002128", "name": "电投能源", "sig_day": "2026-12-17", "sig_close": 26.4, "support": 26.65, "break_to_sig": 1, "score": 22}
 {"date": "2026-12-24", "model": "powei", "code": "688615", "name": "合合信息", "sig_day": "2026-12-24", "sig_close": 96.57, "support": 90.97, "break_to_sig": 1, "score": 31}
+{"date": "2026-12-24", "model": "powei", "code": "688615", "name": "合合信息", "sig_day": "2026-12-24", "sig_close": 96.57, "support": 90.97, "break_to_sig": 1, "score": 31}
