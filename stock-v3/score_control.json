@@ -37944,5 +37944,48 @@
   "t1_gap": -1.26,
   "t1_buy": 6.26,
   "days": 3
+ },
+ {
+  "date": "2026-12-24",
+  "code": "sz300488",
+  "name": "恒锋工具",
+  "close": 48.21,
+  "score": 1.329,
+  "score_detail": {
+   "probe_vr": 0.06,
+   "probe_rise": 0.02,
+   "probe_fall": -0.01,
+   "probe_gap": -0.19,
+   "oya_break": 0.03,
+   "vol_x": -0.16,
+   "sig_chg": 0.59,
+   "bd_pct": -0.02,
+   "box_amp": 0.46,
+   "pos_120": 0.39,
+   "pos_in_box": 0.16
+  },
+  "features": {
+   "probe_vr": 2.12,
+   "probe_rise": 5.2,
+   "probe_fall": 4.6,
+   "probe_gap": 39,
+   "oya_break": 3.82,
+   "vol_x": 1.05,
+   "sig_chg": 19.15,
+   "bd_pct": -18.8,
+   "box_amp": 27.2,
+   "pos_120": 0.967,
+   "pos_in_box": 1.929
+  },
+  "oya_break": 3.82,
+  "vol_x": 1.05,
+  "oya_probe_date": "2026-10-30",
+  "oya_pressure": 37.45,
+  "is_limit_up": false,
+  "status": "tracking",
+  "track": [],
+  "g5": null,
+  "r5": null,
+  "t1_ret5": null
  }
 ]
