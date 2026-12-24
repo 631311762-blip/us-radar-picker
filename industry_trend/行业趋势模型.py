@@ -1449,6 +1449,9 @@ LEADER_THEMES_TOP = 8     # 主选题材数（与 CONCEPT_GOLDEN_TOP_N 对齐）
 #   （三六零案例：12-22 提示日 +5.02%/上影3.4%/量471万手=前日4.4倍 → 次日大跌，疑似放量出货/高位接盘）
 #   2026 全题材回测：剔除后 1210→1168 样本，准确率 60.41%→61.30%、净期望 +2.10%→+2.31%、t10.49→11.51
 LEADER_VOL_SPIKE_MAX = 4.0
+# 跨天冷却去重（2026-12-24 用户定稿）：最近 N 个交易日内已推送过的票不再重复推荐，
+#   由同题材候补补位；避免同一只票连续多天出现在推送里。数据源 industry_trend/state/picks_ledger.json。
+LEADER_REPEAT_COOLDOWN = 3
 
 
 def _prefilter_pool(repo_root=None):
@@ -1458,6 +1461,44 @@ def _prefilter_pool(repo_root=None):
     if isinstance(uni, dict):
         uni = uni.get("rows", [])
     return set(str(x.get("code", "")).zfill(6)[-6:] for x in uni if isinstance(x, dict))
+
+
+def _repeat_cooldown_codes(asof, repo_root=None, cooldown=None):
+    """返回 (最近 cooldown 个交易日内已推送过的 code 集合, 窗口交易日列表)。
+
+    数据源：industry_trend/state/picks_ledger.json（pick_tracker 每日收盘后落盘）。
+    只取 asof 及之前日期，且 leader_pipeline 先于 record_picks 执行，故不含当天。
+    """
+    if cooldown is None:
+        cooldown = LEADER_REPEAT_COOLDOWN
+    if cooldown <= 0:
+        return set(), []
+    root = repo_root or REPO_ROOT
+    ledger = _load_json(os.path.join(root, "industry_trend", "state", "picks_ledger.json"), {}) or {}
+    if not isinstance(ledger, dict):
+        return set(), []
+    asof_s = str(asof or "")[:10]
+    dates = set()
+    try:
+        cache = load_etf_cache() or {}
+        for info in cache.values():
+            for b in (info.get("bars") or [])[-cooldown - 70:]:
+                d = str(b.get("d", ""))[:10]
+                if d and (not asof_s or d < asof_s):
+                    dates.add(d)
+    except Exception:
+        pass
+    dates |= set(str(k)[:10] for k in ledger if not asof_s or str(k)[:10] < asof_s)
+    recent = sorted(dates)[-cooldown:]
+    recent_set = set(recent)
+    codes = set()
+    for d, rows in ledger.items():
+        if str(d)[:10] in recent_set:
+            for r in rows or []:
+                c = str(r.get("code", "")).zfill(6)[-6:]
+                if c:
+                    codes.add(c)
+    return codes, recent
 
 
 # 非前置池的具体排除事项（按风控优先级核对各排除集，返回可读原因）
@@ -1518,6 +1559,7 @@ def leader_pipeline(radar=None, radar_ok=False, radar_err="", repo_root=None, mo
 
     members = load_sector_members()
     pool = _prefilter_pool(repo_root)
+    cd_codes, cd_window = _repeat_cooldown_codes(asof, repo_root)
     _excl_cache = {}
     name_map = {}
     for _fname in ["base_universe.json", "universe.json"]:
@@ -1543,6 +1585,7 @@ def leader_pipeline(radar=None, radar_ok=False, radar_err="", repo_root=None, mo
     per_theme = {}
     theme_member_n = {}
     vol_filtered = []
+    cd_filtered = []
     for theme in sorted(etf_set):
         codes = members.get(theme, {}).get("codes", [])
         theme_member_n[theme] = len(codes)
@@ -1600,6 +1643,13 @@ def leader_pipeline(radar=None, radar_ok=False, radar_err="", repo_root=None, mo
                     "us": "潜龙" if is_q else us,
                 })
                 continue
+            # 跨天冷却去重：最近 N 个交易日已推过的票不再重复推荐（同题材候补自动补位）
+            if cd_codes and c in cd_codes:
+                cd_filtered.append({
+                    "code": c, "name": name_map.get(c, ""), "theme": theme,
+                    "up": round(seg["up"], 1), "us": "潜龙" if is_q else us,
+                })
+                continue
             bonus = []
             if theme in season_set:
                 bonus.append("①历史强势")
@@ -1654,6 +1704,8 @@ def leader_pipeline(radar=None, radar_ok=False, radar_err="", repo_root=None, mo
         "resonance_themes": sorted(etf_set), "radar_mark": {},
         "pool_size": len(pool), "match_count": len(blocks), "total": len(blocks),
         "vol_filtered": vol_filtered, "vol_spike_max": LEADER_VOL_SPIKE_MAX,
+        "cooldown_filtered": cd_filtered, "cooldown_days": LEADER_REPEAT_COOLDOWN,
+        "cooldown_window": cd_window,
         "pushed_blocks": blocks,
         "counts": {"绝佳": sum(1 for b in blocks if len(b["bonus"]) >= 2),
                    "双确认": sum(1 for b in blocks if len(b["bonus"]) == 1),
@@ -1710,6 +1762,13 @@ def build_leader_push(blocks, meta):
             "、".join("%s(%s·%.1f倍)" % (x.get("name") or x["code"], x.get("theme", ""),
                                         x.get("vol_ratio", 0)) for x in _vf[:10])))
         lines.append("")
+    _cf = meta.get("cooldown_filtered") or []
+    if _cf:
+        lines.append("🔁【冷却去重】近%d个交易日已推、本次不重复 %d 只（候补补位）：%s" % (
+            meta.get("cooldown_days", 3) or 3, len(_cf),
+            "、".join("%s(%s)" % (x.get("name") or x["code"], x.get("theme", ""))
+                     for x in _cf[:10])))
+        lines.append("")
 
     if blocks:
         n_in = sum(1 for b in blocks if b.get("inpool"))
@@ -1731,7 +1790,7 @@ def build_leader_push(blocks, meta):
     lines.append("")
     _cal = ("准确率61.3%/净期望+2.31%/t11.51" if LEADER_SIGNAL == "big_yang1"
             else "准确率56.4%/净期望+1.33%/t6.47/正期望月64%")
-    lines.append("（新口径2026-12-23：不再用四模型二次确认——T+3确认版样本极少几乎不共振；②主导题材=%s(%s；2026全题材回测选龙头次日开盘买·持有1日，追高越强越优、持有3/5日转负、等回踩更差；已剔除提示日个股量>前日4倍的疑似放量出货票)，直取成分股相对题材超额≥10%%龙头 / 5~10%%领涨 / 雷达潜龙①，退潮跌多剔除；①历史强势·③蓄势预警·③雷达潜龙作加分项提权；不在前置流水线样本池的票标⚠️非前置池；非投资建议）" % (_sig_label(), _cal))
+    lines.append("（新口径2026-12-23：不再用四模型二次确认——T+3确认版样本极少几乎不共振；②主导题材=%s(%s；2026全题材回测选龙头次日开盘买·持有1日，追高越强越优、持有3/5日转负、等回踩更差；已剔除提示日个股量>前日4倍的疑似放量出货票；近%d交易日已推票冷却去重、候补补位)，直取成分股相对题材超额≥10%%龙头 / 5~10%%领涨 / 雷达潜龙①，退潮跌多剔除；①历史强势·③蓄势预警·③雷达潜龙作加分项提权；不在前置流水线样本池的票标⚠️非前置池；非投资建议）" % (_sig_label(), _cal, LEADER_REPEAT_COOLDOWN))
     return "\n".join(lines)
 
 
