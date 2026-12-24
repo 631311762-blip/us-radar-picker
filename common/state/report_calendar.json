@@ -1,10 +1,20 @@
 {
-  "generated_at": "2026-12-23T23:53:55+08:00",
-  "as_of": "2026-12-23",
+  "generated_at": "2026-12-24T16:09:48+08:00",
+  "as_of": "2026-12-24",
   "horizon_days": 60,
   "warn_days": 15,
   "source": "eastmoney:RPT_PUBLIC_BS_APPOIN",
   "entries": {
+    "600265": {
+      "name": "*ST景谷",
+      "report": "2026年 年报",
+      "date": "2027-02-19"
+    },
+    "603196": {
+      "name": "璞源材料",
+      "report": "2026年 年报",
+      "date": "2027-02-02"
+    },
     "688613": {
       "name": "奥精医疗",
       "report": "2026年 三季报",
@@ -12,10 +22,10 @@
     }
   },
   "stats": {
-    "fetched": 1,
-    "codes": 1,
+    "fetched": 3,
+    "codes": 3,
     "in_window": 1,
     "scan_empty": false,
-    "window": "2026-12-23~2027-02-21"
+    "window": "2026-12-24~2027-02-22"
   }
 }
