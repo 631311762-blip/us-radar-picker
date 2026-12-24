@@ -1444,7 +1444,10 @@ def resonance_pipeline(radar=None, radar_ok=False, radar_err="", repo_root=None,
 #   ①历史强势、③蓄势预警、③雷达潜龙 作加分项（提权+标记，不作准入否决）；
 #   不在前置流水线样本池(common/state/universe.json)的票明确标注 ⚠️非前置池。
 LEADER_PER_THEME = 2      # 每个主选题材最多取前2只（龙头优先、超额降序）
-LEADER_THEMES_TOP = 8     # 主选题材数（与 CONCEPT_GOLDEN_TOP_N 对齐）
+# 最佳题材数（2026-12-24 用户定稿：样本太多，收敛到最佳2题材×每题材≤2只=最多4只）
+#   排序标准：按「题材内最强龙头相对题材等权基准超额」降序取TOP2（2026回测54.15%/+0.970%/t2.46，
+#   优于按大阳线实体排序50.73%/+0.742%/t1.85；big_yang_themes 仍按实体TOP8作候选池）
+LEADER_THEMES_TOP = 2
 # 个股提示日量能异常过滤（2026-12-23 用户定稿）：提示日成交量 > 前一日 × 4 → 剔除
 #   （三六零案例：12-22 提示日 +5.02%/上影3.4%/量471万手=前日4.4倍 → 次日大跌，疑似放量出货/高位接盘）
 #   2026 全题材回测：剔除后 1210→1168 样本，准确率 60.41%→61.30%、净期望 +2.10%→+2.31%、t10.49→11.51
@@ -1674,6 +1677,20 @@ def leader_pipeline(radar=None, radar_ok=False, radar_err="", repo_root=None, mo
         cand.sort(key=lambda x: (0 if x["us"] in ("龙头", "潜龙") else 1, -x["up"]))
         per_theme[theme] = cand[:LEADER_PER_THEME]
 
+    # 最佳题材精选：按「题材内最强龙头超额」降序取 TOP LEADER_THEMES_TOP 个题材，
+    #   其余题材及对应过滤明细一并丢弃（收敛到最多 2 题材 × 2 只 = 4 只）
+    if LEADER_THEMES_TOP and len(per_theme) > LEADER_THEMES_TOP:
+        _rank = sorted(per_theme.keys(),
+                       key=lambda t: (max((x["up"] for x in per_theme[t]), default=-999),
+                                      etf_detail.get(t, {}).get("实体", 0)),
+                       reverse=True)
+        _keep = set(_rank[:LEADER_THEMES_TOP])
+        per_theme = {t: c for t, c in per_theme.items() if t in _keep}
+        etf_set = set(_keep)
+        etf_detail = {t: d for t, d in etf_detail.items() if t in _keep}
+        vol_filtered = [x for x in vol_filtered if x["theme"] in _keep]
+        cd_filtered = [x for x in cd_filtered if x["theme"] in _keep]
+
     # 跨题材去重：同票只留超额最高者
     best = {}
     for theme, cand in per_theme.items():
@@ -1731,9 +1748,11 @@ def build_leader_push(blocks, meta):
     lines = ["📊【行业趋势 · 龙头/潜龙直选播报】"]
     lines.append("")
     _sig_name = _sig_label()
-    lines.append("🎯【研判逻辑】②%s主导选题材 → 成分股相对题材取龙头/领涨/潜龙；①历史强势·③蓄势预警·③雷达潜龙作加分" % _sig_name)
+    lines.append("🎯【研判逻辑】②%s → 按题材内最强龙头超额精选最佳%d题材、每题材≤%d只 → 取龙头/领涨/潜龙；①历史强势·③蓄势预警·③雷达潜龙作加分" % (
+        _sig_name, LEADER_THEMES_TOP, LEADER_PER_THEME))
     etf_th = meta.get("etf_themes", [])
-    lines.append("   · ②主导题材 %d 个：%s" % (len(etf_th), "、".join(etf_th) if etf_th else "无"))
+    lines.append("   · ②最佳题材 %d 个（最多%d只）：%s" % (
+        len(etf_th), LEADER_THEMES_TOP * LEADER_PER_THEME, "、".join(etf_th) if etf_th else "无"))
     # 大阳线明细（新条件：展示实体与日期）
     _bd = meta.get("etf_detail") or {}
     _by = [t for t in etf_th if isinstance(_bd.get(t), dict) and "实体" in _bd[t]]
@@ -1743,7 +1762,7 @@ def build_leader_push(blocks, meta):
             _it = _bd[t]
             _v = ("·量比%.1f倍" % _it["量比"]) if _it.get("量比") else ""
             _parts.append("%s(实体%+.1f%%%s@%s)" % (t, _it["实体"], _v, _it["大阳线日"][5:]))
-        lines.append("   · ②大阳线明细：" + "；".join(_parts))
+        lines.append("   · ②大阳线明细：" + "；".join(_parts[:LEADER_THEMES_TOP]))
     season_th = meta.get("season_themes", [])
     if season_th:
         lines.append("   · ①历史强势(加分)：%s" % "、".join(season_th[:8]))
@@ -1788,9 +1807,10 @@ def build_leader_push(blocks, meta):
         lines.append("今日②主导题材成分股中无 ✅龙头/领涨/潜龙 标的，暂不推荐。")
 
     lines.append("")
-    _cal = ("准确率61.3%/净期望+2.31%/t11.51" if LEADER_SIGNAL == "big_yang1"
+    _cal = ("8题材全量准确率61.3%/净期望+2.31%/t11.51；收敛最佳2题材专项对比：按最强龙头超额53.2%/+0.92%优于按实体49.3%/+0.62%"
+            if LEADER_SIGNAL == "big_yang1"
             else "准确率56.4%/净期望+1.33%/t6.47/正期望月64%")
-    lines.append("（新口径2026-12-23：不再用四模型二次确认——T+3确认版样本极少几乎不共振；②主导题材=%s(%s；2026全题材回测选龙头次日开盘买·持有1日，追高越强越优、持有3/5日转负、等回踩更差；已剔除提示日个股量>前日4倍的疑似放量出货票；近%d交易日已推票冷却去重、候补补位)，直取成分股相对题材超额≥10%%龙头 / 5~10%%领涨 / 雷达潜龙①，退潮跌多剔除；①历史强势·③蓄势预警·③雷达潜龙作加分项提权；不在前置流水线样本池的票标⚠️非前置池；非投资建议）" % (_sig_label(), _cal, LEADER_REPEAT_COOLDOWN))
+    lines.append("（新口径2026-12-23：不再用四模型二次确认——T+3确认版样本极少几乎不共振；②主导题材=%s(%s；2026全题材回测选龙头次日开盘买·持有1日，追高越强越优、持有3/5日转负、等回踩更差；已剔除提示日个股量>前日4倍的疑似放量出货票；近%d交易日已推票冷却去重、候补补位；按题材内最强龙头超额选最佳%d题材、每题材≤%d只)，直取成分股相对题材超额≥10%%龙头 / 5~10%%领涨 / 雷达潜龙①，退潮跌多剔除；①历史强势·③蓄势预警·③雷达潜龙作加分项提权；不在前置流水线样本池的票标⚠️非前置池；非投资建议）" % (_sig_label(), _cal, LEADER_REPEAT_COOLDOWN, LEADER_THEMES_TOP, LEADER_PER_THEME))
     return "\n".join(lines)
 
 
