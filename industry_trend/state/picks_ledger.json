@@ -140,53 +140,18 @@
       "base_close": 12.38
     },
     {
-      "code": "002131",
-      "name": "利欧股份",
-      "theme": "快手概念",
+      "code": "003029",
+      "name": "吉大正元",
+      "theme": "区块链",
       "base_date": "2026-12-24",
-      "base_close": 4.47
+      "base_close": 23.69
     },
     {
-      "code": "300229",
-      "name": "拓尔思",
+      "code": "600818",
+      "name": "ST中路",
       "theme": "知识产权保护",
       "base_date": "2026-12-24",
-      "base_close": 14.1
-    },
-    {
-      "code": "002878",
-      "name": "元隆雅图",
-      "theme": "快手概念",
-      "base_date": "2026-12-24",
-      "base_close": 11.8
-    },
-    {
-      "code": "002723",
-      "name": "小崧股份",
-      "theme": "短剧游戏",
-      "base_date": "2026-12-24",
-      "base_close": 8.12
-    },
-    {
-      "code": "688556",
-      "name": "高测股份",
-      "theme": "多模态AI",
-      "base_date": "2026-12-24",
-      "base_close": 8.74
-    },
-    {
-      "code": "688343",
-      "name": "云天励飞-U",
-      "theme": "多模态AI",
-      "base_date": "2026-12-24",
-      "base_close": 56.49
-    },
-    {
-      "code": "601360",
-      "name": "三六零",
-      "theme": "AI语料",
-      "base_date": "2026-12-24",
-      "base_close": 9.07
+      "base_close": 8.69
     }
   ]
 }
