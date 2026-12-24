@@ -617,7 +617,7 @@
     }
   },
   "window_days": 365,
-  "updated_at": "2026-12-24T23:42:37+08:00",
+  "updated_at": "2026-12-25T00:01:02+08:00",
   "stats": {
     "mode": "incremental",
     "scanned": 15085,
