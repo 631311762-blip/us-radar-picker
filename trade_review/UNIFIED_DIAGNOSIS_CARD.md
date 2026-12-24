@@ -64,15 +64,17 @@
 
 ### 第1关附加：龙头强势时段 / 是否过气（2026-12-17 新增）
 
+> ⚠️ **认龙头两步铁律（2026-12-24 E7 新增，防错配）**：① 先用 `industry_trend/concept_members.json` 确认**目标票与候选龙头共题材**；② 再查该共有题材的 `theme_leaders` 第一顺位。**不共题材一律不得称"真龙头"，更不能拿它的涨跌推断目标票**（反例：铜牛属国资云，航锦/二六三均不共题材）。
+
 光看题材标签不够，要查**对应龙头最近强不强、是不是过气了**：
 
 ```bash
-python3 common/theme_leader.py --theme 人工智能      # 按题材查龙头
-python3 common/theme_leader.py --code 000818         # 按龙头代码查
-python3 common/theme_leader.py --code 000818 --as-of 2026-12-14  # 严格回放
+python3 -c "import json; d=json.load(open('industry_trend/concept_members.json')); print([k for k,v in d.items() if '300895' in v['codes']])"  # 第一步：查目标票所属题材
+python3 common/theme_leader.py --theme 国资云        # 第二步：按共有题材查真龙头
+python3 common/theme_leader.py --code 002368 --as-of 2026-12-24  # 严格回放
 ```
 
-**输出**：`龙头000818｜强势段12-10~12-16 涨停3个 区间+20.8%｜距今0日 涨停后+0.0%｜🔥强势进行中`
+**输出**：`龙头002368｜强势段12-16~12-17 涨停1个 区间+10.0%｜距今0日 涨停后+0.0%｜🔥强势进行中`
 
 **四层信息**：① 强势时段（哪天到哪天）；② 区间收益率；③ 距今交易日数（新鲜度）；④ 涨停后表现+状态。
 
