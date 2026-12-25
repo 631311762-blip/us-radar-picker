@@ -1585,16 +1585,26 @@ def leader_pipeline(radar=None, radar_ok=False, radar_err="", repo_root=None, mo
         print("[leader] 依赖加载失败: %s" % str(e)[:80], file=sys.stderr)
         return [], {"error": str(e)[:80], "asof": asof, "etf_themes": sorted(etf_set)}
 
+    # 投后复盘：失败票黑名单 + 深跌风险过滤阈值（2026-12-25 用户定稿，见 pick_review.py）
+    try:
+        sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+        import pick_review as _PR
+        failed_codes = _PR.failed_codes(repo_root)
+    except Exception:
+        _PR, failed_codes = None, set()
+
     per_theme = {}
     theme_member_n = {}
     vol_filtered = []
     cd_filtered = []
+    risk_filtered = []
     for theme in sorted(etf_set):
         codes = members.get(theme, {}).get("codes", [])
         theme_member_n[theme] = len(codes)
         # 题材等权基准(收盘)
         series = {}
         vol_ratio = {}
+        tip_feat = {}
         for c in codes:
             try:
                 bars = cm.load_bars(c, end=asof, count=30)
@@ -1602,7 +1612,7 @@ def leader_pipeline(radar=None, radar_ok=False, radar_err="", repo_root=None, mo
                 bars = None
             if bars:
                 series[c] = {str(b["date"])[:10]: float(b["close"]) for b in bars}
-                # 个股提示日 vs 前一日成交量比（严格只取 asof 及之前）
+                # 个股提示日 vs 前一日成交量比 + 提示日形态（严格只取 asof 及之前）
                 try:
                     _end_s = str(asof or "")[:10]
                     bb = [b for b in bars if not _end_s or str(b.get("date", ""))[:10] <= _end_s]
@@ -1611,6 +1621,17 @@ def leader_pipeline(radar=None, radar_ok=False, radar_err="", repo_root=None, mo
                         v0 = float(bb[-2].get("volume") or 0)
                         if v1 > 0 and v0 > 0:
                             vol_ratio[c] = v1 / v0
+                        t, p = bb[-1], bb[-2]
+                        tip_chg = (float(t["close"]) / float(p["close"]) - 1) * 100 if float(p["close"]) > 0 else 0
+                        up_sh = (float(t.get("high", t["close"])) - max(float(t["open"]), float(t["close"]))) / float(t["close"]) * 100 if float(t["close"]) > 0 else 0
+                        streak = 0
+                        for k in range(len(bb) - 1, max(-1, len(bb) - 6), -1):
+                            if k > 0 and float(bb[k - 1]["close"]) > 0 and (float(bb[k]["close"]) / float(bb[k - 1]["close"]) - 1) * 100 >= 5:
+                                streak += 1
+                            else:
+                                break
+                        tip_feat[c] = {"tip_chg": round(tip_chg, 1), "up_shadow": round(up_sh, 1),
+                                       "up_streak": streak}
                 except Exception:
                     pass
         if not series:
@@ -1653,6 +1674,22 @@ def leader_pipeline(radar=None, radar_ok=False, radar_err="", repo_root=None, mo
                     "up": round(seg["up"], 1), "us": "潜龙" if is_q else us,
                 })
                 continue
+            # 失败票黑名单：5日内累计跌>10%判失败的票永久不再推
+            if failed_codes and c in failed_codes:
+                risk_filtered.append({
+                    "code": c, "name": name_map.get(c, ""), "theme": theme,
+                    "reason": "失败票黑名单", "up": round(seg["up"], 1),
+                })
+                continue
+            # 深跌风险过滤（投后复盘修正）：提示日涨幅≥10% / 上影≥3% / 连涨≥5%超2天
+            feat = tip_feat.get(c, {})
+            _diag = _PR.diagnose_tip_day(feat) if _PR else []
+            if _diag:
+                risk_filtered.append({
+                    "code": c, "name": name_map.get(c, ""), "theme": theme,
+                    "reason": "；".join(_diag), "up": round(seg["up"], 1),
+                })
+                continue
             bonus = []
             if theme in season_set:
                 bonus.append("①历史强势")
@@ -1690,6 +1727,7 @@ def leader_pipeline(radar=None, radar_ok=False, radar_err="", repo_root=None, mo
         etf_detail = {t: d for t, d in etf_detail.items() if t in _keep}
         vol_filtered = [x for x in vol_filtered if x["theme"] in _keep]
         cd_filtered = [x for x in cd_filtered if x["theme"] in _keep]
+        risk_filtered = [x for x in risk_filtered if x["theme"] in _keep]
 
     # 跨题材去重：同票只留超额最高者
     best = {}
@@ -1723,6 +1761,7 @@ def leader_pipeline(radar=None, radar_ok=False, radar_err="", repo_root=None, mo
         "vol_filtered": vol_filtered, "vol_spike_max": LEADER_VOL_SPIKE_MAX,
         "cooldown_filtered": cd_filtered, "cooldown_days": LEADER_REPEAT_COOLDOWN,
         "cooldown_window": cd_window,
+        "risk_filtered": risk_filtered, "failed_codes": sorted(failed_codes),
         "pushed_blocks": blocks,
         "counts": {"绝佳": sum(1 for b in blocks if len(b["bonus"]) >= 2),
                    "双确认": sum(1 for b in blocks if len(b["bonus"]) == 1),
@@ -1788,6 +1827,13 @@ def build_leader_push(blocks, meta):
             "、".join("%s(%s)" % (x.get("name") or x["code"], x.get("theme", ""))
                      for x in _cf[:10])))
         lines.append("")
+    _rf = meta.get("risk_filtered") or []
+    if _rf:
+        lines.append("🛡️【深跌风险过滤】剔除 %d 只（失败票黑名单/提示日追高·上影·连涨透支）：%s" % (
+            len(_rf),
+            "、".join("%s(%s·%s)" % (x.get("name") or x["code"], x.get("theme", ""), x.get("reason", ""))
+                     for x in _rf[:8])))
+        lines.append("")
 
     if blocks:
         n_in = sum(1 for b in blocks if b.get("inpool"))
@@ -1810,7 +1856,7 @@ def build_leader_push(blocks, meta):
     _cal = ("8题材全量准确率61.3%/净期望+2.31%/t11.51；收敛最佳2题材专项对比：按最强龙头超额53.2%/+0.92%优于按实体49.3%/+0.62%"
             if LEADER_SIGNAL == "big_yang1"
             else "准确率56.4%/净期望+1.33%/t6.47/正期望月64%")
-    lines.append("（新口径2026-12-23：不再用四模型二次确认——T+3确认版样本极少几乎不共振；②主导题材=%s(%s；2026全题材回测选龙头次日开盘买·持有1日，追高越强越优、持有3/5日转负、等回踩更差；已剔除提示日个股量>前日4倍的疑似放量出货票；近%d交易日已推票冷却去重、候补补位；按题材内最强龙头超额选最佳%d题材、每题材≤%d只)，直取成分股相对题材超额≥10%%龙头 / 5~10%%领涨 / 雷达潜龙①，退潮跌多剔除；①历史强势·③蓄势预警·③雷达潜龙作加分项提权；不在前置流水线样本池的票标⚠️非前置池；非投资建议）" % (_sig_label(), _cal, LEADER_REPEAT_COOLDOWN, LEADER_THEMES_TOP, LEADER_PER_THEME))
+    lines.append("（新口径2026-12-23：不再用四模型二次确认——T+3确认版样本极少几乎不共振；②主导题材=%s(%s；2026全题材回测选龙头次日开盘买·持有1日，追高越强越优、持有3/5日转负、等回踩更差；已剔除提示日个股量>前日4倍的疑似放量出货票；近%d交易日已推票冷却去重、候补补位；按题材内最强龙头超额选最佳%d题材、每题材≤%d只；投后复盘闭环：连续2日合计跌≥8%%回顾提示日合理性并修正模型，5日内累计跌>10%%判失败永久拉黑、超5日不再推，当前深跌风险过滤=提示日涨幅<10%%·上影<3%%·连涨≤2天(失败率32.4%%→20.6%%))，直取成分股相对题材超额≥10%%龙头 / 5~10%%领涨 / 雷达潜龙①，退潮跌多剔除；①历史强势·③蓄势预警·③雷达潜龙作加分项提权；不在前置流水线样本池的票标⚠️非前置池；非投资建议）" % (_sig_label(), _cal, LEADER_REPEAT_COOLDOWN, LEADER_THEMES_TOP, LEADER_PER_THEME))
     return "\n".join(lines)
 
 
@@ -2462,6 +2508,19 @@ def run_daily(do_push=True, repo_root=None, use_radar=None, mode="leader"):
     report["radar"] = {"ok": radar_ok, "themes": radar.get("themes", []),
                        "asof": radar.get("asof", ""), "err": radar_err}
 
+    # ===== 投后复盘：失败票拉黑 + 连续两日大跌回顾（先于选股，黑名单即时生效）=====
+    _review_text = ""
+    try:
+        sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+        import pick_review as _PR
+        _pr_res = _PR.update_blacklist(repo_root=repo_root)
+        _review_text = _PR.build_review_text(repo_root=repo_root)
+        report["review"] = {"consec_drop": len(_pr_res.get("consec_drop", [])),
+                            "failed": len(_pr_res.get("failed", [])),
+                            "new_failed": len(_pr_res.get("new_failed", []))}
+    except Exception as _e:
+        print("[review] 投后复盘异常(不影响主推送): %s" % str(_e)[:80], file=sys.stderr)
+
     # ===== 选股链路：默认龙头/潜龙直选（mode="leader"），旧四模型链路可回退 =====
     if mode == "leader":
         print("[每日] 龙头/潜龙直选：②%s主导 → 成分股相对题材取龙头/领涨/潜龙 → ①③加分 → 前置池核对" % _sig_label())
@@ -2489,8 +2548,13 @@ def run_daily(do_push=True, repo_root=None, use_radar=None, mode="leader"):
         if _track:
             # 2026-12-17 用户要求：历史跟踪单独一栏，与今日新增明确分开
             text = text.rstrip() + "\n\n─────────────\n\n" + _track
+        if _review_text:
+            text = text.rstrip() + "\n\n" + _review_text
     except Exception as _e:
         print("[tracker] 跟踪模块异常(不影响主推送): %s" % str(_e)[:80], file=sys.stderr)
+    # 即使跟踪模块异常，投后复盘段也要附上
+    if _review_text and _review_text not in text:
+        text = text.rstrip() + "\n\n" + _review_text
     report["total_candidates"] = meta["total"]
     report["counts"] = meta["counts"]
     report["rel_counts"] = meta.get("rel_counts", {})
