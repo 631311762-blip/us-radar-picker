@@ -135,7 +135,13 @@ def _save_cache(date, data):
 
 
 def _lim(code):
-    return 19.5 if code.startswith(("30", "68")) else 9.5
+    # 2026-12-25 修订：北交所(8/4/92 开头)涨停幅度为 30%，旧版误用 9.5%
+    # 导致北交所占炸板退潮事件 13.9%(1672条)。主板 9.5%、双创 19.5% 不变。
+    if code.startswith(("30", "68")):
+        return 19.5
+    if code.startswith(("8", "4", "92")):
+        return 29.5
+    return 9.5
 
 
 def _load_market(date):
