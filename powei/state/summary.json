@@ -1,5 +1,5 @@
 {
-  "date": "2026-12-24",
+  "date": "2026-12-25",
   "model": "powei",
   "label": "破位后上涨模型（假破位收复）",
   "count": 1,
@@ -11,23 +11,24 @@
       "support": 90.97,
       "break_day": "2026-12-18",
       "sig_day": "2026-12-24",
-      "age": 0,
+      "age": 1,
       "break_to_sig": 1,
       "vol_ratio": 2.2,
-      "score": 31,
+      "score": 28,
       "op": {
-        "buy_offset": 1,
-        "buy_day": "提示日+1（第二天）",
-        "trigger": "待 T+1 成型",
-        "sell_day": "买入后第 3 日",
-        "t1_shape": "N/A",
-        "vol_ratio_t1": null,
-        "vol_ratio_buy": null,
-        "buy_vol_ok": null,
+        "buy_offset": 2,
+        "buy_day": "提示日+2（第三天开盘）",
+        "trigger": "上影线/绿阴线；买点缩量承接·稳健型",
+        "sell_day": "买入后第 3 日（提示日+5）",
+        "t1_shape": "缩量、绿阴、带上影",
+        "t1_day": "2026-12-25",
+        "vol_ratio_t1": 0.92,
+        "vol_ratio_buy": 0.92,
+        "buy_vol_ok": true,
         "hold3_ret": null,
-        "note": "T+1 尚未出现，次日再判。"
+        "note": "T+1(2026-12-25): 缩量、绿阴、带上影；上影线/绿阴线；买点缩量承接·稳健型 → 买点提示日+2(量比0.92·缩量稳健)；买入后第 3 日卖出。"
       }
     }
   ],
-  "generated_at": "2026-12-24 23:52:00"
+  "generated_at": "2026-12-25 16:21:17"
 }

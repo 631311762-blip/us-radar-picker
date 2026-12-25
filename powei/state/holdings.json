@@ -1760,12 +1760,17 @@
    "status": "持有中",
    "exit_date": null,
    "exit_price": null,
-   "final_ret": 0.0,
+   "final_ret": -0.92,
    "path": [
     {
      "date": "2026-12-24",
      "close": 96.57,
      "ret_pct": 0.0
+    },
+    {
+     "date": "2026-12-25",
+     "close": 95.68,
+     "ret_pct": -0.92
     }
    ]
   }

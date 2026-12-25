@@ -1,0 +1,95 @@
+{
+  "date": "2026-12-25",
+  "model": "powei",
+  "count": 1,
+  "picks": [
+    {
+      "code": "688615",
+      "name": "合合信息",
+      "close": 96.57,
+      "score": 28,
+      "board": "科创板",
+      "raw": {
+        "code": "688615",
+        "name": "合合信息",
+        "board": "科创板",
+        "close": 96.57,
+        "score": 28,
+        "support": 90.97,
+        "break_day": "2026-12-18",
+        "sig_day": "2026-12-24",
+        "age": 1,
+        "break_to_sig": 1,
+        "vol_ratio": 2.2,
+        "sig_chg": 10.56,
+        "excess": 10.42,
+        "sector_follow": false,
+        "r5": null,
+        "r10": null,
+        "r20": null,
+        "hold3_ret": null,
+        "model": "powei"
+      },
+      "theme": {
+        "code": "688615",
+        "themes": [
+          "数据安全",
+          "财税数字化",
+          "互联网金融"
+        ],
+        "best_theme": "数据安全",
+        "is_leader": false,
+        "style": "强相关",
+        "strong": true,
+        "theme_pct1": -1.54,
+        "theme_pct5": 1.16,
+        "theme_rank": 11,
+        "theme_leaders": [
+          {
+            "code": "002104",
+            "name": "恒宝股份",
+            "pct1": 9.99,
+            "pct5": 34.7,
+            "streak": 3
+          },
+          {
+            "code": "002212",
+            "name": "天融信",
+            "pct1": 10.0,
+            "pct5": 23.47,
+            "streak": 2
+          },
+          {
+            "code": "603232",
+            "name": "格尔软件",
+            "pct1": 10.01,
+            "pct5": 17.69,
+            "streak": 1
+          }
+        ],
+        "stock_pct1": -0.92,
+        "stock_pct5": 8.73,
+        "leader": {
+          "leader_code": "002104",
+          "leader_name": "恒宝股份",
+          "leader_pct": 23.44,
+          "stock_pct": 4.01,
+          "gain_ratio": 0.17,
+          "dd_ratio": 0.37,
+          "corr": 0.44,
+          "label": "跟风(涨少)",
+          "bad_follower": true
+        },
+        "bad_follower": true
+      }
+    }
+  ],
+  "dropped": [],
+  "extra": {},
+  "gate": {
+    "lixin": 801,
+    "universe": 4424,
+    "dropped": 0
+  },
+  "written_at": "2026-12-25T16:21:17+08:00"
+}
