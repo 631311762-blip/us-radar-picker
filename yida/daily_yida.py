@@ -526,6 +526,10 @@ def detect_confirmed(bars, cfg=None, code="", s_idx=None, cp=None):
           and float(sig.get("vol_mult") or 0) >= cp["B8_vol_mult_min"])
     branches = [nm for nm, ok in (("G", G), ("B1", B1), ("B2", B2),
                                   ("B4", B4), ("B8", B8)) if ok]
+    # 2026-12-25 用户定：停用G分支。干净库样本外(8-12月)G仅17笔均值+0.13%/t=0.07
+    #   无统计显著性、12月-8.21%；B1/B2/B4/B8样本外均显著为正。config.confirm_g_enabled=true 可回退。
+    if not cfg.get("confirm_g_enabled", False) and "G" in branches:
+        branches.remove("G")
     # 2026-12-22 华之杰教训：G分支若 S日(确认日=第3天)冲高回落(上影≥3 &
     # 实体<3 & 收盘位置<0.7)，历史12例胜率41.7%/中位-1.31%为最弱子集 → 剔除G。
     # 若剔除后无其他分支，则整条信号作废（不进样本池/不推送）。
