@@ -97,6 +97,16 @@ def worker(args):
             ce = pw.detect_confirmed(bars, code=code, name=name, s_idx=s_idx, events=None)
             if not ce:
                 continue
+            # 防前视前缀不变性：截断到确认日S收盘重算，必须仍命中同一分支
+            try:
+                _pre = pw.detect_confirmed(bars[:s_idx + 1], code=code, name=name,
+                                           s_idx=s_idx, events=None)
+                prefix_ok = bool(
+                    _pre and _pre.get("conf_S") == ce.get("conf_S")
+                    and _pre.get("conf_T") == ce.get("conf_T")
+                    and set(_pre.get("conf_branches") or []) == set(ce.get("conf_branches") or []))
+            except Exception:
+                prefix_ok = False
             bd, sd = dates[s_idx + 1], dates[s_idx + 3]
             if bd not in hs_open or sd not in hs_close or bars[s_idx + 1]["open"] <= 0:
                 continue
@@ -109,7 +119,7 @@ def worker(args):
                 break_to_sig=ce.get("break_to_sig"), vol_ratio=ce.get("vol_ratio"),
                 sig_chg=ce.get("sig_chg"), body=ce.get("body"), upper=ce.get("upper"),
                 sealed=bool(ce.get("sealed")), conf_branch=ce["conf_branch"],
-                conf_branches=ce["conf_branches"],
+                conf_branches=ce["conf_branches"], prefix_ok=prefix_ok,
                 feats={k: ce.get(k) for k in (
                     "conf_gap1", "conf_gap2", "conf_gap3", "conf_body1", "conf_body2",
                     "conf_body3", "conf_upper1", "conf_lower2", "conf_lower3",
@@ -138,11 +148,15 @@ def portfolio_mdd(rows, slots=6):
     return round(mdd * 100.0, 2), len(trades)
 
 
-def evaluate(rows, years, universe_count, verbose=True):
-    samples = [{"ret": r["ret"], "excess": r["excess"], "signal": r["S"]} for r in rows]
+def evaluate(rows, years, universe_count, verbose=True, validate=False, trade_dates=None):
+    samples = [{"ret": r["ret"], "excess": r["excess"], "signal": r["S"],
+                "code": r["code"], "buy_date": r["buy_date"], "sell_date": r["sell_date"],
+                "prefix_ok": r.get("prefix_ok"), "branch": r.get("conf_branch")}
+               for r in rows]
     mdd, acc = portfolio_mdd(rows)
     res = spec.evaluate(samples, years=years, universe_count=universe_count,
-                        max_dd_override=mdd, verbose=verbose)
+                        max_dd_override=mdd, verbose=verbose,
+                        require_validation=validate, hold_days=3, trade_dates=trade_dates)
     res["mdd_slots"] = 6
     res["mdd_accepted"] = acc
     return res
@@ -184,7 +198,11 @@ def main():
 
     first_s, last_s = rows[0]["S"], rows[-1]["S"]
     years = round((pd.Timestamp(last_s) - pd.Timestamp(first_s)).days / 365.25, 2)
-    full = evaluate(rows, max(2.0, years), len(codes))
+    trade_dates = sorted(os.path.basename(f)[:10]
+                         for y in ("2024", "2025", "2026")
+                         for f in glob.glob(os.path.join(REPO, "common/state/market_daily", y, "*.csv.gz"))
+                         if os.path.basename(f)[:10] <= END)
+    full = evaluate(rows, max(2.0, years), len(codes), validate=True, trade_dates=trade_dates)
     sub = evaluate([r for r in rows if r["S"] >= SUB_START], 2.0, len(codes))
     branch = {}
     for b in ("GA", "GB", "GC", "GD", "GE", "P5"):

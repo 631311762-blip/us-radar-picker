@@ -5,6 +5,9 @@
 
 铁律一：全样本强制（禁止小样本/子集下结论）
 铁律二：六条标准全达标才可实盘
+2026-12-26 增补（common/backtest_validation.py）：
+  铁律三 防过拟合 / 铁律四 防前视 / 铁律五 股票统计学规律。
+  模型更新时 evaluate(..., require_validation=True) 后，必须看 production_qualified。
 """
 import numpy as np
 from collections import defaultdict
@@ -53,9 +56,14 @@ def check_full_sample(sample_count, universe_count, signals_per_code=None, years
     return (len(problems) == 0, problems)
 
 def evaluate(samples, years=2, universe_count=None, signals_per_code=None,
-             max_dd_override=None, ann_excess_override=None, verbose=True):
+             max_dd_override=None, ann_excess_override=None, verbose=True,
+             require_validation=False, hold_days=3, trade_dates=None,
+             n_trials=1, n_params=None):
     """按v3标准评估一批信号，产出六指标 + 实盘资格判定。
     samples: list of dict，每条至少含 'ret'(净收益%) 和 'excess'(超额%)、'signal'(日期YYYY-MM-DD)。
+    2026-12-26：require_validation=True 时额外执行三项补充验证
+      （防前视/防过拟合/股票统计规律，见 common/backtest_validation.py），
+      最终实盘资格看 production_qualified（六条 + 三项验证全过）。
     """
     rets = np.array([s['ret'] for s in samples], dtype=float)
     exs = np.array([s['excess'] for s in samples], dtype=float)
@@ -93,9 +101,23 @@ def evaluate(samples, years=2, universe_count=None, signals_per_code=None,
 
     qualified = all(j.values()) and ok
 
+    validation = None
+    validation_ok = None
+    production_qualified = qualified
+    if require_validation:
+        try:
+            import backtest_validation as bv
+            validation = bv.validate_all(
+                samples, years=years, hold_days=hold_days, trade_dates=trade_dates,
+                n_trials=n_trials, n_params=n_params)
+        except Exception as _e:  # 验证脚本异常按不通过处理，绝不放行
+            validation = {"ok": False, "problems": ["补充验证执行异常: %s" % _e]}
+        validation_ok = bool(validation.get("ok"))
+        production_qualified = bool(qualified and validation_ok)
+
     if verbose:
         print('=' * 68)
-        print('回溯规范 v3.0 · 实盘资格评估')
+        print('回溯规范 v3.1 · 实盘资格评估（六条 + 防过拟合/防前视/统计规律）')
         print('=' * 68)
         print('样本数 %d | 区间 %d年 | 全样本校验: %s' % (len(samples), years, '✓合规' if ok else '✗作废'))
         for p in problems:
@@ -106,12 +128,27 @@ def evaluate(samples, years=2, universe_count=None, signals_per_code=None,
         print('④ 跨月稳定   : 正期望月%d/%d 最差月%.2f%% [%s]' % (m_pos, len(monthly), worst_month, '✓' if j['④跨月稳定'] else '✗'))
         print('⑤ 年化超额   : %+.2f%% [%s] 门槛>10%%' % (ann_excess, '✓' if j['⑤年化超额'] else '✗'))
         print('⑥ 最大回撤   : %.2f%% [%s] 门槛>-20%%' % (mdd, '✓' if j['⑥最大回撤'] else '✗'))
+        if validation is not None:
+            print('-' * 68)
+            print('三项补充验证: %s' % ('✓全过' if validation_ok else '✗未通过'))
+            for label, key in (('防前视', 'lookahead'), ('防过拟合', 'overfit'), ('统计规律', 'statistics')):
+                sub = validation.get(key) or {}
+                print('  %-6s : %s' % (label, '✓' if sub.get('ok') else '✗'))
+            for p in validation.get('problems', []):
+                print('   ✗', p)
         print('-' * 68)
-        print('判定:', '✅ 可实盘（六条全达标）' if qualified else '❌ 不可实盘')
+        if require_validation:
+            print('最终判定:', '✅ 可实盘（六条+三项验证全过）' if production_qualified
+                  else '❌ 不可实盘/不可用于更新（六条=%s 三项验证=%s）'
+                  % ('✓' if qualified else '✗', '✓' if validation_ok else '✗'))
+        else:
+            print('判定:', '✅ 可实盘（六条全达标）' if qualified else '❌ 不可实盘')
         if not ok:
             print('   ⚠ 全样本校验未通过，以上指标一律作废，不作为结论')
 
     return dict(qualified=qualified, full_sample_ok=ok, problems=problems,
                 win=win, exp=exp, t=t, ann_excess=ann_excess, max_dd=mdd,
                 mw_std=mw_std, m_pos=m_pos, m_total=len(monthly),
-                worst_month=worst_month, judgments=j)
+                worst_month=worst_month, judgments=j,
+                validation=validation, validation_ok=validation_ok,
+                production_qualified=production_qualified)

@@ -107,6 +107,15 @@ def scan_all(df, codes, hs_open, hs_close):
             ev = dy.detect_confirmed(bars, CFG, code=code, s_idx=s)
             if not ev:
                 continue
+            # 防前视前缀不变性：把K线截断到信号日S收盘重算，必须仍命中同一分支
+            try:
+                _pre = dy.detect_confirmed(bars[:s + 1], CFG, code=code, s_idx=s)
+                prefix_ok = bool(
+                    _pre and _pre.get("confirm_S") == dates[s]
+                    and _pre.get("confirm_T") == ev.get("confirm_T")
+                    and set(_pre.get("confirm_branches") or []) == set(ev.get("confirm_branches") or []))
+            except Exception:
+                prefix_ok = False
             buy_i, sell_i = s + 1, s + 3
             if sell_i >= n:
                 continue
@@ -123,6 +132,7 @@ def scan_all(df, codes, hs_open, hs_close):
                 decline=ev.get("decline"), vol_mult=ev.get("vol_mult"),
                 d2_vol_ratio=ev.get("d2_vol_ratio"), d1_chg=ev.get("d1_chg"),
                 conf_branch=ev["confirm_branch"], conf_branches=ev["confirm_branches"],
+                prefix_ok=prefix_ok,
                 feats={k: ev.get(k) for k in (
                     "conf_gap1", "conf_gap2", "conf_gap3", "conf_body1", "conf_body2",
                     "conf_body3", "conf_cl1", "conf_cl2", "conf_cl3", "conf_amp2",
@@ -151,11 +161,15 @@ def portfolio_mdd(rows, slots=6):
     return round(mdd * 100.0, 2), len(trades)
 
 
-def evaluate(rows, years, universe_count, verbose=False):
-    samples = [{"ret": r["ret"], "excess": r["excess"], "signal": r["S"]} for r in rows]
+def evaluate(rows, years, universe_count, verbose=False, validate=False, trade_dates=None):
+    samples = [{"ret": r["ret"], "excess": r["excess"], "signal": r["S"],
+                "code": r["code"], "buy_date": r["buy_date"], "sell_date": r["sell_date"],
+                "prefix_ok": r.get("prefix_ok"), "branch": r.get("conf_branch")}
+               for r in rows]
     mdd, acc = portfolio_mdd(rows)
     res = spec.evaluate(samples, years=years, universe_count=universe_count,
-                        max_dd_override=mdd, verbose=verbose)
+                        max_dd_override=mdd, verbose=verbose,
+                        require_validation=validate, hold_days=3, trade_dates=trade_dates)
     res["judgments"] = {k: bool(v) for k, v in res["judgments"].items()}
     res["problems"] = list(res["problems"])
     res = {k: (round(float(v), 4) if isinstance(v, (int, float, np.floating)) and not isinstance(v, bool) else v)
@@ -180,7 +194,9 @@ def main():
 
     first_s, last_s = rows[0]["S"], rows[-1]["S"]
     years = round((pd.Timestamp(last_s) - pd.Timestamp(first_s)).days / 365.25, 2)
-    full = evaluate(rows, max(2.0, years), len(codes), verbose=True)
+    trade_dates = sorted(df_all["date"].unique())
+    full = evaluate(rows, max(2.0, years), len(codes), verbose=True,
+                    validate=True, trade_dates=trade_dates)
     sub_rows = [r for r in rows if r["S"] >= SUB_START]
     sub = evaluate(sub_rows, 2.0, len(codes), verbose=True)
 

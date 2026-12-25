@@ -78,6 +78,15 @@ def _to_bars(g):
             for r in g.itertuples(index=False)]
 
 
+class _TruncCtx:
+    """截断K线上下文：用于防前视前缀不变性验证（只给到信号日T）。"""
+    def __init__(self, bars):
+        self._bars = bars
+
+    def kline(self, code, count=None):
+        return self._bars[-count:] if count else list(self._bars)
+
+
 def _branch(rec, P):
     is_high = (rec["vol_avg_B"] >= P["high_vol_avg_min"]
                and rec["body_tip"] >= P["body_tip_min"]
@@ -179,6 +188,13 @@ def _work(item):
                 rec["branch"] = "缩量"
             else:
                 continue
+            # 防前视前缀不变性：截断到提示日T收盘，生产 scan_one 必须仍命中同一分支
+            try:
+                _pre = lt.scan_one(_TruncCtx(bars[:t + 1]), code, name)
+                rec["prefix_ok"] = bool(
+                    _pre and _pre.get("tip_date") == s and _pre.get("branch") == rec["branch"])
+            except Exception:
+                rec["prefix_ok"] = False
             recs.append(rec)
     return recs
 
@@ -202,11 +218,15 @@ def portfolio_mdd(rows, slots=6):
     return round(mdd * 100.0, 2), len(trades)
 
 
-def _eval(rows, years, universe_count, verbose=False):
-    samples = [{"ret": r["ret"], "excess": r["excess"], "signal": r["T"]} for r in rows]
+def _eval(rows, years, universe_count, verbose=False, validate=False, trade_dates=None):
+    samples = [{"ret": r["ret"], "excess": r["excess"], "signal": r["T"],
+                "code": r["code"], "buy_date": r["buy_date"], "sell_date": r["sell_date"],
+                "prefix_ok": r.get("prefix_ok"), "branch": r.get("branch")}
+               for r in rows]
     mdd, acc = portfolio_mdd(rows)
     res = spec.evaluate(samples, years=years, universe_count=universe_count,
-                        max_dd_override=mdd, verbose=verbose)
+                        max_dd_override=mdd, verbose=verbose,
+                        require_validation=validate, hold_days=3, trade_dates=trade_dates)
     res["judgments"] = {k: bool(v) for k, v in res["judgments"].items()}
     res["problems"] = list(res["problems"])
     res = {k: (round(float(v), 4) if isinstance(v, (int, float, np.floating)) and not isinstance(v, bool) else v)
@@ -234,7 +254,9 @@ def main():
     print("loaded %d rows, universe=%d, signals V4.0=%d (%.1fs)" % (
         len(df), len(codes), len(rows), time.time() - t0), flush=True)
 
-    full = _eval(rows, 2.55, len(codes), verbose=True)
+    trade_dates = sorted(df["date"].unique())
+    full = _eval(rows, 2.55, len(codes), verbose=True,
+                 validate=True, trade_dates=trade_dates)
     sub_rows = [r for r in rows if r["T"] >= SUB_START]
     sub = _eval(sub_rows, 2.0, len(codes), verbose=True)
     by_branch = {}
