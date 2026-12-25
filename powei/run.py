@@ -128,6 +128,7 @@ ARCHIVE_DIR = os.path.join(STATE_DIR, "archive")
 HISTORY_FILE = os.path.join(STATE_DIR, "history.jsonl")
 SUMMARY_FILE = os.path.join(STATE_DIR, "summary.json")
 HOLDINGS_FILE = os.path.join(STATE_DIR, "holdings.json")   # 精选Top6持仓台账（跟进+退出判定）
+FOCUS1_FILE = os.path.join(STATE_DIR, "focus1.jsonl")      # 重点1命中流水（2026-12-25，供回溯结算）
 PARAMS_FILE = os.path.join(HERE, "params.json")
 for _d in (STATE_DIR, ARCHIVE_DIR):
     os.makedirs(_d, exist_ok=True)
@@ -526,6 +527,21 @@ def _limit_pct(code, name=""):
     if s.startswith("sh688") or s.startswith("sz30"): return 0.20
     return 0.10
 
+
+def _gap_limit_pct(code, name=""):
+    """低开日「是否收跌停」判定专用（2026-12-25）。
+
+    样本池代码是裸 6 位（300812/688386），_limit_pct 只认带前缀写法，
+    会把创业板/科创板当成主板 10% 而误杀 -10%~-19% 的正常低开。
+    这里单独按裸代码识别板块；不复用 _limit_pct，避免改动既有「封板」评分行为。
+    """
+    d = "".join(ch for ch in str(code or "") if ch.isdigit())
+    if "st" in (name or "").lower(): return 0.05
+    if str(code or "").lower().startswith("bj") or d.startswith(("4", "8")) or d.startswith("920"):
+        return 0.30
+    if d.startswith(("688", "689", "30")): return 0.20
+    return 0.10
+
 def _is_sealed(bars, idx, code, name=""):
     """判定该日是否「封板涨停」：收盘==当日最高 且 涨幅达该板块涨停阈值×0.98。"""
     if idx < 1 or idx >= len(bars): return False
@@ -896,6 +912,14 @@ GAPDOWN_CFG = {
     #   (b) 当日振幅 >= AMP_MIN%（有盘中波动，非一字/封死）。
     "REBOUND_MIN": 0.5,      # 承接痕迹A: 收盘较最低回升下限%
     "AMP_MIN": 2.0,          # 承接痕迹B: 当日振幅下限%
+    # 修订⑤(2026-12-25 用户定): 常山式平台 = 启动后「4 个交易日」高位横住，第 5 日才跳空低开；
+    #   平台不足 4 日（启动后太快跳空）属冲高回落型，5 日以上转僵持，均剔除。
+    #   三年回溯(2024-04~2026-12，剔除北交所，264事件)按平台天数：
+    #   1日160只(61%) 3日-0.41%/胜36%；2日43只 +1.28%/53%；3日17只 -0.52%/44%；
+    #   4日15只 +4.64%/53%（2026年9只 +10.58%/胜78%，近三月7只 +12.81%/71%）；5日+29只 -1.68%/48%。
+    "PLAT_DAYS_MIN": 4,      # 平台=启动日之后、低开日之前，恰好4个交易日
+    "PLAT_DAYS_MAX": 4,
+    "LIMITDOWN_BLOCK": True, # 低开日不得收跌停（跌停封死=无人承接，非洗盘）
 }
 
 
@@ -907,6 +931,8 @@ def detect_gapdown_washout(bars, code="", name="", events=None):
       ① 低开搜索窗口改为"提示后1~12日"，不再写死"平台1~4日+第5日起"。
       ② 成本线 0~5% → -8%~+2% 双优区。
       ③ 同一波只认首次标准大跳空（窗口内有更早更深且贴线的低开则跳过）。
+    2026-12-25 修订⑤：平台天数锁 4 日 + 低开日不得收跌停，
+      只认「启动强→高位横住4个交易日→第5日跳空低开未跌停」常山式，剔除冲高回落型。
     events: 可选，主循环已算好的 detect() 事件，复用避免末端扫描上限导致末端提示日漏检。"""
     cfg = GAPDOWN_CFG
     n = len(bars)
@@ -927,6 +953,11 @@ def detect_gapdown_washout(bars, code="", name="", events=None):
     amplitude = (gd["high"] - gd["low"]) / prev["close"] * 100 if prev["close"] > 0 else 0.0  # 当日振幅%
     if not (rebound >= cfg["REBOUND_MIN"] or amplitude >= cfg["AMP_MIN"]):
         return None
+    # 修订⑤: 低开日不得以跌停收盘（跌停封死=无人承接；用户要求"没有直接跌停"）
+    if cfg.get("LIMITDOWN_BLOCK", True):
+        lim = _gap_limit_pct(code, name)
+        if gd["close"] / prev["close"] - 1 <= -lim + 0.002:
+            return None
 
     # 修订①: 提示日锚点改用 detect() 的破位收复日(sig_day)，而非自遍历涨停日——
     #   避免把上涨中继的小阳线(易天11-27/鼎龙11-23)误当提示日；窗口上界放宽到 gi-1，
@@ -948,9 +979,12 @@ def detect_gapdown_washout(bars, code="", name="", events=None):
         body = (sig["close"] - sig["open"]) / sig["open"] * 100 if sig["open"] > 0 else 0
         if body < cfg["SIG_BODY_MIN"] or vr < cfg["SIG_VR_MIN"]:
             continue
-        # 条件2: 平台期 = 提示日次日至低开前一日(弹性, 至少1日)
+        # 条件2: 平台期 = 启动日次日至低开前一日(弹性, 至少1日)
         plat = bars[si + 1:gi]
         if not plat:
+            continue
+        # 修订⑤: 平台天数窗口——常山式=启动后高位横住4个交易日，第5日才跳空
+        if not (cfg["PLAT_DAYS_MIN"] <= len(plat) <= cfg["PLAT_DAYS_MAX"]):
             continue
         plat_vr = [b["volume"] / v20 for b in plat]
         plat_avg = sum(plat_vr) / len(plat_vr)
@@ -968,6 +1002,8 @@ def detect_gapdown_washout(bars, code="", name="", events=None):
         floor = (gd["low"] / sig["close"] - 1) * 100
         if not (cfg["FLOOR_LO"] - eps <= floor <= cfg["FLOOR_HI"] + eps):
             continue
+        # 修订⑤: 平台最高仅作展示（"高位"程度），不再设硬上限
+        plat_high = (max(b["high"] for b in plat) / sig["close"] - 1) * 100
         # 修订③: 同一波只认"最贴成本线"的那次标准大跳空——
         #   若窗口内存在更早的大跳空日，其 floor 同样在双优区且比今天更贴近 0，
         #   则今天是靠后的次级低开，跳过（常山11-23 -1.9% 不敌 11-25 +1.1% → 认11-25；
@@ -991,6 +1027,7 @@ def detect_gapdown_washout(bars, code="", name="", events=None):
             "sig_close": round(sig["close"], 2), "gap_open": round(op_gap, 2),
             "gap_low": round(low_gap, 2), "floor_pct": round(floor, 2),
             "plat_avg": round(plat_avg, 1), "gd_vr": round(gd_vr, 1),
+            "plat_days": len(plat), "plat_high": round(plat_high, 1),   # 修订⑤
             "low": round(gd["low"], 2), "close": round(gd["close"], 2),
             "rebound": round(rebound, 2), "amplitude": round(amplitude, 2),  # 修订④承接痕迹
         }
@@ -1302,6 +1339,52 @@ def push_focus2(title, content):
 
 
 # ============================ 归档 / 状态回写 ============================
+def _record_focus1(today, picks):
+    """破位重点1命中落盘（只记录，不做结算），供后续按 T+1/T+3/T+5 回溯真实胜率。
+
+    2026-12-25 新增：此前重点1只推不记账，命中后的表现无法核对。
+    登记门槛复用 pick_rules.recording_allowed()（交易日 15:00 后且行情已到当日）。
+    """
+    if not picks:
+        return 0
+    try:
+        ok, why = pick_rules.recording_allowed()
+    except Exception as e:  # noqa: BLE001
+        ok, why = False, "门槛校验异常: %s" % e
+    if not ok:
+        log("[重点1台账] 跳过登记：%s" % why)
+        return 0
+    seen = set()
+    if os.path.exists(FOCUS1_FILE):
+        with open(FOCUS1_FILE, encoding="utf-8") as fh:
+            for line in fh:
+                try:
+                    r = json.loads(line)
+                    seen.add((r.get("date"), r.get("code")))
+                except Exception:
+                    continue
+    rows = []
+    for g in picks:
+        if (today, g["code"]) in seen:
+            continue
+        rows.append({
+            "date": today, "code": g["code"], "name": g.get("name", ""),
+            "sig_day": g["sig_day"], "gap_day": g["gapdown_day"],
+            "plat_days": g.get("plat_days"), "plat_high": g.get("plat_high"),
+            "sig_close": g["sig_close"], "gap_open": g["gap_open"], "gap_low": g["gap_low"],
+            "gap_close": g["close"], "floor_pct": g["floor_pct"],
+            "plat_avg": g["plat_avg"], "gd_vr": g["gd_vr"],
+            "rebound": g["rebound"], "amplitude": g["amplitude"],
+            "ret": {},   # 由后续回溯脚本按行情库补 T+1/T+3/T+5
+        })
+    if rows:
+        with open(FOCUS1_FILE, "a", encoding="utf-8") as fh:
+            for r in rows:
+                fh.write(json.dumps(r, ensure_ascii=False) + "\n")
+    log("[重点1台账] 新增 %d 条（%s）" % (len(rows), FOCUS1_FILE))
+    return len(rows)
+
+
 def write_state(cands, today):
     # archive json + csv
     js = os.path.join(ARCHIVE_DIR, "%s.json" % today)
@@ -1478,6 +1561,7 @@ def run_review(ctx, max_age=None, top_n=None):
     positions = _load_holdings()["positions"]
     log("当日去重：跳过今日之前近%d日已推荐 %d 只，新精选 %d 只" % (CONST["DEDUP_DAYS"], skipped, len(top_picks)))
     log("常山北明式当日跳空低开破位重点 %d 只" % len(gapdown_picks))
+    _record_focus1(today, gapdown_picks)
     log("国机通用式两日缩量横盘破位重点2 %d 只" % len(focus2_picks))
     # 方案A: 高弹性观察池（旁路，仅当日新信号，零额外请求复用bars_map）
     _he = [r for r in high_elastic_filter(day_only, bars_map) if r["code"] not in recommended]
@@ -1763,14 +1847,16 @@ def _push_report(top_picks, today, positions=None, skipped=0, gapdown_picks=None
                 p["code"], p["name"], _ftag(p["code"]), sd, day_n, p["entry"], p.get("exit_price", p["entry"]), sign, ret,
                 p.get("status", "平仓").replace("已",""), (p.get("exit_date") or "")[5:]))
     # 第三段：破位重点——常山北明式「跳空低开洗盘」当日提示
+    # 2026-12-25: 文案口径对齐——"启动日"=收复/启动阳线日，"低开日"=今天（收到提醒当天）。
     gapdown_picks = gapdown_picks or []
     if gapdown_picks:
         lines += ["", "【破位重点1：常山北明式样本提示】"]
         for g in gapdown_picks:
-            lines.append("- %s %s%s ｜ 提示日%s ｜ 今日跳空低开%+.1f%%(盘低%+.1f%%) ｜ 最低%.2f贴成本线%+.1f%% ｜ 平台%.1fx→今日%.1fx缩量" % (
-                g["code"], g["name"], _theme_mark(g["code"]), g["sig_day"][5:], g["gap_open"], g["gap_low"],
+            lines.append("- %s %s%s ｜ 启动日%s ｜ 平台%d日(高%+.1f%%) ｜ 低开日今日跳空%+.1f%%(盘低%+.1f%%) ｜ 最低%.2f贴成本线%+.1f%% ｜ 平台%.1fx→今日%.1fx缩量" % (
+                g["code"], g["name"], _theme_mark(g["code"]), g["sig_day"][5:],
+                g.get("plat_days", 0), g.get("plat_high", 0.0), g["gap_open"], g["gap_low"],
                 g["low"], g["floor_pct"], g["plat_avg"], g["gd_vr"]))
-        lines.append("  形态：涨停放量→天量平台→大跳空低开缩量→回踩成本线双优区(-8%~+2%)；只取本波首次标准大跳空，关注次日反包，反包涨停为发动信号。")
+        lines.append("  形态：涨停放量启动→高位横住4个交易日(不破成本线)→第5日大跳空低开缩量→回踩成本线双优区(-8%~+2%)→有承接痕迹且未跌停；只取本波首次标准大跳空，关注次日反包，反包涨停为发动信号。")
     else:
         lines += ["", "【破位重点1：常山北明式样本提示】今日无"]
 
@@ -1803,17 +1889,19 @@ def _push_report(top_picks, today, positions=None, skipped=0, gapdown_picks=None
     push("%s %s（精选%d只）" % (MODEL_LABEL, today, len(top_picks)), "\n".join(lines))
 
     # 2026-12-17 用户要求：破位重点1命中时，在常规汇总之外单独再推一条醒目提醒（必买清单）。
-    # 全市场回测验证重点1为唯一有效形态（牛股率14.3%/3日胜率56.2%），故单列重点推送。
+    # 2026-12-25 收紧口径：平台锁4日 + 未跌停，只认"启动后高位横住4个交易日"的常山式。
     if gapdown_picks:
         f1 = ["# ★ 破位重点1 · 单独重点提醒",
-              "**%s 命中 %d 只常山北明式形态（全市场验证：牛股率14.3%%，3日胜率56.2%%）**" % (today, len(gapdown_picks)),
-              "", "**操作**：低开日次日开盘买；持有3日为主、冲高止盈；跌破成本线(提示日收盘)止损；10日必走。", ""]
+              "**%s 命中 %d 只常山式（新口径：启动后高位横住4个交易日→第5日跳空低开未跌停）**" % (today, len(gapdown_picks)),
+              "", "**操作**：低开日次日开盘买；持有3日为主、冲高止盈；跌破成本线(启动日收盘)止损；10日必走。", ""]
         for g in gapdown_picks:
-            f1.append("- **%s %s%s** ｜ 提示日%s ｜ 今日跳空低开%+.1f%%(盘低%+.1f%%) ｜ 最低%.2f贴成本线%+.1f%% ｜ 平台%.1fx→今日%.1fx缩量" % (
-                g["code"], g["name"], _theme_mark(g["code"]), g["sig_day"][5:], g["gap_open"], g["gap_low"],
+            f1.append("- **%s %s%s** ｜ 启动日%s ｜ 平台%d日(高%+.1f%%) ｜ 低开日今日跳空%+.1f%%(盘低%+.1f%%) ｜ 最低%.2f贴成本线%+.1f%% ｜ 平台%.1fx→今日%.1fx缩量" % (
+                g["code"], g["name"], _theme_mark(g["code"]), g["sig_day"][5:],
+                g.get("plat_days", 0), g.get("plat_high", 0.0), g["gap_open"], g["gap_low"],
                 g["low"], g["floor_pct"], g["plat_avg"], g["gd_vr"]))
-        f1 += ["", "形态：涨停放量→天量平台→大跳空低开缩量→回踩成本线双优区(-8%~+2%)→有承接痕迹(排一字跌停)。",
-               "风险：约32%概率大亏，务必严格止损；本提醒为模型信号非投资建议。"]
+        f1 += ["", "形态：涨停放量启动→高位横住4个交易日(不破成本线)→第5日大跳空低开缩量→回踩成本线双优区(-8%~+2%)→有承接痕迹且未跌停。",
+               "已剔除：平台不足4日（启动后跳空太快=冲高回落型）、平台5日以上（僵持转弱）、低开日跌停的样本。",
+               "风险：本形态非全天候，弱市同样会亏，务必严格止损；本提醒为模型信号非投资建议。"]
         push_focus1("★破位重点1·必买提醒 %s（%d只）" % (today, len(gapdown_picks)), "\n".join(f1))
 
     # 2026-12-18：破位重点2命中时同样单独推一条醒目提醒（独立去重 tag powei_focus2）。
