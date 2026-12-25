@@ -1827,14 +1827,17 @@ def _push_report(top_picks, today, positions=None, skipped=0, gapdown_picks=None
             day_n = _pos_day_n(p)
             base_line = "- %s %s%s ｜ 首推第%d天 ｜ 基准%.2f→现%.2f ｜ %s%.2f%% ｜ 止损%.2f" % (
                 p["code"], p["name"], _ftag(p["code"]), day_n, p["entry"], last.get("close", p["entry"]), sign, ret, p["stop"])
-            # 持有决策信号（题材退潮/炸板/止盈线 → 拿/减/走）
+            # 持有决策信号（炸板/高位退潮/止盈线 → 拿/减/走）
+            # 2026-12-25：补传 code/leader，落地「炸板不外推龙头、普通退潮降级」修订
             if hold_signal is not None:
                 _c6 = "".join(ch for ch in str(p["code"]) if ch.isdigit())[-6:]
+                _pos_txt = (_ftags.get(_c6, "") or "") + " " + (_follow.get(p["code"], "") or "")
+                _is_lead = any(k in _pos_txt for k in ("潜龙", "龙头", "领涨", "候补"))
                 _hint = hold_signal.hold_hint(
                     ret=ret, hi_ret=max([x.get("ret", 0) for x in p.get("path", [])] or [ret]),
                     theme_tag=_ftags.get(_c6, ""), radar_tag=_follow.get(p["code"], ""),
                     days=day_n, model="powei", buy=p.get("entry"), last=last.get("close"),
-                    max_hold=3)
+                    max_hold=3, code=_c6, leader=_is_lead)
                 if _hint:
                     base_line += " ｜ 决策:%s" % _hint
             lines.append(base_line)
