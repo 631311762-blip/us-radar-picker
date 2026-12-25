@@ -3942,10 +3942,10 @@
         "done": true
       },
       "t10": {
-        "date": null,
-        "close": null,
-        "ret": null,
-        "done": false
+        "date": "2026-12-25",
+        "close": 4.24,
+        "ret": 0.09,
+        "done": true
       }
     },
     {
@@ -3983,10 +3983,10 @@
         "done": true
       },
       "t10": {
-        "date": null,
-        "close": null,
-        "ret": null,
-        "done": false
+        "date": "2026-12-25",
+        "close": 7.89,
+        "ret": -0.1184,
+        "done": true
       }
     },
     {
