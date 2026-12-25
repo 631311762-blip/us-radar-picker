@@ -2588,6 +2588,14 @@ def run_daily(do_push=True, repo_root=None, use_radar=None, mode="leader"):
         if _track:
             # 2026-12-17 用户要求：历史跟踪单独一栏，与今日新增明确分开
             text = text.rstrip() + "\n\n─────────────\n\n" + _track
+        # 持仓5日资金流出止盈（2026-12-26 用户定稿，独立模块，只标注不改选股）
+        try:
+            import hold_exit as _HE
+            _exit_text = _HE.build_exit_text(repo_root=repo_root, asof=_base_date or None)
+            if _exit_text:
+                text = text.rstrip() + "\n\n" + _exit_text
+        except Exception as _e:
+            print("[hold_exit] 止盈模块异常(不影响主推送): %s" % str(_e)[:80], file=sys.stderr)
         if _review_text:
             text = text.rstrip() + "\n\n" + _review_text
     except Exception as _e:
