@@ -1,6 +1,6 @@
 {
-  "generated_at": "2026-12-25T23:47:51+08:00",
-  "as_of": "2026-12-25",
+  "generated_at": "2026-12-26T00:01:38+08:00",
+  "as_of": "2026-12-26",
   "horizon_days": 60,
   "warn_days": 15,
   "source": "eastmoney:RPT_PUBLIC_BS_APPOIN",
@@ -15,6 +15,11 @@
       "report": "2026年 年报",
       "date": "2027-02-02"
     },
+    "603991": {
+      "name": "领先股份",
+      "report": "2026年 年报",
+      "date": "2027-02-24"
+    },
     "688613": {
       "name": "奥精医疗",
       "report": "2026年 三季报",
@@ -22,10 +27,10 @@
     }
   },
   "stats": {
-    "fetched": 3,
-    "codes": 3,
+    "fetched": 4,
+    "codes": 4,
     "in_window": 1,
     "scan_empty": false,
-    "window": "2026-12-25~2027-02-23"
+    "window": "2026-12-26~2027-02-24"
   }
 }
