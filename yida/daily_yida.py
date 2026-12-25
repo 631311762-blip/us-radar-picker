@@ -1008,15 +1008,20 @@ def _push_two_section(ctx, picks, universe, cfg):
         flag = "✓" if x["ret"] >= cfg["target"] * 100 else ""
         _line = (f"`{x['code']}` {x['name']} {tag(x)}{follow_mark(x['code'])} {x['signal'][5:]}提示 买{x['buy']} "
                  f"观察{x['held']}/{x['pat_hold']}日 {x['ret']:+.1f}%{flag}")
-        # 持有决策信号（题材退潮/炸板/高危回撤/止盈线 → 拿/减/走）
+        # 持有决策信号（炸板/高位退潮/高危回撤/止盈线 → 拿/减/走）
+        # 2026-12-25：补传 code/leader/date，落地「炸板不外推龙头、普通退潮降级」修订
         if hold_signal is not None:
+            _c6 = str(x["code"]).lstrip("shsz")[-6:]
+            _pos_txt = (tt.get(x["code"], "") or "") + " " + (tf.get(x["code"], "") if tf else "")
+            _is_lead = any(k in _pos_txt for k in ("潜龙", "龙头", "领涨", "候补"))
             _hint = hold_signal.hold_hint(
                 ret=x.get("ret"), hi_ret=x.get("hmax") if x.get("hmax") is not None else x.get("ret"),
                 theme_tag=tag(x), radar_tag=(tf.get(x["code"], "") if tf else ""),
-                strength=strength.get(str(x["code"]).lstrip("shsz")[-6:], ""),
+                strength=strength.get(_c6, ""),
                 days=x.get("held"), model="yida",
                 is_high_risk=(x.get("pattern") == "accel" and x.get("d1_chg", 0) >= 6),
-                max_hold=x.get("pat_hold"))
+                max_hold=x.get("pat_hold"),
+                code=_c6, leader=_is_lead, date=today_full)
             if _hint:
                 _line += " ｜ 决策:%s" % _hint
         lines.append(_line)
