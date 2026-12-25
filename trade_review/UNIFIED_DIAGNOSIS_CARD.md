@@ -3,6 +3,7 @@
 > **用法**：用户报一只票（代码/名称 + 模型 + 买卖动作），AI 按本卡**一次性输出完整诊断 + 买卖策略**，不再分散翻文档。
 > **建立**：2026-12-11 | 整合自：PRE_TRADE_CHECKLIST / STRATEGY_PLAYBOOK / MODEL_STRATEGY_GUIDE / STRONG_STOCK_GUIDE / GAPDOWN_PSYCHOLOGY_GUIDE / CASE_LEDGER。
 > **原则**：风控在前、买卖在后；数据说话、不凭感觉；结论可执行、有价位。
+> **可视化固定模板**：`trade_review/DIAGNOSIS_CARD_TEMPLATE.html`（高对比度白底黑字，按关卡颜色区分：绿=通过 / 黄=谨慎 / 橙=偏空 / 红=否决 / 蓝=纪律参考；2026-12-18 用户认可定型）。给用户看诊断卡时统一套此版式，替换占位符即可。
 
 ---
 
@@ -13,8 +14,9 @@
 ```
 □ Q1 数据日期：数据截止哪天？今天几号？差几天？末日<今天必须标注并查实时价
 □ Q2 口径匹配：问"有没有信号"用 lotus_v4_scan.py；问"收益胜率"用 backtest_v4.py——绝不混用
-□ Q3 关联对象：说龙头/跟风，查过题材 theme_leaders 第一顺位了吗？
+□ Q3 关联对象：说龙头/跟风，①先用 concept_members.json 确认共题材 ②再查 theme_leaders 第一顺位（E7）
 □ Q4 改全检查：改了数据/参数，依赖它的结论和展示字段都同步了吗？
+□ Q5 模型版本：每次诊断前 git pull，核对 PRODUCTION_MODELS.md 最新版本
 ```
 
 > ⚠️ 铁律：回测说"0命中"时，先怀疑是不是行情末日 T+3 越界被跳过——用 `lotus_v4_scan.py` 复核再下结论。

@@ -1,0 +1,82 @@
+<!--
+============================================================
+ 个股诊断卡 · 固定视觉模板（高对比度白底黑字，按关卡颜色区分）
+ 来源：2026-12-18 用户认可"颜色区分的检查表" + 同日"字体看不清"改配色
+ 用法：每次诊断复制本文件，替换 {{占位符}}，按关卡结果套对应颜色
+ 文件位置：trade_review/DIAGNOSIS_CARD_TEMPLATE.html
+
+ 颜色规范（风险语义，非涨跌语义）：
+   绿 ✅ 通过/可买   : 背景 #eef7ee  左边框 #2e7d32  文字 #1b5e20
+   黄 🟡 谨慎/观察   : 背景 #fff9e6  左边框 #e0a800  文字 #7a5c00
+   橙 🟠 偏谨慎      : 背景 #fff4e5  左边框 #e07b20  文字 #8a4b00
+   红 🔴 否决/放弃   : 背景 #fdecea  左边框 #e53935  文字 #b71c1c
+   蓝 ℹ️ 参考/纪律   : 背景 #eef4f8  左边框 #1f4a6a  文字 #1a1a1a
+   顶部标题栏        : 背景 #1f4a6a  文字 #ffffff
+
+ 占位符清单：
+   {{股票名称}} {{代码}} {{诊断类型}} {{日期时间}} {{现价行}}
+   {{第-1关风控}} {{第1关题材}} {{第2关买点}} {{第3关纪律}} {{形态拟合}}
+   {{分布样本数}} {{分布优50}} {{分布中位}} {{分布差50}} {{分布尾部}}
+   {{结论等级}} {{结论标题}} {{结论正文}} {{操作锚点}}
+============================================================
+-->
+<div style="font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;color:#1a1a1a;max-width:760px;background:#ffffff;border:1px solid #ccc;border-radius:12px;overflow:hidden;">
+  <!-- 顶部标题栏 -->
+  <div style="background:#1f4a6a;color:#ffffff;padding:16px 20px;">
+    <div style="font-size:20px;font-weight:800;">国机通用 600444 · 买前备查</div>
+    <div style="font-size:13px;margin-top:4px;">2026-12-23 13:16 盘中 ｜ 现价 14.65（-2.14%）｜ 12-17涨停后高位震荡第5天</div>
+  </div>
+
+  <div style="padding:16px 20px;color:#1a1a1a;">
+    <!-- 六段式关卡：每行按结果套 绿/黄/橙/红/蓝 -->
+    <div style="display:grid;grid-template-columns:1fr;gap:9px;">
+      <div style="display:flex;align-items:flex-start;gap:10px;padding:10px 12px;background:#eef7ee;border-left:3px solid #2e7d32;border-radius:6px;font-size:13px;color:#222;">
+        <span style="font-weight:800;min-width:110px;">第-1关 风控</span><span>✅ 全过 — 立信/监管ST/治理/解禁/业绩敏感期/前兆预警六集均无命中</span>
+      </div>
+      <div style="display:flex;align-items:flex-start;gap:10px;padding:10px 12px;background:#fff9e6;border-left:3px solid #e0a800;border-radius:6px;font-size:13px;color:#222;">
+        <span style="font-weight:800;min-width:110px;">第1关 题材</span><span>🟡 光热发电·R0.81·龙头·退潮持平·↗强势；★强势(score7、5日+19.4%)，但非当日行业趋势主推题材</span>
+      </div>
+      <div style="display:flex;align-items:flex-start;gap:10px;padding:10px 12px;background:#fdecea;border-left:3px solid #e53935;border-radius:6px;font-size:13px;color:#222;">
+        <span style="font-weight:800;min-width:110px;">第2关 买点</span><span>🔴 四模型全无信号 — 怡达V3.1/破位V3全4函数/奥雅V2.1/莲花V4 均无；12-17破位旧信号已过期6日</span>
+      </div>
+      <div style="display:flex;align-items:flex-start;gap:10px;padding:10px 12px;background:#eef4f8;border-left:3px solid #1f4a6a;border-radius:6px;font-size:13px;color:#222;">
+        <span style="font-weight:800;min-width:110px;">第3关 纪律</span><span>ℹ️ 无模型背书不按模型票对待；14.65在15元压力下方，若坚持做须按短线1日纪律、小仓位</span>
+      </div>
+      <div style="display:flex;align-items:flex-start;gap:10px;padding:10px 12px;background:#fff4e5;border-left:3px solid #e07b20;border-radius:6px;font-size:13px;color:#222;">
+        <span style="font-weight:800;min-width:110px;">📐 形态拟合</span><span>🟠 偏空 — 672样本，3日中位-1.07%、尾部风险35%、上下行比1.4</span>
+      </div>
+    </div>
+
+    <!-- 形态拟合分布条（可选，有拟合数据时放） -->
+    <div style="margin-top:14px;padding:12px 14px;background:#fafafa;border:1px solid #ddd;border-radius:8px;">
+      <div style="font-weight:700;color:#1a1a1a;margin-bottom:6px;">📊 3日收益分布（672个相似样本）</div>
+      <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;font-size:13px;color:#222;">
+        <div>优50 <b style="color:#c62828;">+8.2%</b></div>
+        <div>中位 <b style="color:#444;">-1.07%</b></div>
+        <div>差50 <b style="color:#2e7d32;">-6.9%</b></div>
+        <div>尾部(亏&gt;3%) <b>35%</b></div>
+      </div>
+    </div>
+
+    <!-- 结论框：按 绿/黄/红 套边框与底色 -->
+    <div style="margin-top:14px;padding:14px;border:2px solid #e53935;border-radius:8px;background:#fdecea;">
+      <div style="font-size:18px;font-weight:800;color:#b71c1c;">🔴 结论：不建议买</div>
+      <div style="font-size:13px;margin-top:8px;line-height:1.7;color:#222;">四模型全无信号 + 形态拟合偏空 + 15元压力下方，属无模型背书的追高买入。上次同为无信号票小亏-0.86%离场，这次结构相同。</div>
+    </div>
+
+    <!-- 操作锚点 -->
+    <div style="margin-top:14px;padding:12px 14px;background:#f0f4f8;border:1px solid #d0d8e0;border-radius:8px;font-size:13px;color:#222;line-height:1.8;">
+      <b>操作锚点</b>：无模型信号不买；若坚持短线做，仅小仓位、1日纪律、不加仓、不恋战。
+    </div>
+
+    <!-- 颜色图例 + 版本脚注 -->
+    <div style="margin-top:12px;font-size:11px;color:#666;line-height:1.6;">
+      颜色区分：<span style="color:#2e7d32;font-weight:700;">绿=通过</span> ·
+      <span style="color:#7a5c00;font-weight:700;">黄=谨慎</span> ·
+      <span style="color:#8a4b00;font-weight:700;">橙=偏空</span> ·
+      <span style="color:#b71c1c;font-weight:700;">红=否决</span> ·
+      <span style="color:#1f4a6a;font-weight:700;">蓝=纪律/参考</span>
+      ｜ 每次诊断前先 git pull 核对 PRODUCTION_MODELS.md
+    </div>
+  </div>
+</div>
