@@ -45,6 +45,7 @@ OYA_SNAPSHOT = os.path.join(REPO, "stock-v3", "今日推荐.json")
 INDEX_DAILY = os.path.join(STATE, "index_daily.json")
 META = os.path.join(STATE, "meta.json")
 FAILURE_FILE = os.path.join(REPO, "state", "failure_notify.json")
+SAMPLE_SUMMARY = os.path.join(STATE, "sample_guard", "summary.json")
 
 INDEX_LABELS = (("sh", "上证指数"), ("cyb", "创业板指"), ("kc", "科创50"))
 TOP_N = 5                               # 每个模型最多展示的标的数
@@ -201,6 +202,20 @@ def alert_section(today, market_latest):
     if isinstance(rec, dict) and rec.get("count"):
         wf = "、".join(rec.get("workflows") or []) or "未知"
         items.append("今日 Actions 失败 %d 次（%s）" % (int(rec["count"]), wf))
+
+    # 样本失败强制回溯（common/sample_guard.py，2026-12-25）
+    sg = _load(SAMPLE_SUMMARY) or {}
+    if str(sg.get("date") or "")[:10] == today:
+        fs = sg.get("fails") or []
+        if fs:
+            names = "、".join("%s(%s)" % (f.get("name") or f.get("code"), f.get("code")) for f in fs[:6])
+            extra = "，本次新增 %d 只" % sg["new_fail_n"] if sg.get("new_fail_n") else ""
+            items.append("样本失败 %d 只：%s（已生成强制回溯 review_%s.md%s）"
+                         % (len(fs), names, today, extra))
+        g = sg.get("gate") or {}
+        if g.get("active"):
+            items.append("【样本保护】%s，至 %s：今日新信号只观察、不新开仓"
+                         % ("；".join(x.get("desc", "") for x in g.get("guards") or []), g.get("until")))
 
     if not items:
         return ["", "**当日状态**：正常（无异常）"]

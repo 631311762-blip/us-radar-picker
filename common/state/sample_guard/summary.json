@@ -1,0 +1,64 @@
+{
+ "date": "2026-12-25",
+ "cohort_start": "2026-12-19",
+ "n": 10,
+ "done": 9,
+ "fail_n": 4,
+ "new_fail_n": 0,
+ "fails": [
+  {
+   "model": "yida",
+   "code": "603400",
+   "name": "华之杰",
+   "cum": -18.99,
+   "reasons": [
+    "3日内累计 -12.37%"
+   ]
+  },
+  {
+   "model": "yida",
+   "code": "603069",
+   "name": "海汽集团",
+   "cum": -11.61,
+   "reasons": [
+    "3日内累计 -11.61%",
+    "单日 -11.61%"
+   ]
+  },
+  {
+   "model": "yida",
+   "code": "002682",
+   "name": "龙洲股份",
+   "cum": -9.04,
+   "reasons": [
+    "单日 -9.04%"
+   ]
+  },
+  {
+   "model": "lotus",
+   "code": "603266",
+   "name": "天龙股份",
+   "cum": -12.44,
+   "reasons": [
+    "单日 -9.66%"
+   ]
+  }
+ ],
+ "gate": {
+  "active": true,
+  "guards": [
+   {
+    "id": "tape_cyb",
+    "desc": "入场日创业板 ≤ -1.5%（弱势不新开仓/顺延）"
+   }
+  ],
+  "activated_at": "2026-12-25",
+  "until": "2027-01-03",
+  "reason": "回溯证据：该保护可避免 4 次失败、误伤 0 只幸存",
+  "evidence": {
+   "avoided": 4,
+   "lost": 0,
+   "failures_total": 4
+  }
+ }
+}

@@ -1,0 +1,97 @@
+{
+ "date": "2026-12-25",
+ "rows": [
+  {
+   "id": "tape_cyb",
+   "desc": "入场日创业板 ≤ -1.5%（弱势不新开仓/顺延）",
+   "avoided": [
+    {
+     "model": "yida",
+     "code": "603400",
+     "name": "华之杰",
+     "cum": -18.99
+    },
+    {
+     "model": "yida",
+     "code": "603069",
+     "name": "海汽集团",
+     "cum": -11.61
+    },
+    {
+     "model": "yida",
+     "code": "002682",
+     "name": "龙洲股份",
+     "cum": -9.04
+    },
+    {
+     "model": "lotus",
+     "code": "603266",
+     "name": "天龙股份",
+     "cum": -12.44
+    }
+   ],
+   "lost": [],
+   "verdict": "auto"
+  },
+  {
+   "id": "tape_kc",
+   "desc": "入场日科创50 ≤ -2.0%（弱势不新开仓/顺延）",
+   "avoided": [
+    {
+     "model": "yida",
+     "code": "603400",
+     "name": "华之杰",
+     "cum": -18.99
+    },
+    {
+     "model": "yida",
+     "code": "603069",
+     "name": "海汽集团",
+     "cum": -11.61
+    },
+    {
+     "model": "yida",
+     "code": "002682",
+     "name": "龙洲股份",
+     "cum": -9.04
+    },
+    {
+     "model": "lotus",
+     "code": "603266",
+     "name": "天龙股份",
+     "cum": -12.44
+    }
+   ],
+   "lost": [],
+   "verdict": "auto"
+  },
+  {
+   "id": "gap_down",
+   "desc": "入场日跳空 ≤ -3%（低开不接）",
+   "avoided": [],
+   "lost": [],
+   "verdict": "proposal"
+  },
+  {
+   "id": "chase_limit",
+   "desc": "信号日涨幅 ≥ 9.5%（追涨停）",
+   "avoided": [],
+   "lost": [],
+   "verdict": "proposal"
+  },
+  {
+   "id": "near_high",
+   "desc": "信号日收盘距20日最高 ≥ -2%（高位追入）",
+   "avoided": [],
+   "lost": [],
+   "verdict": "proposal"
+  },
+  {
+   "id": "theme_weak",
+   "desc": "题材非龙头且题材当日下跌",
+   "avoided": [],
+   "lost": [],
+   "verdict": "proposal"
+  }
+ ]
+}
