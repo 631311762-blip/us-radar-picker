@@ -1447,10 +1447,13 @@ LEADER_PER_THEME = 1      # 每个主选题材最多取前1只（最强龙头/�
 # 最佳题材数（2026-12-25 用户定稿：最佳4题材×每题材≤1只=最多4只；只留龙头/潜龙，领涨全部剔除）
 #   排序标准：按「题材内最强龙头相对题材等权基准超额」降序取TOPN（big_yang_themes 仍按实体TOP8作候选池）
 LEADER_THEMES_TOP = 4
-# 个股提示日量能异常过滤（2026-12-23 用户定稿）：提示日成交量 > 前一日 × 4 → 剔除
-#   （三六零案例：12-22 提示日 +5.02%/上影3.4%/量471万手=前日4.4倍 → 次日大跌，疑似放量出货/高位接盘）
-#   2026 全题材回测：剔除后 1210→1168 样本，准确率 60.41%→61.30%、净期望 +2.10%→+2.31%、t10.49→11.51
-LEADER_VOL_SPIKE_MAX = 4.0
+# 个股提示日量比甜蜜区间闸（2026-12-26 用户定稿：全A等权超额+持有1/3/5日重估）
+#   仅保留 1.2 ≤ 提示日量/前一日量 < 2.0 的「温和放量健康接力」票；缩量(<1.2)=无人接力、爆量(≥2.0)=放量出货，一律剔除。
+#   证据(全A等权超额，248条题材×最强龙头)：tip_vr<0.8 T+1 −1.83%/t−2.25；0.8~1.2 −0.41%；
+#   1.2~2.0 T+1 +3.56%/t4.00、T+3 +2.80%/t2.50、T+5 +3.49%/t2.48（牛不亏、熊大赚，2026 T+3 +3.79%/T+5 +5.25%）；
+#   ≥2.0 T+3 −3.98%/t−1.97。此闸替代旧版「>4倍」上沿，同时补上缩量下沿。
+LEADER_VOL_RATIO_MIN = 1.2
+LEADER_VOL_SPIKE_MAX = 2.0
 # 跨天冷却去重（2026-12-24 用户定稿）：最近 N 个交易日内已推送过的票不再重复推荐，
 #   不用候补（剔除即空，宁缺毋滥）；避免同一只票连续多天出现在推送里。数据源 industry_trend/state/picks_ledger.json。
 LEADER_REPEAT_COOLDOWN = 3
@@ -1666,13 +1669,16 @@ def leader_pipeline(radar=None, radar_ok=False, radar_err="", repo_root=None, mo
         theme_score[theme] = -raw[0][0] if raw else -999
         cand = []
         for _, c, seg, us, ds, is_q in raw[:LEADER_PER_THEME]:
-            # 提示日量能异常剔除：个股提示日量 > 前日 × LEADER_VOL_SPIKE_MAX（疑似放量出货/高位接盘）
+            # 提示日量比甜蜜区间闸：仅留 1.2 ≤ vr < 2.0（温和放量健康接力）；
+            #   缩量(<1.2)无人接力、爆量(≥2.0)疑似放量出货/高位接盘，一律剔除（不用候补）
             vr = vol_ratio.get(c)
-            if LEADER_VOL_SPIKE_MAX and vr is not None and vr > LEADER_VOL_SPIKE_MAX:
+            if vr is None or not (LEADER_VOL_RATIO_MIN <= vr < LEADER_VOL_SPIKE_MAX):
                 vol_filtered.append({
                     "code": c, "name": name_map.get(c, ""), "theme": theme,
-                    "vol_ratio": round(vr, 2), "up": round(seg["up"], 1),
+                    "vol_ratio": round(vr, 2) if vr is not None else None, "up": round(seg["up"], 1),
                     "us": "潜龙" if is_q else us,
+                    "reason": "缩量(<%.1f)" % LEADER_VOL_RATIO_MIN if (vr is not None and vr < LEADER_VOL_RATIO_MIN)
+                              else "爆量(≥%.1f)" % LEADER_VOL_SPIKE_MAX if vr is not None else "量比缺失",
                 })
                 continue
             # 跨天冷却去重：最近 N 个交易日已推过的票不再重复推荐（不用候补，剔除即空）
@@ -1765,6 +1771,7 @@ def leader_pipeline(radar=None, radar_ok=False, radar_err="", repo_root=None, mo
         "resonance_themes": sorted(etf_set), "radar_mark": {},
         "pool_size": len(pool), "match_count": len(blocks), "total": len(blocks),
         "vol_filtered": vol_filtered, "vol_spike_max": LEADER_VOL_SPIKE_MAX,
+        "vol_ratio_min": LEADER_VOL_RATIO_MIN,
         "cooldown_filtered": cd_filtered, "cooldown_days": LEADER_REPEAT_COOLDOWN,
         "cooldown_window": cd_window,
         "risk_filtered": risk_filtered, "failed_codes": sorted(failed_codes),
@@ -1821,10 +1828,10 @@ def build_leader_push(blocks, meta):
 
     _vf = meta.get("vol_filtered") or []
     if _vf:
-        lines.append("🧹【量能过滤】剔除提示日量>前日%.0f倍个股 %d 只（疑似放量出货/高位接盘）：%s" % (
-            meta.get("vol_spike_max", 4) or 4, len(_vf),
-            "、".join("%s(%s·%.1f倍)" % (x.get("name") or x["code"], x.get("theme", ""),
-                                        x.get("vol_ratio", 0)) for x in _vf[:10])))
+        lines.append("🧹【量比闸】仅留提示日量/前日 ∈ [%.1f,%.1f) 的温和放量票，剔除 %d 只（缩量无人接力/爆量疑似出货）：%s" % (
+            meta.get("vol_ratio_min", 1.2) or 1.2, meta.get("vol_spike_max", 2.0) or 2.0, len(_vf),
+            "、".join("%s(%s·%.1f倍·%s)" % (x.get("name") or x["code"], x.get("theme", ""),
+                                           x.get("vol_ratio") or 0, x.get("reason", "")) for x in _vf[:10])))
         lines.append("")
     _cf = meta.get("cooldown_filtered") or []
     if _cf:
@@ -1862,7 +1869,7 @@ def build_leader_push(blocks, meta):
     _cal = ("8题材全量准确率61.3%/净期望+2.31%/t11.51；最佳4题材×每题材1只(最多4只)2024~2026严格T+1含滑点回测胜率50.5%/净期望+1.98%/t3.37"
             if LEADER_SIGNAL == "big_yang1"
             else "准确率56.4%/净期望+1.33%/t6.47/正期望月64%")
-    lines.append("（新口径2026-12-25：不再用四模型二次确认——T+3确认版样本极少几乎不共振；②主导题材=%s(%s；2026全题材回测选龙头次日开盘买·持有1日，追高越强越优、持有3/5日转负、等回踩更差；已剔除提示日个股量>前日4倍的疑似放量出货票；近%d交易日已推票冷却去重(不用候补·剔除即空)；按题材内最强龙头超额选最佳%d题材、每题材≤%d只；投后复盘闭环：连续2日合计跌≥8%%回顾提示日合理性并修正模型，5日内累计跌>10%%判失败永久拉黑、超5日不再推，当前深跌风险过滤=提示日涨幅<10%%·上影<3%%·连涨≤2天(失败率32.4%%→20.6%%))，**只留成分股相对题材超额≥10%%龙头 / 雷达潜龙①，领涨(5~10%%)全部剔除**，退潮跌多剔除；①历史强势·③蓄势预警·③雷达潜龙作加分项提权；不在前置流水线样本池的票标⚠️非前置池；非投资建议）" % (_sig_label(), _cal, LEADER_REPEAT_COOLDOWN, LEADER_THEMES_TOP, LEADER_PER_THEME))
+    lines.append("（新口径2026-12-26：不再用四模型二次确认——T+3确认版样本极少几乎不共振；②主导题材=%s(%s；2026全题材回测选龙头次日开盘买·持有1日；**个股提示日量比闸[1.2,2.0)**：全A等权超额重估下温和放量健康接力独强，T+1/3/5超额+3.56%%/+2.80%%/+3.49%%，缩量无人接力与爆量出货均剔；近%d交易日已推票冷却去重(不用候补·剔除即空)；按题材内最强龙头超额选最佳%d题材、每题材≤%d只；投后复盘闭环：连续2日合计跌≥8%%回顾提示日合理性并修正模型，5日内累计跌>10%%判失败永久拉黑、超5日不再推，当前深跌风险过滤=提示日涨幅<10%%·上影<3%%·连涨≤2天(失败率32.4%%→20.6%%))，**只留成分股相对题材超额≥10%%龙头 / 雷达潜龙①，领涨(5~10%%)全部剔除**，退潮跌多剔除；①历史强势·③蓄势预警·③雷达潜龙作加分项提权；不在前置流水线样本池的票标⚠️非前置池；非投资建议）" % (_sig_label(), _cal, LEADER_REPEAT_COOLDOWN, LEADER_THEMES_TOP, LEADER_PER_THEME))
     return "\n".join(lines)
 
 
