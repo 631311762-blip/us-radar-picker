@@ -153,5 +153,35 @@
       "base_date": "2026-12-24",
       "base_close": 8.69
     }
+  ],
+  "2026-12-25": [
+    {
+      "code": "300378",
+      "name": "鼎捷数智",
+      "theme": "多模态AI",
+      "base_date": "2026-12-25",
+      "base_close": 37.3
+    },
+    {
+      "code": "688692",
+      "name": "达梦数据",
+      "theme": "AI语料",
+      "base_date": "2026-12-25",
+      "base_close": 196.74
+    },
+    {
+      "code": "600570",
+      "name": "恒生电子",
+      "theme": "多模态AI",
+      "base_date": "2026-12-25",
+      "base_close": 25.24
+    },
+    {
+      "code": "601360",
+      "name": "三六零",
+      "theme": "AI语料",
+      "base_date": "2026-12-25",
+      "base_close": 9.08
+    }
   ]
 }
