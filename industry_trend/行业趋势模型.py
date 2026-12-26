@@ -1447,10 +1447,18 @@ def resonance_pipeline(radar=None, radar_ok=False, radar_err="", repo_root=None,
 #   以 ②回踩放量 为主导题材，直接取主选题材成分股中的「龙头/领涨/潜龙」；
 #   ①历史强势、③蓄势预警、③雷达潜龙 作加分项（提权+标记，不作准入否决）；
 #   不在前置流水线样本池(common/state/universe.json)的票明确标注 ⚠️非前置池。
-LEADER_PER_THEME = 1      # 每个主选题材最多取前1只（最强龙头/潜龙，超额降序）
-# 最佳题材数（2026-12-25 用户定稿：最佳4题材×每题材≤1只=最多4只；只留龙头/潜龙，领涨全部剔除）
-#   排序标准：按「题材内最强龙头相对题材等权基准超额」降序取TOPN（big_yang_themes 仍按实体TOP8作候选池）
-LEADER_THEMES_TOP = 4
+LEADER_PER_THEME = 2      # 每个主选题材最多取前2只（预计未来收益分降序，不按已涨超额追高）
+# 最佳题材数（2026-12-26 用户定稿：最佳2题材×每题材≤2只=最多4只；只留龙头/潜龙，领涨全部剔除）
+#   排序标准：按「预计未来收益分」降序（不按已涨超额up追高，见下方 LEADER_SCORE_* 常数）
+LEADER_THEMES_TOP = 2
+# 「预计未来收益分」（2026-12-26 定稿，全A等权超额+持有3/5日重估，2题材×2只）：
+#   4因子标准化加权 = 收盘位置↑ + 提示日上影↓ + 题材资金延续↑ + 提示日题材广度↑；
+#   均为提示日D及之前严格因果数据，固定常数来自2025-26线上两道闸后158候选全池 mu/sd（跨天稳定）。
+#   对比"按已涨超额up排"：T+3 +2.151%/t2.15 → +2.579%/t2.66、T+5 +1.822%/t1.59 → +2.474%/t2.23，
+#   2025牛市T+5 −1.03% → +0.70%，两年同向改善，避免超额已高去高位接盘。
+LEADER_SCORE_W = {"close_pos": 1.0, "up_sh": -1.0, "amt_d1_d0": 1.0, "b1_up": 1.0}
+LEADER_SCORE_MU = {"close_pos": 63.0893, "up_sh": 1.2987, "amt_d1_d0": 1.0230, "b1_up": 46.6931}
+LEADER_SCORE_SD = {"close_pos": 30.7031, "up_sh": 1.0151, "amt_d1_d0": 0.1373, "b1_up": 21.6828}
 # 个股提示日量比甜蜜区间闸（2026-12-26 用户定稿：全A等权超额+持有1/3/5日重估）
 #   仅保留 1.2 ≤ 提示日量/前一日量 < 2.0 的「温和放量健康接力」票；缩量(<1.2)=无人接力、爆量(≥2.0)=放量出货，一律剔除。
 #   证据(全A等权超额，248条题材×最强龙头)：tip_vr<0.8 T+1 −1.83%/t−2.25；0.8~1.2 −0.41%；
@@ -1628,6 +1636,8 @@ def leader_pipeline(radar=None, radar_ok=False, radar_err="", repo_root=None, mo
         series = {}
         vol_ratio = {}
         tip_feat = {}
+        _tip_up = 0
+        _tip_tot = 0
         for c in codes:
             try:
                 bars = cm.load_bars(c, end=asof, count=30)
@@ -1647,6 +1657,7 @@ def leader_pipeline(radar=None, radar_ok=False, radar_err="", repo_root=None, mo
                         t, p = bb[-1], bb[-2]
                         tip_chg = (float(t["close"]) / float(p["close"]) - 1) * 100 if float(p["close"]) > 0 else 0
                         up_sh = (float(t.get("high", t["close"])) - max(float(t["open"]), float(t["close"]))) / float(t["close"]) * 100 if float(t["close"]) > 0 else 0
+                        close_pos = (float(t["close"]) - float(t.get("low", t["close"]))) / (float(t.get("high", t["close"])) - float(t.get("low", t["close"]))) * 100 if float(t.get("high", t["close"])) > float(t.get("low", t["close"])) else 50.0
                         streak = 0
                         for k in range(len(bb) - 1, max(-1, len(bb) - 6), -1):
                             if k > 0 and float(bb[k - 1]["close"]) > 0 and (float(bb[k]["close"]) / float(bb[k - 1]["close"]) - 1) * 100 >= 5:
@@ -1654,9 +1665,14 @@ def leader_pipeline(radar=None, radar_ok=False, radar_err="", repo_root=None, mo
                             else:
                                 break
                         tip_feat[c] = {"tip_chg": round(tip_chg, 1), "up_shadow": round(up_sh, 1),
-                                       "up_streak": streak}
+                                       "close_pos": round(close_pos, 1), "up_streak": streak}
+                        _tip_tot += 1
+                        if tip_chg > 0:
+                            _tip_up += 1
                 except Exception:
                     pass
+        # 题材提示日广度 b1_up = 成分股提示日上涨占比（%），预计未来收益分因子之一
+        b1_up = 100.0 * _tip_up / _tip_tot if _tip_tot else 50.0
         if not series:
             continue
         common = set.intersection(*[set(s) for s in series.values()])
@@ -1667,8 +1683,24 @@ def leader_pipeline(radar=None, radar_ok=False, radar_err="", repo_root=None, mo
                 eq[d] = float(np.mean(vals))
         if len(eq) < _TA.MIN_DAYS:
             continue
-        # 先按题材内原始超额排序，只认最强的 LEADER_PER_THEME 只（不用候补补位：
-        #   名义入选者若被冷却/风控/量能剔除，该题材即空着，不让第2名顶上）
+        # 先按「预计未来收益分」排序，只认最强的 LEADER_PER_THEME 只（不用候补补位：
+        #   名义入选者若被冷却/风控/量能剔除，该题材即空着，不让下一名顶上）
+        # 预计未来收益分 = 收盘位置↑ + 上影↓ + 题材资金延续↑ + 题材广度↑（固定常数标准化，不按已涨超额追高）
+        _cont = (etf_detail.get(theme) or {}).get("量能延续")
+        def _exp_score(c, seg):
+            ft = tip_feat.get(c, {})
+            vals = {
+                "close_pos": ft.get("close_pos"),
+                "up_sh": ft.get("up_shadow"),
+                "amt_d1_d0": _cont,
+                "b1_up": b1_up,
+            }
+            s = 0.0
+            for k, w in LEADER_SCORE_W.items():
+                v = vals.get(k)
+                if v is not None:
+                    s += w * (float(v) - LEADER_SCORE_MU[k]) / LEADER_SCORE_SD[k]
+            return s
         raw = []
         for c, da in series.items():
             seg = _TA._seg(da, eq)
@@ -1683,9 +1715,9 @@ def leader_pipeline(radar=None, radar_ok=False, radar_err="", repo_root=None, mo
                 continue
             if ds == "退潮跌多" and not is_q:
                 continue
-            raw.append((-seg["up"], c, seg, us, ds, is_q))
+            raw.append((-_exp_score(c, seg), c, seg, us, ds, is_q))
         raw.sort(key=lambda x: x[0])
-        # 题材排序分 = 原始最强龙头/潜龙超额（过滤前定死，避免风控剔除改变题材名次）
+        # 题材排序分 = 该题材最强候选的预计未来收益分（过滤前定死，避免风控剔除改变题材名次）
         theme_score[theme] = -raw[0][0] if raw else -999
         cand = []
         for _, c, seg, us, ds, is_q in raw[:LEADER_PER_THEME]:
@@ -1736,6 +1768,7 @@ def leader_pipeline(radar=None, radar_ok=False, radar_err="", repo_root=None, mo
             cand.append({
                 "code": c, "name": name_map.get(c, ""), "theme": theme,
                 "up": round(seg["up"], 1), "dn": round(seg["dn"], 1),
+                "exp_score": round(_exp_score(c, seg), 3),
                 "us": "潜龙" if is_q else us, "ds": ds, "qilong": is_q,
                 "inpool": c in pool, "bonus": bonus,
                 "pool_reason": "" if c in pool else _non_pool_reason(c, repo_root, _excl_cache),
@@ -1746,8 +1779,8 @@ def leader_pipeline(radar=None, radar_ok=False, radar_err="", repo_root=None, mo
             })
         per_theme[theme] = cand
 
-    # 最佳题材精选：按「题材内最强龙头超额」降序取 TOP LEADER_THEMES_TOP 个题材，
-    #   其余题材及对应过滤明细一并丢弃（最多 LEADER_THEMES_TOP 题材 × 每题材≤1只）
+    # 最佳题材精选：按「题材内最强候选预计未来收益分」降序取 TOP LEADER_THEMES_TOP 个题材，
+    #   其余题材及对应过滤明细一并丢弃（最多 LEADER_THEMES_TOP 题材 × 每题材≤LEADER_PER_THEME只）
     if LEADER_THEMES_TOP and len(per_theme) > LEADER_THEMES_TOP:
         _rank = sorted(per_theme.keys(),
                        key=lambda t: (theme_score.get(t, -999),
@@ -1768,9 +1801,9 @@ def leader_pipeline(radar=None, radar_ok=False, radar_err="", repo_root=None, mo
             c = x["code"]
             if c not in best or x["up"] > best[c]["up"]:
                 best[c] = x
-    # 排序：加分项多 → 龙头/潜龙优先 → 超额降序
+    # 排序：预计未来收益分降序为主（不追高）→ 加分项多 → 超额降序
     blocks = sorted(best.values(), key=lambda x: (
-        -len(x["bonus"]), 0 if x["us"] in ("龙头", "潜龙") else 1, -x["up"]))
+        -x.get("exp_score", 0), -len(x["bonus"]), -x["up"]))
 
     meta = {
         "asof": asof, "market_date": asof,
@@ -1821,7 +1854,7 @@ def build_leader_push(blocks, meta):
     lines = ["📊【行业趋势 · 龙头/潜龙直选播报】"]
     lines.append("")
     _sig_name = _sig_label()
-    lines.append("🎯【研判逻辑】②%s → 按题材内最强龙头超额精选最佳%d题材、每题材≤%d只 → 只取龙头/潜龙(领涨全剔除)；①历史强势·③蓄势预警·③雷达潜龙作加分" % (
+    lines.append("🎯【研判逻辑】②%s → 按预计未来收益分(收盘强/上影短/资金延续/广度，不追高)精选最佳%d题材、每题材≤%d只 → 只取龙头/潜龙(领涨全剔除)；①历史强势·③蓄势预警·③雷达潜龙作加分" % (
         _sig_name, LEADER_THEMES_TOP, LEADER_PER_THEME))
     etf_th = meta.get("etf_themes", [])
     lines.append("   · ②最佳题材 %d 个（最多%d只）：%s" % (
@@ -1893,10 +1926,10 @@ def build_leader_push(blocks, meta):
         lines.append("今日②主导题材成分股中无 ✅龙头/潜龙 标的，暂不推荐。")
 
     lines.append("")
-    _cal = ("8题材全量准确率61.3%/净期望+2.31%/t11.51；最佳4题材×每题材1只(最多4只)2024~2026严格T+1含滑点回测胜率50.5%/净期望+1.98%/t3.37"
+    _cal = ("8题材全量准确率61.3%/净期望+2.31%/t11.51；最佳2题材×每题材2只(最多4只)全A等权超额·持有3/5日回测T+3 +2.58%%/t2.66、T+5 +2.47%%/t2.23(2025牛T+5 −1.03%%→+0.70%%，两年同向改善)"
             if LEADER_SIGNAL == "big_yang1"
             else "准确率56.4%/净期望+1.33%/t6.47/正期望月64%")
-    lines.append("（新口径2026-12-26：不再用四模型二次确认——T+3确认版样本极少几乎不共振；②主导题材=%s(%s；2026全题材回测选龙头次日开盘买·持有1日；**个股提示日量比闸[1.2,2.0)**：全A等权超额重估下温和放量健康接力独强，T+1/3/5超额+3.56%%/+2.80%%/+3.49%%，缩量无人接力与爆量出货均剔；**题材量能延续闸≥0.8**：提示日题材量≥启动日0.8倍(资金进题材后未大幅流出)，叠加后T+3/T+5超额+3.35%%/+4.05%%、2025牛市同步改善；近%d交易日已推票冷却去重(不用候补·剔除即空)；按题材内最强龙头超额选最佳%d题材、每题材≤%d只；投后复盘闭环：连续2日合计跌≥8%%回顾提示日合理性并修正模型，5日内累计跌>10%%判失败永久拉黑、超5日不再推，当前深跌风险过滤=提示日涨幅<10%%·上影<3%%·连涨≤2天(失败率32.4%%→20.6%%))，**只留成分股相对题材超额≥10%%龙头 / 雷达潜龙①，领涨(5~10%%)全部剔除**，退潮跌多剔除；①历史强势·③蓄势预警·③雷达潜龙作加分项提权；不在前置流水线样本池的票标⚠️非前置池；非投资建议）" % (_sig_label(), _cal, LEADER_REPEAT_COOLDOWN, LEADER_THEMES_TOP, LEADER_PER_THEME))
+    lines.append("（新口径2026-12-26：不再用四模型二次确认——T+3确认版样本极少几乎不共振；②主导题材=%s(%s；2026全题材回测选龙头次日开盘买；**个股提示日量比闸[1.2,2.0)**：全A等权超额重估下温和放量健康接力独强，缩量无人接力与爆量出货均剔；**题材量能延续闸≥0.8**：提示日题材量≥启动日0.8倍(资金进题材后未大幅流出)；**预计未来收益分排序(不追高)**：收盘位置↑+提示日上影↓+题材资金延续↑+题材广度↑，替代旧「按已涨超额up排」避免高位接盘；近%d交易日已推票冷却去重(不用候补·剔除即空)；按预计未来收益分选最佳%d题材、每题材≤%d只；投后复盘闭环：连续2日合计跌≥8%%回顾提示日合理性并修正模型，5日内累计跌>10%%判失败永久拉黑、超5日不再推，当前深跌风险过滤=提示日涨幅<10%%·上影<3%%·连涨≤2天(失败率32.4%%→20.6%%))，**只留成分股相对题材超额≥10%%龙头 / 雷达潜龙①，领涨(5~10%%)全部剔除**，退潮跌多剔除；①历史强势·③蓄势预警·③雷达潜龙作加分项提权；不在前置流水线样本池的票标⚠️非前置池；非投资建议）" % (_sig_label(), _cal, LEADER_REPEAT_COOLDOWN, LEADER_THEMES_TOP, LEADER_PER_THEME))
     return "\n".join(lines)
 
 
