@@ -2566,6 +2566,17 @@ def run_daily(do_push=True, repo_root=None, use_radar=None, mode="leader"):
     # 概念模式：三块研判直接用概念成分映射，不再联网抓33行业ETF周线共振（省时且口径一致）
     if CONCEPT_MODE:
         print("[每日] 概念模式：题材口径=同花顺%d概念，跳过行业ETF周线共振" % len(members))
+        # 2026-12-26 修复：概念指数缓存每日联网刷新。原 fetch_concept_index.py 依赖的
+        #   akshare 名字映射接口失效导致缓存停更（题材信号错位数日，12-25 实盘案例）。
+        #   失败安全：刷新失败沿用旧缓存继续选股。
+        try:
+            sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+            from refresh_concept_cache import refresh_cache as _refresh_concept
+            _ok = _refresh_concept()
+            report["concept_cache"] = {"refreshed": bool(_ok)}
+        except Exception as e:
+            report["concept_cache"] = {"refreshed": False, "err": str(e)[:80]}
+            print("[每日] 概念缓存刷新异常（沿用旧缓存）: %s" % str(e)[:80], file=sys.stderr)
     else:
         res = weekly_resonance_all()
         save_strong_codes(res)
