@@ -1710,10 +1710,14 @@ def leader_pipeline(radar=None, radar_ok=False, radar_err="", repo_root=None, mo
             us = lab[0] if lab else ""
             ds = lab[1] if len(lab) > 1 else ""
             is_q = c in leader_codes
-            # 只留 龙头/雷达潜龙；领涨全部剔除（2026-12-25 用户定稿）；退潮跌多剔除（潜龙豁免）
-            if us != "龙头" and not is_q:
+            # 只留 龙头(相对题材超额≥10%)；领涨全部剔除；退潮跌多剔除
+            # 2026-12-26 审计定稿：雷达潜龙降级为加分标记，不再豁免准入/退潮——
+            #   回测(放量大阳线题材池·量比闸上·512龙头候选)：近2日涨停组(近似潜龙) T+1 +0.695% vs 普通
+            #   龙头 +1.951%；T+3 −0.449%(胜40.1%) vs +0.982%；T+5 −1.090% vs −0.063%，涨停连板=最追高，
+            #   与「预计未来收益分不追高」方向冲突；实盘台账25只推荐0只潜龙(深跌过滤恰好全拦)。
+            if us != "龙头":
                 continue
-            if ds == "退潮跌多" and not is_q:
+            if ds == "退潮跌多":
                 continue
             raw.append((-_exp_score(c, seg), c, seg, us, ds, is_q))
         raw.sort(key=lambda x: x[0])
@@ -1728,7 +1732,7 @@ def leader_pipeline(radar=None, radar_ok=False, radar_err="", repo_root=None, mo
                 vol_filtered.append({
                     "code": c, "name": name_map.get(c, ""), "theme": theme,
                     "vol_ratio": round(vr, 2) if vr is not None else None, "up": round(seg["up"], 1),
-                    "us": "潜龙" if is_q else us,
+                    "us": us,
                     "reason": "缩量(<%.1f)" % LEADER_VOL_RATIO_MIN if (vr is not None and vr < LEADER_VOL_RATIO_MIN)
                               else "爆量(≥%.1f)" % LEADER_VOL_SPIKE_MAX if vr is not None else "量比缺失",
                 })
@@ -1737,7 +1741,7 @@ def leader_pipeline(radar=None, radar_ok=False, radar_err="", repo_root=None, mo
             if cd_codes and c in cd_codes:
                 cd_filtered.append({
                     "code": c, "name": name_map.get(c, ""), "theme": theme,
-                    "up": round(seg["up"], 1), "us": "潜龙" if is_q else us,
+                    "up": round(seg["up"], 1), "us": us,
                 })
                 continue
             # 失败票黑名单：5日内累计跌>10%判失败的票永久不再推
@@ -1769,12 +1773,12 @@ def leader_pipeline(radar=None, radar_ok=False, radar_err="", repo_root=None, mo
                 "code": c, "name": name_map.get(c, ""), "theme": theme,
                 "up": round(seg["up"], 1), "dn": round(seg["dn"], 1),
                 "exp_score": round(_exp_score(c, seg), 3),
-                "us": "潜龙" if is_q else us, "ds": ds, "qilong": is_q,
+                "us": us, "ds": ds, "qilong": is_q,
                 "inpool": c in pool, "bonus": bonus,
                 "pool_reason": "" if c in pool else _non_pool_reason(c, repo_root, _excl_cache),
                 "hit_count": 1 + len(bonus),   # ②主导计1块 + 加分块数
                 "vol_ratio": round(vr, 2) if vr is not None else None,
-                "rel_level": "强相关·龙头" if us in ("龙头", "潜龙") else "强相关",
+                "rel_level": "强相关·龙头" if us == "龙头" else "强相关",
                 "rel_desc": "相对%s超额%+.1f%%/%s" % (theme, seg["up"], ds),
             })
         per_theme[theme] = cand
@@ -1854,7 +1858,7 @@ def build_leader_push(blocks, meta):
     lines = ["📊【行业趋势 · 龙头/潜龙直选播报】"]
     lines.append("")
     _sig_name = _sig_label()
-    lines.append("🎯【研判逻辑】②%s → 按预计未来收益分(收盘强/上影短/资金延续/广度，不追高)精选最佳%d题材、每题材≤%d只 → 只取龙头/潜龙(领涨全剔除)；①历史强势·③蓄势预警·③雷达潜龙作加分" % (
+    lines.append("🎯【研判逻辑】②%s → 按预计未来收益分(收盘强/上影短/资金延续/广度，不追高)精选最佳%d题材、每题材≤%d只 → 只取龙头(领涨全剔除)；①历史强势·③蓄势预警·③雷达潜龙作加分标记(不豁免门槛)" % (
         _sig_name, LEADER_THEMES_TOP, LEADER_PER_THEME))
     etf_th = meta.get("etf_themes", [])
     lines.append("   · ②最佳题材 %d 个（最多%d只）：%s" % (
@@ -1911,11 +1915,11 @@ def build_leader_push(blocks, meta):
     if blocks:
         n_in = sum(1 for b in blocks if b.get("inpool"))
         n_out = len(blocks) - n_in
-        lines.append("⭐【龙头/潜龙】%d只（加分多→龙头/潜龙→超额降序；前置池 %d 只 / ⚠️非前置池 %d 只）：" % (
+        lines.append("⭐【龙头】%d只（预计未来收益分降序·不追高；前置池 %d 只 / ⚠️非前置池 %d 只）：" % (
             len(blocks), n_in, n_out))
         for b in blocks:
             tag = "%s·%s·%s·%s" % (
-                b["theme"], "潜龙" if b.get("qilong") else b["us"],
+                b["theme"], b["us"],
                 "超额%+.1f%%" % b["up"], b["ds"])
             bonus = " ｜ 加分:" + "+".join(b["bonus"]) if b["bonus"] else ""
             poolflag = " ｜ 前置池✓" if b.get("inpool") else (
@@ -1923,13 +1927,13 @@ def build_leader_push(blocks, meta):
             lines.append("  • %s(%s) ｜ %s%s%s" % (
                 b["name"] or b["code"], b["code"], tag, bonus, poolflag))
     else:
-        lines.append("今日②主导题材成分股中无 ✅龙头/潜龙 标的，暂不推荐。")
+        lines.append("今日②主导题材成分股中无 ✅龙头 标的，暂不推荐。")
 
     lines.append("")
     _cal = ("8题材全量准确率61.3%/净期望+2.31%/t11.51；最佳2题材×每题材2只(最多4只)全A等权超额·持有3/5日回测T+3 +2.58%%/t2.66、T+5 +2.47%%/t2.23(2025牛T+5 −1.03%%→+0.70%%，两年同向改善)"
             if LEADER_SIGNAL == "big_yang1"
             else "准确率56.4%/净期望+1.33%/t6.47/正期望月64%")
-    lines.append("（新口径2026-12-26：不再用四模型二次确认——T+3确认版样本极少几乎不共振；②主导题材=%s(%s；2026全题材回测选龙头次日开盘买；**个股提示日量比闸[1.2,2.0)**：全A等权超额重估下温和放量健康接力独强，缩量无人接力与爆量出货均剔；**题材量能延续闸≥0.8**：提示日题材量≥启动日0.8倍(资金进题材后未大幅流出)；**预计未来收益分排序(不追高)**：收盘位置↑+提示日上影↓+题材资金延续↑+题材广度↑，替代旧「按已涨超额up排」避免高位接盘；近%d交易日已推票冷却去重(不用候补·剔除即空)；按预计未来收益分选最佳%d题材、每题材≤%d只；投后复盘闭环：连续2日合计跌≥8%%回顾提示日合理性并修正模型，5日内累计跌>10%%判失败永久拉黑、超5日不再推，当前深跌风险过滤=提示日涨幅<10%%·上影<3%%·连涨≤2天(失败率32.4%%→20.6%%))，**只留成分股相对题材超额≥10%%龙头 / 雷达潜龙①，领涨(5~10%%)全部剔除**，退潮跌多剔除；①历史强势·③蓄势预警·③雷达潜龙作加分项提权；不在前置流水线样本池的票标⚠️非前置池；非投资建议）" % (_sig_label(), _cal, LEADER_REPEAT_COOLDOWN, LEADER_THEMES_TOP, LEADER_PER_THEME))
+    lines.append("（新口径2026-12-26：不再用四模型二次确认——T+3确认版样本极少几乎不共振；②主导题材=%s(%s；2026全题材回测选龙头次日开盘买；**个股提示日量比闸[1.2,2.0)**：全A等权超额重估下温和放量健康接力独强，缩量无人接力与爆量出货均剔；**题材量能延续闸≥0.8**：提示日题材量≥启动日0.8倍(资金进题材后未大幅流出)；**预计未来收益分排序(不追高)**：收盘位置↑+提示日上影↓+题材资金延续↑+题材广度↑，替代旧「按已涨超额up排」避免高位接盘；近%d交易日已推票冷却去重(不用候补·剔除即空)；按预计未来收益分选最佳%d题材、每题材≤%d只；投后复盘闭环：连续2日合计跌≥8%%回顾提示日合理性并修正模型，5日内累计跌>10%%判失败永久拉黑、超5日不再推，当前深跌风险过滤=提示日涨幅<10%%·上影<3%%·连涨≤2天(失败率32.4%%→20.6%%))，**只留成分股相对题材超额≥10%%龙头，领涨(5~10%%)全部剔除**，退潮跌多剔除；**雷达潜龙降级为加分标记(2026-12-26审计：近2日涨停组T+3 −0.45%%/T+5 −1.09%%全期为负，不再豁免准入/退潮门槛)**；①历史强势·③蓄势预警·③雷达潜龙作加分项提权；不在前置流水线样本池的票标⚠️非前置池；非投资建议）" % (_sig_label(), _cal, LEADER_REPEAT_COOLDOWN, LEADER_THEMES_TOP, LEADER_PER_THEME))
     return "\n".join(lines)
 
 
