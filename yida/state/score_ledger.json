@@ -83296,12 +83296,16 @@
       "score_p": 0.6479,
       "rank_in_day": 1,
       "in_top6": true,
-      "buy": 40.25,
-      "settled": false,
-      "c3": null,
-      "c5": null,
-      "h3": null,
-      "h5": null
+      "buy": 39.45,
+      "settled": true,
+      "c3": -12.37,
+      "c5": -15.54,
+      "h3": 5.2,
+      "h5": 5.2,
+      "ret_v71": -12.37,
+      "exit_v71": null,
+      "exit_day_v71": null,
+      "settle_last_bar": "2026-12-28"
     },
     {
       "code": "000546",

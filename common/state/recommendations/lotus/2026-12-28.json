@@ -1,0 +1,107 @@
+{
+  "date": "2026-12-28",
+  "model": "lotus",
+  "count": 1,
+  "picks": [
+    {
+      "code": "002918",
+      "name": "蒙娜丽莎",
+      "close": null,
+      "score": null,
+      "board": "",
+      "raw": {
+        "code": "002918",
+        "name": "蒙娜丽莎",
+        "big_day": "2026-12-22",
+        "big_pct": 10.0,
+        "vr": 3.86,
+        "gap": 4,
+        "depth": 58.7,
+        "body": 0.8,
+        "tip_pct": -1.73,
+        "tip_close": 8.54,
+        "vr_tip": 1.17,
+        "amp15": 17.7,
+        "cv15": 1.93,
+        "shrink": 0.317,
+        "tip_date": "2026-12-28",
+        "gap_deep": -5.06,
+        "gap_T": -5.06,
+        "gap_n_le1": 2,
+        "body_tip": 3.52,
+        "lower_pct": 0.0,
+        "close_loc": 0.44,
+        "rebound_prev": 3.34,
+        "avg_vol_B": 2.55,
+        "vol_T_prevavg": 0.96,
+        "pullback": 22.6,
+        "pre10": 1.55,
+        "branch": "放量",
+        "level": "主策略",
+        "gates": "过过过过"
+      },
+      "theme": {
+        "code": "002918",
+        "themes": [
+          "绿色电力",
+          "创投",
+          "智能家居"
+        ],
+        "best_theme": "绿色电力",
+        "is_leader": false,
+        "style": "弱势题材",
+        "strong": false,
+        "theme_pct1": 0.28,
+        "theme_pct5": -5.18,
+        "theme_rank": 50,
+        "theme_leaders": [
+          {
+            "code": "600868",
+            "name": "梅雁吉祥",
+            "pct1": 9.89,
+            "pct5": 11.15,
+            "streak": 2
+          },
+          {
+            "code": "603969",
+            "name": "银龙股份",
+            "pct1": 10.06,
+            "pct5": 10.27,
+            "streak": 1
+          },
+          {
+            "code": "000695",
+            "name": "滨海能源",
+            "pct1": 10.02,
+            "pct5": 6.54,
+            "streak": 1
+          }
+        ],
+        "stock_pct1": -1.73,
+        "stock_pct5": 3.02,
+        "leader": {
+          "leader_code": "600868",
+          "leader_name": "梅雁吉祥",
+          "leader_pct": 21.94,
+          "stock_pct": 1.55,
+          "gain_ratio": 0.07,
+          "dd_ratio": 1.84,
+          "corr": -0.42,
+          "label": "不同步",
+          "bad_follower": false
+        },
+        "bad_follower": false
+      }
+    }
+  ],
+  "dropped": [],
+  "extra": {
+    "model_version": "V4.0"
+  },
+  "gate": {
+    "lixin": 804,
+    "universe": 4271,
+    "dropped": 0
+  },
+  "written_at": "2026-12-28T16:11:01+08:00"
+}
