@@ -1,6 +1,6 @@
 {
-  "generated_at": "2026-12-28T16:14:20+08:00",
-  "as_of": "2026-12-28",
+  "generated_at": "2026-12-29T16:09:23+08:00",
+  "as_of": "2026-12-29",
   "horizon_days": 60,
   "warn_days": 15,
   "source": "eastmoney:RPT_PUBLIC_BS_APPOIN",
@@ -20,6 +20,11 @@
       "report": "2026年 年报",
       "date": "2027-02-24"
     },
+    "688082": {
+      "name": "盛美上海",
+      "report": "2026年 年报",
+      "date": "2027-02-27"
+    },
     "688613": {
       "name": "奥精医疗",
       "report": "2026年 三季报",
@@ -27,10 +32,10 @@
     }
   },
   "stats": {
-    "fetched": 4,
-    "codes": 4,
+    "fetched": 5,
+    "codes": 5,
     "in_window": 1,
     "scan_empty": false,
-    "window": "2026-12-28~2027-02-26"
+    "window": "2026-12-29~2027-02-27"
   }
 }
