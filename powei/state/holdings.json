@@ -1760,7 +1760,7 @@
    "status": "持有中",
    "exit_date": null,
    "exit_price": null,
-   "final_ret": -5.2,
+   "final_ret": -4.01,
    "path": [
     {
      "date": "2026-12-24",
@@ -1776,6 +1776,29 @@
      "date": "2026-12-28",
      "close": 91.55,
      "ret_pct": -5.2
+    },
+    {
+     "date": "2026-12-29",
+     "close": 92.7,
+     "ret_pct": -4.01
+    }
+   ]
+  },
+  {
+   "code": "002553",
+   "name": "南方精工",
+   "entry": 16.41,
+   "stop": 14.96,
+   "start_date": "2026-12-29",
+   "status": "持有中",
+   "exit_date": null,
+   "exit_price": null,
+   "final_ret": null,
+   "path": [
+    {
+     "date": "2026-12-29",
+     "close": 16.41,
+     "ret_pct": 0.0
     }
    ]
   }
