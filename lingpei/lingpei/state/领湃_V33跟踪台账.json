@@ -4024,10 +4024,10 @@
         "done": true
       },
       "t10": {
-        "date": null,
-        "close": null,
-        "ret": null,
-        "done": false
+        "date": "2026-12-29",
+        "close": 14.44,
+        "ret": 0.0314,
+        "done": true
       }
     },
     {
@@ -4065,10 +4065,10 @@
         "done": true
       },
       "t10": {
-        "date": null,
-        "close": null,
-        "ret": null,
-        "done": false
+        "date": "2026-12-29",
+        "close": 2.34,
+        "ret": -0.0787,
+        "done": true
       }
     },
     {
@@ -4106,10 +4106,10 @@
         "done": true
       },
       "t10": {
-        "date": null,
-        "close": null,
-        "ret": null,
-        "done": false
+        "date": "2026-12-29",
+        "close": 24.01,
+        "ret": -0.0111,
+        "done": true
       }
     },
     {
@@ -4147,10 +4147,10 @@
         "done": true
       },
       "t10": {
-        "date": null,
-        "close": null,
-        "ret": null,
-        "done": false
+        "date": "2026-12-29",
+        "close": 16.33,
+        "ret": 0.1139,
+        "done": true
       }
     },
     {
@@ -4188,10 +4188,10 @@
         "done": true
       },
       "t10": {
-        "date": null,
-        "close": null,
-        "ret": null,
-        "done": false
+        "date": "2026-12-29",
+        "close": 20.27,
+        "ret": -0.1011,
+        "done": true
       }
     },
     {
@@ -4229,10 +4229,10 @@
         "done": true
       },
       "t10": {
-        "date": null,
-        "close": null,
-        "ret": null,
-        "done": false
+        "date": "2026-12-29",
+        "close": 89.23,
+        "ret": -0.0871,
+        "done": true
       }
     },
     {
@@ -4270,10 +4270,10 @@
         "done": true
       },
       "t10": {
-        "date": null,
-        "close": null,
-        "ret": null,
-        "done": false
+        "date": "2026-12-29",
+        "close": 11.4,
+        "ret": -0.0468,
+        "done": true
       }
     },
     {
@@ -4311,10 +4311,10 @@
         "done": true
       },
       "t10": {
-        "date": null,
-        "close": null,
-        "ret": null,
-        "done": false
+        "date": "2026-12-29",
+        "close": 26.73,
+        "ret": -0.045,
+        "done": true
       }
     },
     {
