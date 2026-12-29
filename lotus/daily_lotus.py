@@ -223,6 +223,22 @@ def is_limit_down(close, prev_close, code, tol=0.01):
     return float(close) <= limit_price + tol
 
 
+# V4.1 硬过滤器（2026-12-29）：提示日之前 LIMITDOWN_LOOKBACK 个交易日内若出现过跌停收盘，
+# 直接拦截——lotus 推荐后该子集3日胜率仅15~25%/均值-3~-4%（对照正常推荐40%/-1%），
+# 属于"高位出货形态"的明确识别信号。奇精机械603677（12-25跌停-10.03%）为典型触发样本。
+# 依据：279条 lotus 推荐 2026-11-30~12-21 全样本回测（market_daily 离线回放）。
+# 该过滤器不改 P_BASE/P_MAIN 阈值、不动评分，只做硬拦截，避免小样本过拟合。
+LIMITDOWN_LOOKBACK = 3
+
+
+def _recent_limit_down(c, t, code, lookback=LIMITDOWN_LOOKBACK):
+    """提示日 t 之前 lookback 个交易日内是否有跌停收盘。t=信号日下标。"""
+    for k in range(max(1, t - lookback), t + 1):  # 含 t 当日
+        if is_limit_down(c[k], c[k - 1], code):
+            return k
+    return -1
+
+
 def scan_one(ctx, code, name):
     """【第一段】当日莲花原始买点：返回命中信号 dict 或 None。"""
     bars = _load_bars(ctx, code, 120)
@@ -322,6 +338,10 @@ def scan_one(ctx, code, name):
             ):
                 continue
             branch = "放量" if is_high else "缩量"
+            # V4.1：前3日含跌停收盘 → 硬拦截（高位出货形态，r3胜率15~25%）
+            ld_hit = _recent_limit_down(c, t, code)
+            if ld_hit > 0:
+                return None
             tpct = (c[t] / c[t - 1] - 1) * 100
             w15h, w15l = h[b - 15:b], l[b - 15:b]
             w15c, w15v = c[b - 15:b], v[b - 15:b]

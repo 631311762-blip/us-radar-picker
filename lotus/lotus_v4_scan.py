@@ -140,6 +140,9 @@ def scan_bars(code, name, bars, start, end, as_of=None):
                 rec["branch"] = "缩量"
             else:
                 continue
+            # V4.1：前3日含跌停收盘 → 硬拦截（与 daily_lotus.scan_one 保持一致）
+            if lt._recent_limit_down(c, t, code) > 0:
+                continue
             recs.append(rec)
     return recs
 
