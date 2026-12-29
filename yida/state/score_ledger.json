@@ -83320,12 +83320,16 @@
       "score_p": 0.5226,
       "rank_in_day": 1,
       "in_top6": true,
-      "buy": 3.91,
-      "settled": false,
-      "c3": null,
-      "c5": null,
-      "h3": null,
-      "h5": null
+      "buy": 3.87,
+      "settled": true,
+      "c3": -2.84,
+      "c5": -8.79,
+      "h3": 2.07,
+      "h5": 2.07,
+      "ret_v71": -2.84,
+      "exit_v71": null,
+      "exit_day_v71": null,
+      "settle_last_bar": "2026-12-29"
     },
     {
       "code": "603069",
