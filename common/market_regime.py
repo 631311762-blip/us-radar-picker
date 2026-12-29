@@ -88,14 +88,17 @@ WARN_WEAK_FOLLOW = "⚠️跟风弱票·降权"
 
 def weak_follow_warn(tag):
     """高相关(R>0.8) + ↘弱势 → 返回醒目标注串，否则空串。
+    2026-12-29 修复：按『｜』分段判定，避免跨题材误配（主标签R值来自题材A、
+    ↘弱势来自题材B时误标）；同时排除含『龙头/领涨』的强势段。
     只做标注、不删信号；仅作用于推送正文，不碰标签缓存和选股逻辑。"""
     try:
         t = str(tag or "")
         import re
-        m = re.search(r"R\s*0\.(\d+)", t)
-        r = int(m.group(1)) / 100.0 if m else 0.0
-        if r > 0.8 and "↘弱势" in t:
-            return " " + WARN_WEAK_FOLLOW
+        for seg in re.split(r"[｜|]", t):
+            m = re.search(r"R\s*0\.(\d+)", seg)
+            r = int(m.group(1)) / 100.0 if m else 0.0
+            if r > 0.8 and "↘弱势" in seg and not any(k in seg for k in ("龙头", "领涨")):
+                return " " + WARN_WEAK_FOLLOW
     except Exception:
         pass
     return ""
