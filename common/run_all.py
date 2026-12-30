@@ -170,6 +170,21 @@ def main():
         want = set(args[i + 1].split(",")) if i + 1 < len(args) else set()
         models = [m for m in models if m["name"] in want]
 
+    # 2026-12-31 用户定：成交量单位校验前置于任何样本筛选。
+    # 门禁不通过直接整体失败，绝不让任何模型带着量纲错的数据出榜/回溯。
+    try:
+        import volume_gate as vg
+        gate = vg.check_store(days=10)
+        if not gate["ok"]:
+            print("[run_all] 错误：成交量量纲门禁未通过，禁止筛选样本：%s"
+                  % gate["problems"][:5], flush=True)
+            return 1
+        print("[run_all] 成交量量纲门禁通过（最近%d日，统一「手」）"
+              % gate["checked_days"], flush=True)
+    except Exception as e:
+        print("[run_all] 错误：成交量量纲门禁异常 %s，禁止筛选样本" % e, flush=True)
+        return 1
+
     print("[run_all] 注册模型 %d 个，本次执行 %d 个" % (len(reg["models"]), len(models)))
 
     # 并行执行：取最慢模型耗时，而非串行累加。单模型异常隔离（run_model 内部
