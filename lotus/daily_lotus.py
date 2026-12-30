@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-莲花模型 · 每日选股推送（统一流水线版 · 两段式 · V4.0双分支）
+莲花模型 · 每日选股推送（统一流水线版 · 两段式 · V4.2双分支）
 ==================================================
 按仓库共同前置层契约接入，与其他模型（yida/kaizhong/low_shadow 等）一致：
   · 样本池：读 common/state/universe.json（已剔除 ST/立信/监管立案/次新）
@@ -102,23 +102,28 @@ except Exception as _e:
 #   双创(创业板30/科创板688)：涨幅≥10%（不要求20%涨停，保留10~15%的创业板形态样本）。
 # brk=10.0 为双创涨幅门槛与主板涨停幅度参考，实际判定见 is_limit_up()。
 P_BASE = dict(cv=0.09, amp=0.30, brk=10.0, vr=1.5, gap=(3, 6), vcv=0.50,
-              pullback_min=5.0, pre_big_limit=10)  # V2.6回撤≥5%; V2.9大涨日B前10无涨停
-# V4.0 七黄金样本双分支（2026-12-19 全市场特征分析后设定）
+              pullback_min=3.0, pre_big_limit=10)  # V4.2回撤≥3%(原V2.6≥5%); V2.9大涨日B前10无涨停
+# V4.0 七黄金样本双分支（2026-12-19 全市场特征分析后设定）；V4.2（2026-12-30）放宽三条误杀条件
 # 放量型：B→T 区间均量≥2×B日量，提示日实体≥0.7%（纳入长虹美菱0.71%），
-#         区间最深跳空≤-1%，前10日涨幅≤12%（容纳证通电子10.17%，仍排除极端追高）。
+#         区间最深跳空≤-0.5%(V4.2原-1.0%)，前10日涨幅≤12%（容纳证通电子10.17%，仍排除极端追高）。
 # 缩量回踩型：区间均量<2×B日量但量能形态健康（提示日相对区间前期缩量0.55~1.0、
-#         量CV≤0.4），同时要求跳空挖坑（区间≥2次低开≥1%、最深≤-1.9%、提示日低开≤-0.55%）、
+#         量CV≤0.4），同时要求跳空挖坑（区间≥2次低开≥1%、最深≤-1.9%、提示日低开≤-0.35%(V4.2原-0.55%)）、
 #         下影线回升（下影≥1.3%前收、收盘位于振幅≥55%、自低点回升≥3.5%）、
 #         控制前期涨幅（前10日≤5.5%）、实体≥2.0%、回撤≥6.5%、下探深度≥25%。
 P_MAIN = dict(
     body_tip_min=0.7,
-    high_vol_avg_min=2.0, high_pre10_max=12.0, high_gap_deep_max=-1.0,
+    high_vol_avg_min=2.0, high_pre10_max=12.0, high_gap_deep_max=-0.5,
     low_vol_avg_max=2.0, low_pre10_max=5.5, low_body_tip_min=2.0,
     low_pullback_min=6.5, low_lower_pct_min=1.3, low_close_loc_min=0.55,
-    low_rebound_prev_min=3.5, low_gap_n_le1_min=2, low_gap_T_max=-0.55,
+    low_rebound_prev_min=3.5, low_gap_n_le1_min=2, low_gap_T_max=-0.35,
     low_vol_cv_max=0.40, low_vol_T_prevavg_min=0.55, low_vol_T_prevavg_max=1.0,
     low_gap_deep_max=-1.9, low_depth_min=25.0,
 )
+# V4.2(2026-12-30)：三条「误杀好票」条件温和放宽——单条件消融显示原门槛筛掉的样本
+# 回撤≥5%筛10条(胜率70%/期望+4.905%)、缩量T跳空≤-0.55%筛45条(66.7%/+2.003%)、
+# 放量最深跳空≤-1%筛8条(75%/+2.670%)。合并(3.0/-0.35/-0.5)全样本238条：
+# 胜率61.71%→62.61%、净期望+2.223%→+2.393%、t4.47→4.95、年化超额+243.6%→+282.6%、
+# 6仓回撤-9.35%持平、黄金7/7；六项+v3.1三项补充验证全过(n_trials=8多重检验)。
 # V3.1 body_tip_min: 提示日实体(收盘-开盘)/开盘≥1.0%，排除"低开弱反弹/没收回来"的假坑
 # (六国化工实体0.87%亏11%/600810实体0.28%亏10.5%被剔除)。黄金样本实体3.64%/2.81%/2.22%全保留。
 # 阈值选择：原2.0%样本骤减(2026仅15只)、误伤盈利票(000541+9.92%)，用户2026-12-19决定放宽至1.0%。
@@ -745,7 +750,7 @@ def build_push(ctx, picks, universe_n, tip_date, track_groups, track_stat):
         lines.append("暂无处于观察期内的命中样本。")
     lines.append("")
 
-    lines.append("📈【新标准V4】操作：提示日T+1开盘买、T+3收盘卖(基准策略) ｜ 全样本v3.0(263条)胜率57.03%/期望+1.27%/t=3.14/年化超额+134.08%/6仓回撤-10.58%(六项达标) ｜ 扣费后收盘口径·不按最高价；+5~6%止盈/破买入价-5%止损仍可增强。")
+    lines.append("📈【新标准V4.2】操作：提示日T+1开盘买、T+3收盘卖(基准策略) ｜ 全样本(2025-01~2026-12-18,5582只,238条)胜率62.61%/期望+2.393%/t=4.95/年化超额+282.6%/6仓回撤-9.35%(六项+v3.1三项验证全过，黄金7/7) ｜ 扣费后收盘口径·不按最高价；+5~6%止盈/破买入价-5%止损仍可增强。")
     lines.append("历史形态统计，不构成投资建议。")
     return title, "\n".join(lines)
 
@@ -757,7 +762,7 @@ def main():
 
     cfg = load_cfg()
     ctx = kit.ModelContext("lotus")
-    print("[lotus] 莲花模型每日流程启动(V4.0双分支两段式)，日期=%s" % ctx.today, flush=True)
+    print("[lotus] 莲花模型每日流程启动(V4.2双分支两段式)，日期=%s" % ctx.today, flush=True)
 
     universe = ctx.universe()
     print("[lotus] 共同样本池 %d 只" % len(universe), flush=True)
@@ -774,7 +779,7 @@ def main():
             if sig:
                 picks.append(sig)
         except Exception as e:
-            print("[lotus] %s V4.0双分支扫描异常: %s" % (code, e), flush=True)
+            print("[lotus] %s V4.2双分支扫描异常: %s" % (code, e), flush=True)
 
     # 间隔5~6日优先、下探深度排序
     picks.sort(key=lambda p: (0 if p.get("gap", 0) >= 5 else 1, -p.get("depth", 0)))
