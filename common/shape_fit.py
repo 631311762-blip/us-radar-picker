@@ -1,23 +1,34 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-shape_fit.py —— 第三关附加提示：买入日前30日K线形态拟合预测（2026-12-17）
+shape_fit.py —— 第三关附加提示：买入日前30日K线形态「市场基线」（2026-12-17；2026-12-31 口径改造）
 ================================================================================
 用户口径（2026-12-17）：
   用买入日前 30 日 K 线，在全行情库里拟合走势，找形态相似的历史样本，
-  统计这些样本未来 3 日 / 5 日的准确率（胜率）和收益率，给出预测。
-  拟合度（形态相似度）要 80 以上。
+  统计这些样本未来 3 日 / 5 日的准确率（胜率）和收益率，作为提示附带。
   用法：作为第三关的【提示附带】，不硬性拦截。
 
+2026-12-31 审计与口径改造（用户拍板 B+C）：
+  · 审计发现旧口径 verdict 系统性偏差：corr≥0.8 几乎无筛选力（任何票恒定约990样本），
+    统计的是全市场绝对收益基线；近20日全市场5日中位 -1.34%，导致「偏多」几乎不可达、
+    几乎所有票判「偏空」，且严格回放显示旧 verdict 方向反向（判偏空组未来超额反而最高）。
+  · 改造：① 相似度阈值 0.80 → 0.90；② 主要统计改为【相对同期全市场超额收益】
+    （绝对收益仍保留作参考字段）；③ verdict 改名「市场基线·偏强/中性/偏弱」，按超额
+    中位数+超额胜率分层校准。
+  · 严格回测（99个决策日×多目标票×4阈值，as_of 截断）：超额口径 IC 随阈值单调改善
+    (0.80:+0.022 → 0.90:+0.050 → 0.95:+0.059)，样本外分层单调，但全样本 p=0.135
+    未达显著 → **仅作市场基线展示，绝不作为买卖依据或拦截条件**。
+
 三个已确认设计点：
-  ① 拟合口径 = 30日归一化收盘形态的 Pearson 相关系数 ≥ 0.8
-  ② 检索范围 = 全市场 5582 只票（行情库 385 万行 / 716 交易日）
+  ① 拟合口径 = 30日归一化收盘形态的 Pearson 相关系数 ≥ 0.90（原0.80）
+  ② 检索范围 = 全市场 5582 只票（行情库 390 万行 / 726 交易日）
   ③ 仅提示，不拦截——历史相似不代表未来必重复，避免误杀
 
 技术实现：
   · 预计算缓存：把全市场收盘价对齐成 (交易日, 股票) 矩阵 float32 ≈ 16MB，
     存 state/shape_matrix.npy + shape_index.json.gz（代码/日期索引）。
-    缓存失效条件：行情库 last_date 晚于矩阵构建日 → 提示需 --build 刷新。
+    缓存失效条件：行情库 last_date 与矩阵构建时的 market_last 不一致 →
+    predict() 自动重建矩阵，杜绝静默回退到旧行情（2026-12-31 修复）。
   · 查询：用 numpy stride 滑动窗口向量化算 Pearson，按股票分批控制内存，
     只保留 corr≥阈值 的样本，统计未来 3/5 日收益均值 + 胜率。
   · 排除自匹配：目标票自身在目标日 ±EXCLUDE_WINDOW 交易日内的样本剔除，
@@ -56,7 +67,11 @@ INDEX_GZ = os.path.join(STATE, "shape_index.json.gz")
 
 WINDOW = 30                 # 形态窗口：买入日前30日
 HORIZONS = (3, 5)           # 未来3日/5日
-SIM_DEFAULT = 0.8           # 拟合度阈值
+SIM_DEFAULT = 0.90          # 拟合度阈值（2026-12-31 由0.80提高，回测IC随阈值单调改善）
+BASE_STRONG_MED = 0.30      # 市场基线偏强：相对同期超额中位 > +0.30%
+BASE_STRONG_WIN = 55.0      # 且超额胜率 ≥ 55%
+BASE_WEAK_MED = -0.30       # 市场基线偏弱：相对同期超额中位 < -0.30%
+BASE_WEAK_WIN = 48.0        # 且超额胜率 ≤ 48%
 EXCLUDE_WINDOW = 40         # 目标票自身前后排除的交易日数
 BATCH = 400                 # 每批处理的股票数（控制内存）
 MIN_SAMPLES = 5             # 少于该样本数则判定"样本不足"
@@ -160,10 +175,12 @@ def predict(code, buy_date, window=WINDOW, sim_threshold=SIM_DEFAULT,
     """
     code = str(code).zfill(6)
     loaded = _cache if _cache is not None else load_matrix(verbose)
-    if loaded is None:
-        # 缓存不存在 → 自动构建一次（约 35s），避免调用方还要手动 --build
+    cache_rebuilt = False
+    # 2026-12-31 修复：缓存不存在 或 行情库已更新 → 自动重建，
+    # 杜绝模块调用静默回退到旧行情矩阵（此前 12-18 缓存被静默用到 12-30）。
+    if loaded is None or cache_stale(loaded[1]):
         if verbose:
-            print("[shape_fit] 矩阵缓存不存在，自动构建中（约35秒）...")
+            print("[shape_fit] 矩阵缓存不存在或行情库已更新，自动构建中（约35秒）...")
         try:
             build_matrix(verbose=verbose)
             loaded = load_matrix(verbose)
@@ -171,6 +188,7 @@ def predict(code, buy_date, window=WINDOW, sim_threshold=SIM_DEFAULT,
             return {"ok": False, "reason": "矩阵缓存构建失败：%s" % e}
         if loaded is None:
             return {"ok": False, "reason": "矩阵缓存构建后仍不可用"}
+        cache_rebuilt = True
     mat, idx = loaded
     dates, codes = idx["dates"], idx["codes"]
     di = {d: i for i, d in enumerate(dates)}
@@ -192,8 +210,19 @@ def predict(code, buy_date, window=WINDOW, sim_threshold=SIM_DEFAULT,
     if target is None:
         return {"ok": False, "reason": "目标形态含缺失值"}
 
+    # 同期全市场基准：每个历史交易日全体有效个股未来 h 日绝对收益的中位数。
+    # 样本超额 = 个股未来收益 - 该样本日的同期全市场基准，剥离市场整体涨跌，
+    # 避免把"全市场5日偏弱"错当成"这个形态看空"。
+    mkt_base = {}
+    for h in horizons:
+        with np.errstate(divide="ignore", invalid="ignore"):
+            fwd = (mat[h:, :] / mat[:-h, :] - 1.0) * 100.0
+        b = np.full(mat.shape[0], np.nan, dtype=np.float64)
+        b[:mat.shape[0] - h] = np.nanmedian(fwd, axis=1)
+        mkt_base[h] = b
+
     # 逐股票分批检索滑动窗口
-    hits = []                     # (corr, code, end_i, f3, f5)
+    hits = []                     # (corr, code, end_i, f3, f5, e3, e5)
     n_dates = mat.shape[0]
     max_end = n_dates - 1 - max(horizons)
     # 严格回放：样本的"未来收益窗口"(end+horizon)必须 ≤ as_of，杜绝偷看未来
@@ -236,8 +265,12 @@ def predict(code, buy_date, window=WINDOW, sim_threshold=SIM_DEFAULT,
                         break
                     fut[h] = (fv / base - 1.0) * 100.0
                 if good:
+                    exc = {}
+                    for h in horizons:
+                        b = mkt_base[h][end]
+                        exc[h] = (fut[h] - b) if np.isfinite(b) else None
                     hits.append((float(corr[cc]), codes[gj], dates[end],
-                                 fut.get(3), fut.get(5)))
+                                 fut.get(3), fut.get(5), exc.get(3), exc.get(5)))
 
     raw_samples = len(hits)
     # ---- 按交易日去重：同一天的多只相似票高度相关（板块效应），
@@ -267,13 +300,20 @@ def predict(code, buy_date, window=WINDOW, sim_threshold=SIM_DEFAULT,
         "dedup": "按交易日去重(每日最多%d只)" % PER_DAY,
         "avg_similarity": round(float(corrs.mean()), 3),
         "target_30d_ret": round((float(target[-1]) - 1) * 100, 2),
+        "matrix_market_last": idx.get("market_last"),
+        "matrix_built": idx.get("built"),
+        "cache_rebuilt": cache_rebuilt,
         "d3": {}, "d5": {},
     }
     for h, key in ((3, "d3"), (5, "d5")):
-        # 按该周期收益排序的样本（含相似度/代码/日期），用于最优/最差分组
-        hv = [(float(x[3] if h == 3 else x[4]), x[0], x[1], x[2])
-              for x in hits if np.isfinite(x[3] if h == 3 else x[4])]
+        ai, ei = (3, 5) if h == 3 else (4, 6)
+        # 按该周期绝对收益排序的样本（含相似度/代码/日期/超额），用于最优/最差分组
+        hv = [(float(x[ai]), x[0], x[1], x[2], x[ei])
+              for x in hits if np.isfinite(x[ai])]
         vals = np.array([v[0] for v in hv], dtype=float)
+        evals = np.array([v[4] for v in hv if v[4] is not None], dtype=float)
+        bm = [float(mkt_base[h][di[x[2]]]) for x in hits
+              if x[2] in di and np.isfinite(mkt_base[h][di[x[2]]])]
         if vals.size == 0:
             result[key] = {"n": 0}
             continue
@@ -311,42 +351,44 @@ def predict(code, buy_date, window=WINDOW, sim_threshold=SIM_DEFAULT,
             "median_sample": {
                 "ret": round(med, 2),
             },
+            # 2026-12-31 新增：相对同期全市场超额口径（剥离市场整体涨跌）
+            "market_base_ret": round(float(np.mean(bm)), 2) if bm else None,
+            "avg_excess_ret": round(float(evals.mean()), 2) if evals.size else None,
+            "median_excess_ret": round(float(np.median(evals)), 2) if evals.size else None,
+            "excess_win_rate": round(float((evals > 0).mean() * 100), 1) if evals.size else None,
         }
-    # 综合判定：基于【分布】而非单一均值/胜率（2026-12-17 升级）
-    # 核心看三点：中位数(典型情况) + 上下行空间(优50/差50比) + 尾部风险(亏>3%占比)
-    d3, d5 = result["d3"], result["d5"]
-    med5 = d5.get("median_ret", 0)
-    med3 = d3.get("median_ret", 0)
-    up5 = d5.get("best50", {}).get("avg_ret", 0)      # 5日上行空间
-    down5 = d5.get("worst50", {}).get("avg_ret", 0)   # 5日下行风险（负值）
-    tail = d5.get("loss_rate", 0)                      # 亏>3%占比
-    reward_risk = (up5 / abs(down5)) if down5 else 0  # 上下行比
-
-    if med5 > 0.5 and reward_risk >= 1.2 and tail < 25:
-        result["verdict"] = "偏多（中位为正+上下行比%.1f+尾部风险%.0f%%）" % (reward_risk, tail)
-    elif med5 > 0 and reward_risk >= 1.0:
-        result["verdict"] = "略偏多（中位%+.1f%%但尾部风险%.0f%%）" % (med5, tail)
-    elif med5 < -0.5 or (reward_risk < 0.8 and tail >= 30):
-        result["verdict"] = "偏空（中位%+.1f%%+上下行比%.1f+尾部风险%.0f%%）" % (med5, reward_risk, tail)
+    # 市场基线判定（2026-12-31 口径改造，经99决策日严格回放校准）
+    # 基于【相对同期全市场超额】的中位数 + 超额胜率分层，不再用绝对收益判"偏多/偏空"。
+    # ⚠️ 全样本 IC≈0.05 (p=0.135) 未达显著，仅作市场基线参考，绝不作为买卖依据/拦截。
+    d5 = result["d5"]
+    e_med5 = d5.get("median_excess_ret") or 0.0
+    e_win5 = d5.get("excess_win_rate") or 50.0
+    if e_med5 > BASE_STRONG_MED and e_win5 >= BASE_STRONG_WIN:
+        result["verdict"] = "市场基线·偏强（相对同期超额中位%+.2f%%/超额胜率%.0f%%）" % (e_med5, e_win5)
+    elif e_med5 < BASE_WEAK_MED and e_win5 <= BASE_WEAK_WIN:
+        result["verdict"] = "市场基线·偏弱（相对同期超额中位%+.2f%%/超额胜率%.0f%%）" % (e_med5, e_win5)
     else:
-        result["verdict"] = "中性（中位%+.1f%%/上下行比%.1f/尾部%.0f%%，无明确方向）" % (med3, reward_risk, tail)
+        result["verdict"] = "市场基线·中性（相对同期超额中位%+.2f%%/超额胜率%.0f%%）" % (e_med5, e_win5)
+    result["verdict_role"] = "市场基线参考（仅提示不拦截；全样本IC≈0.05未达显著，不构成买卖预测）"
     # top 相似样本
     hits_sorted = sorted(hits, reverse=True)[:top]
     result["top_samples"] = [
         {"sim": round(h[0], 3), "code": h[1], "date": h[2],
          "d3": round(h[3], 2) if h[3] is not None else None,
-         "d5": round(h[4], 2) if h[4] is not None else None}
+         "d5": round(h[4], 2) if h[4] is not None else None,
+         "e3": round(h[5], 2) if h[5] is not None else None,
+         "e5": round(h[6], 2) if h[6] is not None else None}
         for h in hits_sorted
     ]
     return result
 
 
 def format_hint(r):
-    """把 predict 结果格式化成诊断卡提示行（简短）。"""
+    """把 predict 结果格式化成诊断卡提示行（2026-12-31 改称「市场基线」）。"""
     if not r.get("ok"):
-        return "📐 形态拟合：不可用（%s）" % r.get("reason", "未知")
+        return "📐 市场基线：不可用（%s）" % r.get("reason", "未知")
     if not r.get("enough"):
-        return "📐 形态拟合：高相似样本仅%d个，不足以预测（阈值%.2f）" % (
+        return "📐 市场基线：高相似样本仅%d个，不足（阈值%.2f）" % (
             r.get("samples", 0), r.get("sim_threshold", SIM_DEFAULT))
     d3, d5 = r["d3"], r["d5"]
     raw = r.get("raw_samples")
@@ -359,13 +401,20 @@ def format_hint(r):
         return (" [优50 %+.1f%% / 差50 %+.1f%% / 中位 %+.1f%%]"
                 % (b.get("avg_ret", 0), w.get("avg_ret", 0),
                    d.get("median_ret", 0)))
-    return ("📐 形态拟合(前30日/相似≥%.2f/样本%s)：\n"
-            "  未来3日 胜率%.0f%% 均%+.2f%%%s\n"
-            "  未来5日 胜率%.0f%% 均%+.2f%%%s\n"
+    def _exc(key):
+        d = r[key]
+        return (" ｜ 相对同期超额 均%+.2f%% 中位%+.2f%% 胜%.0f%%"
+                % (d.get("avg_excess_ret") or 0,
+                   d.get("median_excess_ret") or 0,
+                   d.get("excess_win_rate") or 0))
+    return ("📐 市场基线(前30日/相似≥%.2f/样本%s·仅参考不拦截)：\n"
+            "  未来3日 绝对 胜率%.0f%% 均%+.2f%%%s%s\n"
+            "  未来5日 绝对 胜率%.0f%% 均%+.2f%%%s%s（同期全市场中位%+.2f%%）\n"
             "  → %s"
             % (r["sim_threshold"], ns,
-               d3.get("win_rate", 0), d3.get("avg_ret", 0), _dist("d3"),
-               d5.get("win_rate", 0), d5.get("avg_ret", 0), _dist("d5"),
+               d3.get("win_rate", 0), d3.get("avg_ret", 0), _dist("d3"), _exc("d3"),
+               d5.get("win_rate", 0), d5.get("avg_ret", 0), _dist("d5"), _exc("d5"),
+               d5.get("market_base_ret") or 0,
                r.get("verdict", "")))
 
 
@@ -384,11 +433,11 @@ def main():
         if not args.code:
             return 0
     if not args.code or not args.date:
-        print("用法: python3 shape_fit.py <代码> <买入日> [--sim 0.8] [--top 5]")
+        print("用法: python3 shape_fit.py <代码> <买入日> [--sim %.2f] [--top 5]" % SIM_DEFAULT)
         return 0
     loaded = load_matrix()
     if loaded and cache_stale(loaded[1]):
-        print("[shape_fit][WARN] 行情库有新数据，建议 --build 刷新缓存后结果更准。")
+        print("[shape_fit][INFO] 行情库有新数据，predict 将自动重建矩阵缓存（杜绝静默回退）。")
     r = predict(args.code, args.date, window=args.window,
                 sim_threshold=args.sim, top=args.top, _cache=loaded)
     print("=" * 64)
@@ -400,9 +449,12 @@ def main():
             d = r[key]
             b, w = d.get("best50", {}), d.get("worst50", {})
             print("  ── 未来%d日 ──" % h)
-            print("    总样本: %d 个 ｜ 平均%+.2f%% ｜ 中位数%+.2f%% ｜ 胜率%.1f%% ｜ 亏>3%%占%.1f%%" %
+            print("    总样本: %d 个 ｜ 绝对 平均%+.2f%% 中位%+.2f%% 胜率%.1f%% 亏>3%%占%.1f%% ｜ 同期全市场中位%+.2f%%" %
                   (d.get("n", 0), d.get("avg_ret", 0), d.get("median_ret", 0),
-                   d.get("win_rate", 0), d.get("loss_rate", 0)))
+                   d.get("win_rate", 0), d.get("loss_rate", 0), d.get("market_base_ret") or 0))
+            print("    相对同期超额: 均%+.2f%% 中位%+.2f%% 超额胜率%.1f%%" %
+                  (d.get("avg_excess_ret") or 0, d.get("median_excess_ret") or 0,
+                   d.get("excess_win_rate") or 0))
             if b and w:
                 print("    最优前%d(占%.0f%%): 均%+.2f%% ｜ 区间 %+.2f%%~%+.2f%%" %
                       (b.get("n", 0), b.get("pct_of_all", 0), b.get("avg_ret", 0),
@@ -414,8 +466,11 @@ def main():
                       d.get("median_ret", 0))
         print("  最相似样本:")
         for s in r["top_samples"]:
-            print("    sim%.3f %s@%s → 3日%+.2f%% / 5日%+.2f%%" %
-                  (s["sim"], s["code"], s["date"], s["d3"] or 0, s["d5"] or 0))
+            print("    sim%.3f %s@%s → 绝对3日%+.2f%%/5日%+.2f%% ｜ 超额3日%+.2f%%/5日%+.2f%%" %
+                  (s["sim"], s["code"], s["date"], s["d3"] or 0, s["d5"] or 0,
+                   s.get("e3") or 0, s.get("e5") or 0))
+        print("  矩阵末日: %s (built %s) ｜ 位置: %s" %
+              (r.get("matrix_market_last"), r.get("matrix_built"), r.get("verdict_role")))
     return 0
 
 
