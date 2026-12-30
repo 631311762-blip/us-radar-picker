@@ -1,6 +1,6 @@
 {
-  "generated_at": "2026-12-29T16:13:48+08:00",
-  "as_of": "2026-12-29",
+  "generated_at": "2026-12-30T16:10:20+08:00",
+  "as_of": "2026-12-30",
   "horizon_days": 60,
   "warn_days": 15,
   "source": "eastmoney:RPT_PUBLIC_BS_APPOIN",
@@ -29,13 +29,18 @@
       "name": "奥精医疗",
       "report": "2026年 三季报",
       "date": "2026-12-31"
+    },
+    "920896": {
+      "name": "旺成科技",
+      "report": "2026年 年报",
+      "date": "2027-02-23"
     }
   },
   "stats": {
-    "fetched": 5,
-    "codes": 5,
+    "fetched": 6,
+    "codes": 6,
     "in_window": 1,
     "scan_empty": false,
-    "window": "2026-12-29~2027-02-27"
+    "window": "2026-12-30~2027-02-28"
   }
 }
