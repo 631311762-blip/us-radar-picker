@@ -180,17 +180,17 @@ CONST = {
 # 国机通用式）逻辑完全未改动，主流程仍用原始 detect() 事件驱动二者。
 CONFIRM_PARAMS = dict(
     lag_days=3,
-    # GA 覆盖均普智能(688306 2026-10-20)：T+2大阴 + T+3长下影 + 收复日长阳
-    GA_body2_max=-4.1, GA_lower3_min=2.3, GA_bodyT_min=11.4,
-    # GB 覆盖幸福蓝海(300528 2026-11-02)：T+1长上影 + T+3高位收强 + 放量
+    # 2026-12-31 去个案化：GA+GD 合并为 GW 通用形态，参数 6→4；各分支均以形态语义命名，
+    #   黄金样本仅作回归测试（v3.1 铁律一：黄金样本不做参数依据）。
+    # GW 深阴洗盘+长影确认：T+2深阴 + 收复日长阳 + (T+3长下影 或 T+1长上影)
+    GW_body2_max=-4.0, GW_bodyT_min=10.8, GW_lower3_min=2.3, GW_upper1_min=3.9,
+    # GB 上影蓄势+高位收强放量：T+1长上影 + T+3高位收强 + 放量
     GB_upper1_min=3.9, GB_cl3_min=0.86, GB_vr3_min=1.37,
-    # GC 覆盖仁信新材(301395 2026-11-04)：T+2阳 + T+3跳空续强
+    # GC 跳空续强型：T+2阳 + T+3跳空 + T+3实体续强
     GC_body2_min=3.3, GC_gap3_min=1.5, GC_body3_min=3.4,
-    # GD 覆盖超越科技(301049 2026-11-11)：T+1长上影 + T+2大阴 + 收复日长阳
-    GD_upper1_min=3.2, GD_body2_max=-4.0, GD_bodyT_min=10.0,
-    # GE 覆盖日联科技(688531 2026-04-08)：T+1缩量 + T+3强阳 + 提示日大涨
+    # GE 缩量强阳型：T+1缩量 + T+3强阳 + 收复日大涨
     GE_vr1_max=0.6, GE_body3_min=2.5, GE_sig_chg_min=10.0,
-    # P5 通用高胜率分支：T+1极窄幅(蓄势) + 破位→收复间隔≤1日
+    # P5 窄幅蓄势型：T+1极窄幅 + 破位→收复间隔≤1日
     P5_amp1_max=1.9, P5_break_to_sig_max=1,
 )
 CONFIRM_BACKTEST_RECORD = {
@@ -773,14 +773,13 @@ def detect_confirmed(bars, code="", name="", s_idx=None, events=None, cp=None):
     bt_sig = base.get("break_to_sig")
     sig_chg = (bars[t]["close"] / bars[t - 1]["close"] - 1) * 100 if t > 0 and bars[t - 1]["close"] > 0 else 0.0
     brs = []
-    if f["body2"] <= cp["GA_body2_max"] and f["lower3"] >= cp["GA_lower3_min"] and (base.get("body") or 0) >= cp["GA_bodyT_min"]:
-        brs.append("GA")
+    if (f["body2"] <= cp["GW_body2_max"] and (base.get("body") or 0) >= cp["GW_bodyT_min"]
+            and (f["lower3"] >= cp["GW_lower3_min"] or f["upper1"] >= cp["GW_upper1_min"])):
+        brs.append("GW")
     if f["upper1"] >= cp["GB_upper1_min"] and f["cl3"] >= cp["GB_cl3_min"] and f["vr3"] >= cp["GB_vr3_min"]:
         brs.append("GB")
     if f["body2"] >= cp["GC_body2_min"] and f["gap3"] >= cp["GC_gap3_min"] and f["body3"] >= cp["GC_body3_min"]:
         brs.append("GC")
-    if f["upper1"] >= cp["GD_upper1_min"] and f["body2"] <= cp["GD_body2_max"] and (base.get("body") or 0) >= cp["GD_bodyT_min"]:
-        brs.append("GD")
     if f["vr1"] <= cp["GE_vr1_max"] and f["body3"] >= cp["GE_body3_min"] and sig_chg >= cp["GE_sig_chg_min"]:
         brs.append("GE")
     if f["amp1"] <= cp["P5_amp1_max"] and isinstance(bt_sig, int) and bt_sig <= cp["P5_break_to_sig_max"]:
