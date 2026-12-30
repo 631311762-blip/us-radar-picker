@@ -1,0 +1,16 @@
+{
+  "date": "2026-12-30",
+  "model": "lotus",
+  "count": 0,
+  "picks": [],
+  "dropped": [],
+  "extra": {
+    "model_version": "V4.1"
+  },
+  "gate": {
+    "lixin": 804,
+    "universe": 4269,
+    "dropped": 0
+  },
+  "written_at": "2026-12-30T16:11:27+08:00"
+}
