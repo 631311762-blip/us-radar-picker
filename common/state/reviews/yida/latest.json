@@ -1,46 +1,46 @@
 {
   "model": "yida",
   "spec": "v2.0 (D+1开盘买; 1/3/5日high+close, 10日close; 胜率R>3%)",
-  "generated_at": "2026-12-30T16:11:30+08:00",
+  "generated_at": "2026-12-31T00:04:48+08:00",
   "batches": 20,
-  "samples": 5006,
-  "win_rate": 0.1703,
+  "samples": 4622,
+  "win_rate": 0.175,
   "win_rate_basis": "t5_close",
   "by_horizon": {
     "t1_high": {
-      "samples": 5006,
-      "win_rate": 0.3967,
-      "avg_return": 0.0269
+      "samples": 4622,
+      "win_rate": 0.3974,
+      "avg_return": 0.0264
     },
     "t1_close": {
-      "samples": 5006,
-      "win_rate": 0.1882,
-      "avg_return": -0.003
+      "samples": 4622,
+      "win_rate": 0.1975,
+      "avg_return": 0.0002
     },
     "t3_high": {
-      "samples": 5006,
-      "win_rate": 0.3376,
-      "avg_return": 0.0173
+      "samples": 4622,
+      "win_rate": 0.3537,
+      "avg_return": 0.0208
     },
     "t3_close": {
-      "samples": 5006,
-      "win_rate": 0.2,
-      "avg_return": -0.0072
+      "samples": 4622,
+      "win_rate": 0.2077,
+      "avg_return": -0.0048
     },
     "t5_high": {
-      "samples": 5003,
-      "win_rate": 0.3066,
-      "avg_return": 0.0078
+      "samples": 4619,
+      "win_rate": 0.3139,
+      "avg_return": 0.0089
     },
     "t5_close": {
-      "samples": 5003,
-      "win_rate": 0.1705,
-      "avg_return": -0.0234
+      "samples": 4619,
+      "win_rate": 0.1717,
+      "avg_return": -0.0225
     },
     "t10_close": {
-      "samples": 4120,
-      "win_rate": 0.1522,
-      "avg_return": -0.0494
+      "samples": 3736,
+      "win_rate": 0.1558,
+      "avg_return": -0.0489
     }
   },
   "details": [
