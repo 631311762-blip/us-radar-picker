@@ -182,6 +182,22 @@ def _work(item):
                           - (hs_close[sell_date] / hs_open[buy_date] - 1) * 100,
             }
             is_high, is_low = _branch(rec, PM)
+            # 同步生产 scan_one 的两道过滤（2026-12-30 修复前缀验证：缺这两道会导致
+            # 回测命中而生产返回 None，前缀验证失败 83/253）
+            # ① 墓碑线出货确认（V4.1）
+            if any(
+                ((o[k] / c[k - 1] - 1) * 100 >= 5.0
+                 and (c[k] - o[k]) / o[k] * 100 <= -5.0
+                 and (h[k] - max(o[k], c[k])) / c[k - 1] * 100 <= 1.0
+                 and v[k] >= 1.5 * v[k - 1]
+                 and (c[k + 1] / c[k] - 1) * 100 <= -3.0)
+                for k in range(b + 1, t)
+            ):
+                continue
+            # ② V4.2 跌停精准过滤：放量分支 + 提示日未低开(跳空>-0.5%) + 前3日有跌停
+            gap_t_now = (o[t] / c[t - 1] - 1) * 100
+            if is_high and gap_t_now > -0.5 and lt._recent_limit_down(c, t, code) > 0:
+                continue
             if is_high:
                 rec["branch"] = "放量"
             elif is_low:

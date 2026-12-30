@@ -58,7 +58,8 @@ def check_full_sample(sample_count, universe_count, signals_per_code=None, years
 def evaluate(samples, years=2, universe_count=None, signals_per_code=None,
              max_dd_override=None, ann_excess_override=None, verbose=True,
              require_validation=False, hold_days=3, trade_dates=None,
-             n_trials=1, n_params=None):
+             n_trials=1, n_params=None, with_score_card=True,
+             score_card_trials=30):
     """按v3标准评估一批信号，产出六指标 + 实盘资格判定。
     samples: list of dict，每条至少含 'ret'(净收益%) 和 'excess'(超额%)、'signal'(日期YYYY-MM-DD)。
     2026-12-26：require_validation=True 时额外执行三项补充验证
@@ -115,6 +116,16 @@ def evaluate(samples, years=2, universe_count=None, signals_per_code=None,
         validation_ok = bool(validation.get("ok"))
         production_qualified = bool(qualified and validation_ok)
 
+    # 八项决策评分卡（2026-12-30 纳入评分系统）
+    sc = None
+    if with_score_card:
+        try:
+            import score_card as _sc
+            sc = _sc.score_card(samples, years=years, n_trials=score_card_trials)
+        except Exception as _e:
+            sc = {"score": 0, "level": "暂缓", "reason": "评分卡执行异常: %s" % _e,
+                  "items": [], "n": len(samples)}
+
     if verbose:
         print('=' * 68)
         print('回溯规范 v3.1 · 实盘资格评估（六条 + 防过拟合/防前视/统计规律）')
@@ -145,10 +156,18 @@ def evaluate(samples, years=2, universe_count=None, signals_per_code=None,
             print('判定:', '✅ 可实盘（六条全达标）' if qualified else '❌ 不可实盘')
         if not ok:
             print('   ⚠ 全样本校验未通过，以上指标一律作废，不作为结论')
+        if sc is not None:
+            import score_card as _scmod
+            print(_scmod.render(sc))
 
     return dict(qualified=qualified, full_sample_ok=ok, problems=problems,
                 win=win, exp=exp, t=t, ann_excess=ann_excess, max_dd=mdd,
                 mw_std=mw_std, m_pos=m_pos, m_total=len(monthly),
                 worst_month=worst_month, judgments=j,
                 validation=validation, validation_ok=validation_ok,
-                production_qualified=production_qualified)
+                production_qualified=production_qualified,
+                score_card=sc,
+                score_card_score=(sc or {}).get('score', 0),
+                score_card_level=(sc or {}).get('level', '暂缓'),
+                # 最终可交易：生产资格 + 评分卡 >=6/8 双门槛
+                tradable=bool(production_qualified and (sc or {}).get('score', 0) >= 6))

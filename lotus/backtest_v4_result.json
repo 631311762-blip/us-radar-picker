@@ -1,10 +1,10 @@
 {
  "模型": "莲花模型",
- "版本": "V4.0",
+ "版本": "V4.1",
  "脚本": "lotus/backtest_v4.py",
  "规范": "common/BACKTEST_SPEC_v3.md + common/backtest_spec_v3.py",
  "数据口径": {
-  "样本池": "common/state/universe.json 全市场4439只",
+  "样本池": "common/state/universe.json 全市场4271只",
   "行情": "common/state/market_daily (2024-01~2026-12)",
   "基准": "沪深300 common/state/hs300_daily.json 同窗口(D+1开盘→D+3收盘)",
   "买入": "T+1开盘",
@@ -16,15 +16,15 @@
   "qualified": true,
   "full_sample_ok": true,
   "problems": [],
-  "win": 57.0342,
-  "exp": 1.2684,
-  "t": 3.1354,
-  "ann_excess": 134.0809,
-  "max_dd": -10.58,
-  "mw_std": 30.7447,
-  "m_pos": 20.0,
-  "m_total": 30.0,
-  "worst_month": -8.1256,
+  "win": 58.7983,
+  "exp": 1.6415,
+  "t": 3.6674,
+  "ann_excess": 150.4493,
+  "max_dd": -9.93,
+  "mw_std": 28.934,
+  "m_pos": 18.0,
+  "m_total": 28.0,
+  "worst_month": -5.3018,
   "judgments": {
    "①胜率": true,
    "②净期望": true,
@@ -33,22 +33,326 @@
    "⑤年化超额": true,
    "⑥最大回撤": true
   },
+  "validation": {
+   "ok": false,
+   "problems": [
+    "[防过拟合] 分年不稳定：正期望年2/3（需≥2），最差年-1.278%（需≥-1%）"
+   ],
+   "lookahead": {
+    "ok": true,
+    "problems": [],
+    "checks": {
+     "n": 233,
+     "timing_missing": 0,
+     "timing_order_violations": 0,
+     "hold_days_violations": 0,
+     "hold_days_checked": true,
+     "missing_excess": 0,
+     "prefix_ok_true": 233,
+     "prefix_ok_false": 0,
+     "prefix_ok_missing": 0,
+     "prefix_false_examples": [],
+     "hold_days": 3
+    }
+   },
+   "overfit": {
+    "ok": false,
+    "problems": [
+     "分年不稳定：正期望年2/3（需≥2），最差年-1.278%（需≥-1%）"
+    ],
+    "checks": {
+     "full": {
+      "n": 233.0,
+      "win": 58.7983,
+      "exp": 1.6415,
+      "t": 3.6674,
+      "std": 6.8324,
+      "median": 1.0285
+     },
+     "oos": {
+      "n": 70.0,
+      "win": 55.7143,
+      "exp": 2.8074,
+      "t": 2.6949,
+      "std": 8.7158,
+      "median": 0.818
+     },
+     "oos_ok": true,
+     "split_half": {
+      "first": {
+       "n": 116.0,
+       "win": 57.7586,
+       "exp": 0.528,
+       "t": 1.1475,
+       "std": 4.9554,
+       "median": 0.755
+      },
+      "second": {
+       "n": 117.0,
+       "win": 59.8291,
+       "exp": 2.7456,
+       "t": 3.6405,
+       "std": 8.1577,
+       "median": 1.4556
+      }
+     },
+     "split_half_ok": true,
+     "walk_forward": {
+      "folds": [
+       {
+        "n": 78.0,
+        "win": 61.5385,
+        "exp": 0.3631,
+        "t": 0.6588,
+        "std": 4.8678,
+        "median": 0.9952
+       },
+       {
+        "n": 78.0,
+        "win": 57.6923,
+        "exp": 1.7964,
+        "t": 2.4027,
+        "std": 6.6033,
+        "median": 1.0734
+       },
+       {
+        "n": 77.0,
+        "win": 57.1429,
+        "exp": 2.7797,
+        "t": 2.8886,
+        "std": 8.444,
+        "median": 1.1387
+       }
+      ],
+      "positive_folds": 3,
+      "worst_exp": 0.3631,
+      "ok": true
+     },
+     "yearly": {
+      "years": {
+       "2024": {
+        "n": 44.0,
+        "win": 43.1818,
+        "exp": -1.2776,
+        "t": -1.9159,
+        "std": 4.4233,
+        "median": -0.9953
+       },
+       "2025": {
+        "n": 70.0,
+        "win": 65.7143,
+        "exp": 1.5901,
+        "t": 2.6445,
+        "std": 5.0307,
+        "median": 1.1913
+       },
+       "2026": {
+        "n": 119.0,
+        "win": 60.5042,
+        "exp": 2.7511,
+        "t": 3.7101,
+        "std": 8.089,
+        "median": 1.4922
+       }
+      },
+      "positive": 2,
+      "need": 2,
+      "worst_exp": -1.2776,
+      "ok": false
+     },
+     "concentration": {
+      "top5pct_removed_exp": 0.6768,
+      "best_month_removed_exp": 1.1023,
+      "best_code_removed_exp": 1.4982,
+      "ok": true
+     },
+     "bootstrap": {
+      "months": 28,
+      "p05_mean": 0.4145,
+      "prob_mean_pos": 0.985,
+      "ok": true
+     },
+     "multiple_testing": {
+      "n_trials": 1,
+      "t": 3.667,
+      "t_threshold": 1.96,
+      "ok": true
+     },
+     "complexity": {
+      "ok": true,
+      "note": "未提供 n_params（建议在更新记录披露）"
+     }
+    },
+    "gate": {
+     "oos_win_min": 50.0,
+     "oos_exp_min": 0.0,
+     "oos_t_min": 1.0,
+     "concentration_top_frac": 0.05,
+     "complexity_min_samples_per_param": 10
+    }
+   },
+   "statistics": {
+    "ok": true,
+    "problems": [],
+    "checks": {
+     "n": 233,
+     "return_bounds_violations": 0,
+     "return_bounds_examples": [],
+     "win_rate": 58.8,
+     "per_trade_exp_over_std": 0.24,
+     "distinct_codes": 183,
+     "distinct_days": 145,
+     "distinct_months": 28,
+     "max_single_code_share": 0.0172,
+     "max_single_day_share": 0.0687,
+     "benchmark_up": {
+      "n": 119.0,
+      "win": 68.9076,
+      "exp": 2.862,
+      "t": 5.0093,
+      "std": 6.2326,
+      "median": 1.4905
+     },
+     "benchmark_down": {
+      "n": 114.0,
+      "win": 48.2456,
+      "exp": 0.3675,
+      "t": 0.5438,
+      "std": 7.216,
+      "median": -0.1375
+     },
+     "distribution": {
+      "mean": 1.6415,
+      "median": 1.0285,
+      "std": 6.8324,
+      "skew": 0.883,
+      "excess_kurtosis": 2.11,
+      "p05": -7.825,
+      "p95": 12.867
+     }
+    }
+   },
+   "gates": {
+    "oos_win_min": 50.0,
+    "oos_exp_min": 0.0,
+    "oos_t_min": 1.0,
+    "concentration_top_frac": 0.05,
+    "max_single_code_share": 0.15,
+    "max_single_day_share": 0.15,
+    "win_max": 90.0,
+    "sharpe_max": 1.0,
+    "down_mkt_exp_min": -1.0,
+    "require_prefix": true
+   }
+  },
+  "validation_ok": false,
+  "production_qualified": false,
+  "score_card": {
+   "score": 6,
+   "level": "可实盘",
+   "reason": "",
+   "items": [
+    [
+     "① 胜率",
+     "58.8%",
+     ">=55%",
+     true
+    ],
+    [
+     "② 弱市期望",
+     "+0.37% (n=114)",
+     ">0",
+     true
+    ],
+    [
+     "③ 日信号占比",
+     "6.9%",
+     "<15%",
+     true
+    ],
+    [
+     "④ 组合年化",
+     "+25.0%",
+     ">20%",
+     true
+    ],
+    [
+     "⑤ 尾部风险 p05",
+     "-8.13%",
+     ">-8%",
+     false
+    ],
+    [
+     "⑥ 参数稳健(WF)",
+     "3/3 折正",
+     ">=2/3",
+     true
+    ],
+    [
+     "⑦ 校正后 t",
+     "3.67",
+     ">5.11",
+     false
+    ],
+    [
+     "⑧ 去优后期望",
+     "+0.68%",
+     ">0",
+     true
+    ]
+   ],
+   "n": 233,
+   "sample_ok": true,
+   "win": 58.798283261802574,
+   "exp": 1.6415312595702334,
+   "t": 3.667382182853483,
+   "t_thr": 5.111954589272744,
+   "weak_exp": 0.367529125993438,
+   "weak_n": 114,
+   "weak_valid": true,
+   "day_share": 6.866952789699571,
+   "port_ann": 24.998482580383293,
+   "p05": -8.125616045845275,
+   "wf_pos": 3,
+   "wf_total": 3,
+   "wf_exps": [
+    0.34664537259595574,
+    1.741609750196022,
+    2.8060903674035718
+   ],
+   "top_cut": 0.6768206528268875,
+   "judgment": {
+    "① 胜率": true,
+    "② 弱市期望": true,
+    "③ 日信号占比": true,
+    "④ 组合年化": true,
+    "⑤ 尾部风险 p05": false,
+    "⑥ 参数稳健(WF)": true,
+    "⑦ 校正后 t": false,
+    "⑧ 去优后期望": true
+   }
+  },
+  "score_card_score": 6.0,
+  "score_card_level": "可实盘",
+  "tradable": false,
   "mdd_slots": 6,
-  "mdd_accepted": 236
+  "mdd_accepted": 212
  },
  "子区间_2025-01_2026-12": {
-  "qualified": true,
-  "full_sample_ok": true,
-  "problems": [],
-  "win": 59.2593,
-  "exp": 1.7126,
-  "t": 3.6929,
-  "ann_excess": 187.3786,
-  "max_dd": -10.58,
-  "mw_std": 29.7989,
-  "m_pos": 17.0,
-  "m_total": 23.0,
-  "worst_month": -5.4586,
+  "qualified": false,
+  "full_sample_ok": false,
+  "problems": [
+   "信号数189<200，样本过小，t统计不可靠"
+  ],
+  "win": 62.4339,
+  "exp": 2.3211,
+  "t": 4.4827,
+  "ann_excess": 218.2302,
+  "max_dd": -6.6,
+  "mw_std": 27.22,
+  "m_pos": 16.0,
+  "m_total": 21.0,
+  "worst_month": -5.3018,
   "judgments": {
    "①胜率": true,
    "②净期望": true,
@@ -57,25 +361,116 @@
    "⑤年化超额": true,
    "⑥最大回撤": true
   },
+  "validation": null,
+  "validation_ok": null,
+  "production_qualified": false,
+  "score_card": {
+   "score": 7,
+   "level": "可实盘(样本<200,仅供参考)",
+   "reason": "",
+   "items": [
+    [
+     "① 胜率",
+     "62.4%",
+     ">=55%",
+     true
+    ],
+    [
+     "② 弱市期望",
+     "+1.13% (n=91)",
+     ">0",
+     true
+    ],
+    [
+     "③ 日信号占比",
+     "8.5%",
+     "<15%",
+     true
+    ],
+    [
+     "④ 组合年化",
+     "+36.6%",
+     ">20%",
+     true
+    ],
+    [
+     "⑤ 尾部风险 p05",
+     "-7.62%",
+     ">-8%",
+     true
+    ],
+    [
+     "⑥ 参数稳健(WF)",
+     "3/3 折正",
+     ">=2/3",
+     true
+    ],
+    [
+     "⑦ 校正后 t",
+     "4.48",
+     ">5.11",
+     false
+    ],
+    [
+     "⑧ 去优后期望",
+     "+1.30%",
+     ">0",
+     true
+    ]
+   ],
+   "n": 189,
+   "sample_ok": false,
+   "win": 62.43386243386243,
+   "exp": 2.3211081587016533,
+   "t": 4.482684494033742,
+   "t_thr": 5.111954589272744,
+   "weak_exp": 1.1266905970741505,
+   "weak_n": 91,
+   "weak_valid": true,
+   "day_share": 8.465608465608465,
+   "port_ann": 36.55745349955104,
+   "p05": -7.624788732394358,
+   "wf_pos": 3,
+   "wf_total": 3,
+   "wf_exps": [
+    1.7003814215263922,
+    2.595580416903204,
+    2.6673626376753634
+   ],
+   "top_cut": 1.2972805775281975,
+   "judgment": {
+    "① 胜率": true,
+    "② 弱市期望": true,
+    "③ 日信号占比": true,
+    "④ 组合年化": true,
+    "⑤ 尾部风险 p05": true,
+    "⑥ 参数稳健(WF)": true,
+    "⑦ 校正后 t": false,
+    "⑧ 去优后期望": true
+   }
+  },
+  "score_card_score": 7.0,
+  "score_card_level": "可实盘(样本<200,仅供参考)",
+  "tradable": false,
   "mdd_slots": 6,
-  "mdd_accepted": 189
+  "mdd_accepted": 168
  },
  "分支": {
   "放量": {
    "qualified": false,
    "full_sample_ok": false,
    "problems": [
-    "信号数188<200，样本过小，t统计不可靠"
+    "信号数160<200，样本过小，t统计不可靠"
    ],
-   "win": 56.9149,
-   "exp": 1.3712,
-   "t": 3.0084,
-   "ann_excess": 98.8269,
-   "max_dd": -9.41,
-   "mw_std": 31.3359,
+   "win": 59.375,
+   "exp": 1.7645,
+   "t": 3.3324,
+   "ann_excess": 107.4426,
+   "max_dd": -9.66,
+   "mw_std": 32.8178,
    "m_pos": 19.0,
    "m_total": 28.0,
-   "worst_month": -8.5525,
+   "worst_month": -11.1757,
    "judgments": {
     "①胜率": true,
     "②净期望": true,
@@ -84,24 +479,115 @@
     "⑤年化超额": true,
     "⑥最大回撤": true
    },
+   "validation": null,
+   "validation_ok": null,
+   "production_qualified": false,
+   "score_card": {
+    "score": 6,
+    "level": "可实盘(样本<200,仅供参考)",
+    "reason": "",
+    "items": [
+     [
+      "① 胜率",
+      "59.4%",
+      ">=55%",
+      true
+     ],
+     [
+      "② 弱市期望",
+      "+1.26% (n=79)",
+      ">0",
+      true
+     ],
+     [
+      "③ 日信号占比",
+      "3.8%",
+      "<15%",
+      true
+     ],
+     [
+      "④ 组合年化",
+      "+18.5%",
+      ">20%",
+      false
+     ],
+     [
+      "⑤ 尾部风险 p05",
+      "-7.49%",
+      ">-8%",
+      true
+     ],
+     [
+      "⑥ 参数稳健(WF)",
+      "2/3 折正",
+      ">=2/3",
+      true
+     ],
+     [
+      "⑦ 校正后 t",
+      "3.33",
+      ">5.11",
+      false
+     ],
+     [
+      "⑧ 去优后期望",
+      "+0.80%",
+      ">0",
+      true
+     ]
+    ],
+    "n": 160,
+    "sample_ok": false,
+    "win": 59.375,
+    "exp": 1.7645401202920752,
+    "t": 3.332448016621109,
+    "t_thr": 5.111954589272744,
+    "weak_exp": 1.2632597075335237,
+    "weak_n": 79,
+    "weak_valid": true,
+    "day_share": 3.75,
+    "port_ann": 18.452707140309283,
+    "p05": -7.493333333333338,
+    "wf_pos": 2,
+    "wf_total": 3,
+    "wf_exps": [
+     -0.5094500569543126,
+     1.3987515399719865,
+     4.355434086051765
+    ],
+    "top_cut": 0.7955339520318996,
+    "judgment": {
+     "① 胜率": true,
+     "② 弱市期望": true,
+     "③ 日信号占比": true,
+     "④ 组合年化": false,
+     "⑤ 尾部风险 p05": true,
+     "⑥ 参数稳健(WF)": true,
+     "⑦ 校正后 t": false,
+     "⑧ 去优后期望": true
+    }
+   },
+   "score_card_score": 6.0,
+   "score_card_level": "可实盘(样本<200,仅供参考)",
+   "tradable": false,
    "mdd_slots": 6,
-   "mdd_accepted": 185
+   "mdd_accepted": 159
   },
   "缩量": {
    "qualified": false,
    "full_sample_ok": false,
    "problems": [
-    "信号数75<200，样本过小，t统计不可靠"
+    "信号数73<200，样本过小，t统计不可靠"
    ],
-   "win": 57.3333,
-   "exp": 1.0106,
-   "t": 1.1956,
-   "ann_excess": 35.254,
-   "max_dd": -7.63,
-   "mw_std": 41.4048,
+   "win": 57.5342,
+   "exp": 1.3719,
+   "t": 1.6374,
+   "ann_excess": 43.0067,
+   "max_dd": -4.38,
+   "mw_std": 39.9934,
    "m_pos": 10.0,
-   "m_total": 21.0,
-   "worst_month": -13.986,
+   "m_total": 20.0,
+   "worst_month": -9.2569,
    "judgments": {
     "①胜率": true,
     "②净期望": true,
@@ -110,55 +596,141 @@
     "⑤年化超额": true,
     "⑥最大回撤": true
    },
+   "validation": null,
+   "validation_ok": null,
+   "production_qualified": false,
+   "score_card": {
+    "score": 4,
+    "level": "小仓观察(样本<200)",
+    "reason": "",
+    "items": [
+     [
+      "① 胜率",
+      "57.5%",
+      ">=55%",
+      true
+     ],
+     [
+      "② 弱市期望",
+      "-1.65% (n=35)",
+      ">0",
+      false
+     ],
+     [
+      "③ 日信号占比",
+      "13.7%",
+      "<15%",
+      true
+     ],
+     [
+      "④ 组合年化",
+      "+6.5%",
+      ">20%",
+      false
+     ],
+     [
+      "⑤ 尾部风险 p05",
+      "-9.45%",
+      ">-8%",
+      false
+     ],
+     [
+      "⑥ 参数稳健(WF)",
+      "3/3 折正",
+      ">=2/3",
+      true
+     ],
+     [
+      "⑦ 校正后 t",
+      "1.64",
+      ">5.11",
+      false
+     ],
+     [
+      "⑧ 去优后期望",
+      "+0.44%",
+      ">0",
+      true
+     ]
+    ],
+    "n": 73,
+    "sample_ok": false,
+    "win": 57.534246575342465,
+    "exp": 1.3719227977141417,
+    "t": 1.637444919275167,
+    "t_thr": 5.111954589272744,
+    "weak_exp": -1.6542627580541844,
+    "weak_n": 35,
+    "weak_valid": true,
+    "day_share": 13.698630136986301,
+    "port_ann": 6.54577544007401,
+    "p05": -9.452929292929293,
+    "wf_pos": 3,
+    "wf_total": 3,
+    "wf_exps": [
+     2.237189446186131,
+     1.3290444388460225,
+     0.5824300396944271
+    ],
+    "top_cut": 0.43585100353497913,
+    "judgment": {
+     "① 胜率": true,
+     "② 弱市期望": false,
+     "③ 日信号占比": true,
+     "④ 组合年化": false,
+     "⑤ 尾部风险 p05": false,
+     "⑥ 参数稳健(WF)": true,
+     "⑦ 校正后 t": false,
+     "⑧ 去优后期望": true
+    }
+   },
+   "score_card_score": 4.0,
+   "score_card_level": "小仓观察(样本<200)",
+   "tradable": false,
    "mdd_slots": 6,
    "mdd_accepted": 64
   }
  },
  "分年": {
   "2024": {
-   "n": 47,
-   "win": 46.81,
-   "exp": -0.773,
-   "t": -1.11
+   "n": 44,
+   "win": 43.18,
+   "exp": -1.278,
+   "t": -1.92
   },
   "2025": {
-   "n": 80,
-   "win": 62.5,
-   "exp": 1.245,
-   "t": 2.36
+   "n": 70,
+   "win": 65.71,
+   "exp": 1.59,
+   "t": 2.64
   },
   "2026": {
-   "n": 136,
-   "win": 57.35,
-   "exp": 1.988,
-   "t": 2.97
+   "n": 119,
+   "win": 60.5,
+   "exp": 2.751,
+   "t": 3.71
   }
  },
  "最差月前8": [
   {
-   "月": "2024-12",
-   "n": 1,
-   "均净收益": -8.13
+   "月": "2026-03",
+   "n": 3,
+   "均净收益": -5.3
   },
   {
-   "月": "2026-03",
-   "n": 4,
-   "均净收益": -5.46
+   "月": "2024-12",
+   "n": 2,
+   "均净收益": -5.13
+  },
+  {
+   "月": "2025-09",
+   "n": 1,
+   "均净收益": -3.17
   },
   {
    "月": "2024-06",
    "n": 12,
    "均净收益": -3.14
-  },
-  {
-   "月": "2026-06",
-   "n": 6,
-   "均净收益": -2.32
-  },
-  {
-   "月": "2025-01",
-   "n": 9,
-   "均净收益": -1.9
   },
   {
    "月": "2024-10",
@@ -171,9 +743,14 @@
    "均净收益": -1.31
   },
   {
-   "月": "2025-12",
-   "n": 14,
-   "均净收益": -0.78
+   "月": "2025-01",
+   "n": 7,
+   "均净收益": -0.76
+  },
+  {
+   "月": "2024-08",
+   "n": 5,
+   "均净收益": -0.42
   }
  ],
  "黄金样本回归": [
@@ -205,7 +782,7 @@
    "代码": "002069",
    "提示日": "2026-12-02",
    "名称": "獐子岛",
-   "命中": true
+   "命中": false
   },
   {
    "代码": "000521",
@@ -220,5 +797,5 @@
    "命中": true
   }
  ],
- "黄金样本通过": 7
+ "黄金样本通过": 6
 }
