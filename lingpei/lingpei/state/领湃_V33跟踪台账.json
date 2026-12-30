@@ -4352,10 +4352,10 @@
         "done": true
       },
       "t10": {
-        "date": null,
-        "close": null,
-        "ret": null,
-        "done": false
+        "date": "2026-12-30",
+        "close": 3.25,
+        "ret": -0.1071,
+        "done": true
       }
     },
     {
@@ -4393,10 +4393,10 @@
         "done": true
       },
       "t10": {
-        "date": null,
-        "close": null,
-        "ret": null,
-        "done": false
+        "date": "2026-12-30",
+        "close": 3.91,
+        "ret": -0.0886,
+        "done": true
       }
     },
     {
@@ -4434,10 +4434,10 @@
         "done": true
       },
       "t10": {
-        "date": null,
-        "close": null,
-        "ret": null,
-        "done": false
+        "date": "2026-12-30",
+        "close": 3.4,
+        "ret": -0.0786,
+        "done": true
       }
     },
     {
@@ -4475,10 +4475,10 @@
         "done": true
       },
       "t10": {
-        "date": null,
-        "close": null,
-        "ret": null,
-        "done": false
+        "date": "2026-12-30",
+        "close": 2.2,
+        "ret": -0.1571,
+        "done": true
       }
     },
     {
@@ -4516,10 +4516,10 @@
         "done": true
       },
       "t10": {
-        "date": null,
-        "close": null,
-        "ret": null,
-        "done": false
+        "date": "2026-12-30",
+        "close": 27.45,
+        "ret": -0.1308,
+        "done": true
       }
     },
     {
@@ -4557,10 +4557,10 @@
         "done": true
       },
       "t10": {
-        "date": null,
-        "close": null,
-        "ret": null,
-        "done": false
+        "date": "2026-12-30",
+        "close": 4.16,
+        "ret": -0.0524,
+        "done": true
       }
     },
     {
@@ -4598,10 +4598,10 @@
         "done": true
       },
       "t10": {
-        "date": null,
-        "close": null,
-        "ret": null,
-        "done": false
+        "date": "2026-12-30",
+        "close": 17.82,
+        "ret": -0.0977,
+        "done": true
       }
     },
     {
@@ -4639,10 +4639,10 @@
         "done": true
       },
       "t10": {
-        "date": null,
-        "close": null,
-        "ret": null,
-        "done": false
+        "date": "2026-12-30",
+        "close": 12.96,
+        "ret": -0.0547,
+        "done": true
       }
     },
     {
@@ -4680,10 +4680,10 @@
         "done": true
       },
       "t10": {
-        "date": null,
-        "close": null,
-        "ret": null,
-        "done": false
+        "date": "2026-12-30",
+        "close": 10.53,
+        "ret": 0.0038,
+        "done": true
       }
     },
     {
@@ -4721,10 +4721,10 @@
         "done": true
       },
       "t10": {
-        "date": null,
-        "close": null,
-        "ret": null,
-        "done": false
+        "date": "2026-12-30",
+        "close": 13.4,
+        "ret": -0.0623,
+        "done": true
       }
     },
     {
@@ -4762,10 +4762,10 @@
         "done": true
       },
       "t10": {
-        "date": null,
-        "close": null,
-        "ret": null,
-        "done": false
+        "date": "2026-12-30",
+        "close": 30.2,
+        "ret": -0.0882,
+        "done": true
       }
     },
     {
@@ -4803,10 +4803,10 @@
         "done": true
       },
       "t10": {
-        "date": null,
-        "close": null,
-        "ret": null,
-        "done": false
+        "date": "2026-12-30",
+        "close": 10.24,
+        "ret": -0.1509,
+        "done": true
       }
     },
     {
@@ -4844,10 +4844,10 @@
         "done": true
       },
       "t10": {
-        "date": null,
-        "close": null,
-        "ret": null,
-        "done": false
+        "date": "2026-12-30",
+        "close": 5.4,
+        "ret": 0.0588,
+        "done": true
       }
     }
   ]
