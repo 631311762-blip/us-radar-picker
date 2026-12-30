@@ -1757,10 +1757,10 @@
    "entry": 96.57,
    "stop": 90.97,
    "start_date": "2026-12-24",
-   "status": "持有中",
-   "exit_date": null,
-   "exit_price": null,
-   "final_ret": -4.01,
+   "status": "到期",
+   "exit_date": "2026-12-30",
+   "exit_price": 94.08,
+   "final_ret": -2.58,
    "path": [
     {
      "date": "2026-12-24",
@@ -1781,6 +1781,11 @@
      "date": "2026-12-29",
      "close": 92.7,
      "ret_pct": -4.01
+    },
+    {
+     "date": "2026-12-30",
+     "close": 94.08,
+     "ret_pct": -2.58
     }
    ]
   },
@@ -1790,15 +1795,20 @@
    "entry": 16.41,
    "stop": 14.96,
    "start_date": "2026-12-29",
-   "status": "持有中",
-   "exit_date": null,
-   "exit_price": null,
-   "final_ret": null,
+   "status": "已止损",
+   "exit_date": "2026-12-30",
+   "exit_price": 14.77,
+   "final_ret": -9.99,
    "path": [
     {
      "date": "2026-12-29",
      "close": 16.41,
      "ret_pct": 0.0
+    },
+    {
+     "date": "2026-12-30",
+     "close": 14.77,
+     "ret_pct": -9.99
     }
    ]
   }
