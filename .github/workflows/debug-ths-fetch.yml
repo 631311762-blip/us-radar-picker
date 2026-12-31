@@ -1,0 +1,48 @@
+name: debug-ths-fetch
+on:
+  workflow_dispatch:
+jobs:
+  dbg:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install requests py-mini-racer akshare==1.12.91 2>&1 | tail -1 || pip install requests py-mini-racer akshare 2>&1 | tail -1
+      - name: debug fetch
+        run: |
+          cd industry_trend
+          python - <<'PY'
+          import sys, json, re
+          sys.path.insert(0,'.')
+          import refresh_concept_cache as R
+          s = R.sess()
+          v = R._v_code()
+          print('v len', len(str(v)), flush=True)
+          for name, ic in [('多模态AI','886062'),('区块链','885757'),('网络安全','885459')]:
+              for yr in ('2026',):
+                  for tag, headers in [('with_v', {'Host':'d.10jqka.com.cn','Cookie':'v=%s'%v}),
+                                       ('no_cookie', {'Host':'d.10jqka.com.cn'}),
+                                       ('baidu_ref', {'Host':'d.10jqka.com.cn','Cookie':'v=%s'%v,'Referer':'https://www.baidu.com'})]:
+                      try:
+                          r = s.get('https://d.10jqka.com.cn/v4/line/bk_%s/01/%s.js' % (ic, yr), headers=headers, timeout=12)
+                          t = r.text
+                          print(name, tag, 'status', r.status_code, 'len', len(t), 'head', t[:120].replace('\n',' '), flush=True)
+                          if r.status_code == 200:
+                              from akshare.utils import jsonish
+                              d = jsonish.loads(t[t.find('{'):-1])
+                              rows = d['data'].split(';')
+                              print('   rows', len(rows), 'first', rows[0][:40], 'last', rows[-1][:60], flush=True)
+                      except Exception as e:
+                          print(name, tag, 'ERR', type(e).__name__, str(e)[:80], flush=True)
+          # 备用接口探测
+          for url in ['https://d.10jqka.com.cn/v4/line/bk_885757/01/202601.js',
+                      'https://d.10jqka.com.cn/v5/line/bk_885757/01/2026.js',
+                      'https://d.10jqka.com.cn/v4/line/bk_885757/01/2027.js']:
+              try:
+                  r = s.get(url, headers={'Host':'d.10jqka.com.cn','Cookie':'v=%s'%v}, timeout=12)
+                  print('PROBE', url[-28:], r.status_code, len(r.text), r.text[:100].replace('\n',' '), flush=True)
+              except Exception as e:
+                  print('PROBE ERR', url[-28:], type(e).__name__, str(e)[:60], flush=True)
+          PY
