@@ -1,0 +1,16 @@
+{
+  "date": "2026-12-31",
+  "model": "xinghuan",
+  "count": 0,
+  "picks": [],
+  "dropped": [],
+  "extra": {
+    "model_version": "V3"
+  },
+  "gate": {
+    "lixin": 804,
+    "universe": 4271,
+    "dropped": 0
+  },
+  "written_at": "2026-12-31T16:16:08+08:00"
+}
