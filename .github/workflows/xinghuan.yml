@@ -1,0 +1,78 @@
+name: 星环模型每日流程
+
+# =========================================================================
+# 2026-12-31 新增：星环模型（xinghuan V3 双黄金·结构版）独立 workflow。
+# 结构对齐 yida.yml（怡达模型）：
+#   · on 仅保留 workflow_dispatch（无 schedule/push），由 daily-four.yml 每日
+#     16:05 统一 dispatch；也可手动触发。
+#   · 推送与怡达同通道：common/notify.py（PushPlus 主 + Server酱兜底）
+#     + push_guard 时间窗(工作日16:00-17:30) + 当日去重。
+#   · common/registry.json 中 xinghuan 设 enabled=false，避免主流水线重复调度。
+#   · 行情只读统一行情库：ensure_market_fresh 保证当日最新后再运行模型。
+# =========================================================================
+
+on:
+  workflow_dispatch:
+    inputs:
+      force:
+        description: "强制推送（绕过16:00-17:30时间窗与当日去重，紧急补发用）"
+        required: false
+        default: "false"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: xinghuan
+  cancel-in-progress: false
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: 安装依赖
+        run: python3 -m pip install --quiet requests numpy pandas
+
+      - name: 确保行情库最新（不新则先跑前置层，仍不新则失败）
+        run: python3 common/ensure_market_fresh.py
+
+      - name: 运行星环模型（只读行情库）
+        env:
+          PUSHPLUS_TOKEN: ${{ secrets.PUSHPLUS_TOKEN }}
+          SERVERCHAN_SENDKEY: ${{ secrets.SERVERCHAN_SENDKEY }}
+          COMMON_OFFLINE: "1"
+          PUSH_FORCE: ${{ inputs.force == 'true' && '1' || '0' }}
+          TZ: Asia/Shanghai
+        run: python3 xinghuan/daily_xinghuan.py
+
+      - name: 回写状态与台账（供次日复盘）
+        if: always()
+        run: |
+          git config user.name "xinghuan-bot"
+          git config user.email "xinghuan-bot@users.noreply.github.com"
+          git add common/state 2>/dev/null || true
+          git commit -m "xinghuan state: $(date -u +%F) [skip ci]" || echo "无状态变更"
+          git fetch origin main
+          if ! git rebase origin/main; then
+            git rebase --abort 2>/dev/null || true
+            git merge origin/main --no-edit -m "merge remote before state push" || echo "merge冲突，尝试直接push"
+          fi
+          for i in 1 2 3; do
+            if git push origin HEAD:main; then
+              echo "状态回写成功(第${i}次)"
+              exit 0
+            fi
+            echo "push第${i}次失败，重试..."
+            git fetch origin main
+            git rebase origin/main || (git rebase --abort 2>/dev/null || true)
+            sleep 3
+          done
+          echo "❌ 状态回写失败：3次push均未成功，state可能丢失"
+          exit 1

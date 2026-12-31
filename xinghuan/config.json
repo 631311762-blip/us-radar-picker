@@ -1,0 +1,116 @@
+{
+  "model_id": "xinghuan_v3",
+  "name": "星环模型 V3（双黄金·结构版）",
+  "version": "3.0",
+  "created": "2026-12-31",
+  "description": "两只黄金样本(星环科技688031/艾融软件920799, A=2026-12-25, T=2026-12-29)共同形态：前期大涨→回调至大涨日实体中线附近→放量试盘→回调→长上影锚点A→T=A+2放量确认提示。规则为全市场拟合与回溯后定稿。",
+  "gold_samples": [
+    {
+      "code": "688031",
+      "name": "星环科技-U",
+      "anchor": "2026-12-25",
+      "signal": "2026-12-29",
+      "big_day": "2026-11-27",
+      "big_pct": 19.91,
+      "trial_day": "2026-12-21",
+      "trial_chg": 9.05,
+      "trial_vr": 2.21,
+      "upper_shadow_up": 12.51,
+      "min_v_ratio": 1.9
+    },
+    {
+      "code": "920799",
+      "name": "艾融软件",
+      "anchor": "2026-12-25",
+      "signal": "2026-12-29",
+      "big_day": "2026-11-27",
+      "big_pct": 30.0,
+      "trial_day": "2026-12-21",
+      "trial_chg": 9.03,
+      "trial_vr": 2.27,
+      "upper_shadow_up": 7.66,
+      "min_v_ratio": 1.3
+    }
+  ],
+  "anchor": {
+    "position": "A = T-2（上影线当日为锚点；T=A+2 为上影线后第三个交易日）",
+    "require_yin": false,
+    "upper_body_min": 2.0,
+    "upper_range_min": 0.5,
+    "lower_range_max": 0.25,
+    "upper_pct_min": 1.5,
+    "vol_ratio_min": 1.1,
+    "vol_ratio_max": 2.2,
+    "vol_ratio_prev_min": 0.5,
+    "exclude_limit_down": true
+  },
+  "filters": {
+    "pos60_max": 0.75,
+    "prior2_cum_max": 0.0
+  },
+  "structure": {
+    "big_day_definition": "锚点A前4~30个交易日内涨幅(收盘/前收-1)最大的交易日 B（参照日，不设涨幅门槛）",
+    "pullback_volume_ratio_max": 1.05,
+    "pullback_volume_ratio_definition": "B+1..A-1 平均成交量 / B日成交量",
+    "trial_day_definition": "锚点A前2~6个交易日内涨幅最大的交易日 S",
+    "trial_pullback_min": -8.0,
+    "trial_pullback_definition": "S+1..A-1 的最低价 / S收盘 - 1（%）",
+    "prev_day_vol_ratio_min": 0.8,
+    "prev_day_vol_ratio_definition": "A-1日量 / A-2日量",
+    "prev_day_upper_shadow_max": 3.0,
+    "prev_day_upper_shadow_definition": "(A-1日最高 - max(开,收)) / A-2日收盘 ×100"
+  },
+  "confirm": {
+    "signal_day": "T = A+2",
+    "min_volume_ratio_min": 1.0,
+    "min_volume_ratio_definition": "min(A、A+1、T 三日成交量) / A前30日平均成交量",
+    "period_high_max": 8.0,
+    "period_high_definition": "max(A+1..T 最高价) / A收盘 - 1（%）"
+  },
+  "trade": {
+    "buy": "T+1 开盘",
+    "sell": "T+3 收盘",
+    "fee": 0.0016,
+    "slots": 6,
+    "weight": "等权"
+  },
+  "evaluation": {
+    "data": "全市场4606只，2024-01~2026-12-30，日线",
+    "samples": 233,
+    "win": 62.66,
+    "exp_net": 2.607,
+    "t_stat": 5.14,
+    "positive_months": "18/26",
+    "ann_excess": 170.5,
+    "max_drawdown_6slot": -15.27,
+    "six_items_pass": true,
+    "scorecard": "8/8",
+    "lookahead_ok": true,
+    "overfit_ok": true,
+    "statistics_ok": false,
+    "statistics_note": "1条样本(603928 兴业股份 T=2026-06-25, ret=+34.26%)超出校验器按信号日收盘买入假设的3日涨停上限33.1%；实为T+1开盘11.01低于前收11.12后连续3个涨停，属校验器边界口径局限，数据无异常。",
+    "production_qualified": false,
+    "tradable": false
+  },
+  "caveat": "按 GitHub 最新 v3.1 标准(backtest_spec_v3.evaluate + backtest_validation)原样执行，因上述1条边界项 statistics 未过，production_qualified=False、tradable=False。是否上线需你决定是否接受该边界解释或等待校验器修正。",
+  "push": {
+    "enabled": true,
+    "channel": "pushplus+serverchan（common/notify.py，与怡达模型同一通道）",
+    "primary": "PushPlus（PUSHPLUS_TOKEN）",
+    "fallback": "Server酱（SERVERCHAN_SENDKEY）",
+    "time_window": "工作日 16:00-17:30（common/push_guard.py）",
+    "dedup": "common/state/push_dedup/xinghuan_<date>.json",
+    "title_template": "星环模型 V3 {MM-DD} · 新提示{n} 跟踪中{m}",
+    "two_section": "第一段=当日新提示；第二段=历史提示仍在 T+1~T+3 持有跟踪"
+  },
+  "production": {
+    "online_date": "2026-12-31",
+    "online_approved_by": "用户指令『上线吧，和怡达模型一样推送微信』",
+    "path_entry": "xinghuan/daily_xinghuan.py",
+    "path_model": "xinghuan/xinghuan_model.py",
+    "workflow": ".github/workflows/xinghuan.yml",
+    "schedule": "由 daily-four.yml 每日北京时间 16:05 后 dispatch；xinghuan.yml 无独立 schedule",
+    "registry_enabled": false,
+    "validator_note": "v3.1 校验器 statistics 对 603928 兴业股份一条按信号日收盘买入口径误判（实为T+1开盘低于前收后三连板），用户已确认接受该边界解释并上线；其余六项、评分卡8/8、防前视233/233、过拟合三项全过。"
+  }
+}
