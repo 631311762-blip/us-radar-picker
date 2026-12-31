@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""星环模型 V3（双黄金·结构版）—— 上影锚点 A -> T=A+2 放量确认提示。
+"""星环模型 V4（双黄金·结构版·企稳不破位）—— 上影锚点 A -> T=A+2 放量确认提示。
 
 两只黄金样本（任何规则/参数变更必须保持 2/2 命中）：
   · 星环科技-U(688031)：A=2026-12-25 长上影，T=2026-12-29 确认提示；
@@ -13,10 +13,12 @@
     · 上影/实体 >= 2.0；上影/全幅 >= 0.5；下影/全幅 <= 0.25；
       上影/收盘 >= 1.5%；量比(当日量/前5日均量) 1.1~2.2；
       前日量比(当日量/前日量) >= 0.5；非跌停(跌幅不深于 -9.5%)；阳阴均可。
-    · 位置：收盘 / 前60日最高 <= 0.75；
+    · 位置：收盘 / 前60日最高 <= 0.80；
     · 前两日累计涨跌（收盘A-1 / 收盘A-3 - 1）<= 0。
   B 日（A 前 4~30 交易日内涨幅最大的一天，不设涨幅门槛）：
-    · 回调段 B+1..A-1 均量 / B 日量 <= 1.05。
+    · 回调段 B+1..A-1 均量 / B 日量 <= 1.25；
+    · 企稳不破位：min(low[A-2..A]) / min(low[B+1..A-1]) - 1 >= -0.5%
+      （排除仍在下跌通道、持续创新低的弱势反抽）。
   S 日（A 前 2~6 交易日内涨幅最大的一天）：
     · S 之后到 A-1 的最低价 / S 收盘 - 1 <= -8%。
   A-1 日：
@@ -31,7 +33,7 @@ import numpy as np
 
 MODEL_NAME = "星环模型"
 MODEL_KEY = "xinghuan"
-VERSION = "V3"
+VERSION = "V4"
 
 GOLDEN_SAMPLES = [
     {"code": "688031", "name": "星环科技-U", "anchor": "2026-12-25", "signal": "2026-12-29"},
@@ -49,11 +51,12 @@ PARAMS = dict(
     vol_ratio_max=2.2,         # A日量比上限
     vol_ratio_prev_min=0.5,    # A日量 / A-1日量 下限
     limit_down_pct=-9.5,       # A日跌幅不深于此(%)视为非跌停
-    pos60_max=0.75,            # 收盘 / 前60日最高 上限
+    pos60_max=0.80,            # 收盘 / 前60日最高 上限
     prior2_cum_max=0.0,        # 前两日累计涨跌 (c[A-1]/c[A-3]-1) 上限
     big_lookback_min=4,        # B：A前 4~30 日内涨幅最大
     big_lookback_max=30,
-    pull_vr_max=1.05,          # 回调段均量 / B日量 上限
+    pull_vr_max=1.25,          # 回调段均量 / B日量 上限
+    stabilize_min=-0.5,        # 企稳不破位：min(l[A-2..A])/min(l[B+1..A-1])-1 (%) 下限
     trial_lookback_min=2,      # S：A前 2~6 日内涨幅最大
     trial_lookback_max=6,
     s_pull_min=-8.0,           # S后最低 / S收 - 1 (%) 上限
@@ -100,10 +103,11 @@ def _check_anchor(o, h, l, c, v, dates, i, code, name, P):
     rng = h[i] - l[i]
     if body <= 0 or rng <= 0:
         return None
-    ub = upper / body
-    ur = upper / rng
-    lr = lower / rng
-    up = upper / c[i] * 100.0
+    # 与回溯口径一致：判定量先按8位小数归一，消除浮点边界误杀
+    ub = round(float(upper / body), 8)
+    ur = round(float(upper / rng), 8)
+    lr = round(float(lower / rng), 8)
+    up = round(float(upper / c[i] * 100.0), 8)
     if not (ub >= P["upper_body_min"] and ur >= P["upper_range_min"]
             and lr <= P["lower_range_max"] and up >= P["upper_pct_min"]):
         return None
@@ -113,8 +117,8 @@ def _check_anchor(o, h, l, c, v, dates, i, code, name, P):
     base5 = float(np.mean(v[i - 5:i]))
     if not (np.isfinite(base5) and base5 > 0):
         return None
-    vr = v[i] / base5
-    vrp = v[i] / v[i - 1]
+    vr = round(float(v[i] / base5), 8)
+    vrp = round(float(v[i] / v[i - 1]), 8)
     if not (P["vol_ratio_min"] <= vr <= P["vol_ratio_max"]):
         return None
     if vrp < P["vol_ratio_prev_min"]:
@@ -122,19 +126,19 @@ def _check_anchor(o, h, l, c, v, dates, i, code, name, P):
     hh60 = float(np.max(h[i - 60:i]))
     if hh60 <= 0:
         return None
-    pos60 = c[i] / hh60
+    pos60 = round(float(c[i] / hh60), 8)
     if pos60 > P["pos60_max"]:
         return None
     if i < 3 or c[i - 3] <= 0:
         return None
-    prior2_cum = c[i - 1] / c[i - 3] - 1.0
+    prior2_cum = round(float(c[i - 1] / c[i - 3] - 1.0), 8)
     if prior2_cum > P["prior2_cum_max"]:
         return None
     # ---- A-1 日：量比与前日上影 ----
     if v[i - 2] <= 0 or c[i - 2] <= 0:
         return None
-    vr1 = v[i - 1] / v[i - 2]
-    upper1 = (h[i - 1] - max(o[i - 1], c[i - 1])) / c[i - 2] * 100.0
+    vr1 = round(float(v[i - 1] / v[i - 2]), 8)
+    upper1 = round(float((h[i - 1] - max(o[i - 1], c[i - 1])) / c[i - 2] * 100.0), 8)
     if vr1 < P["prev_vr_min"] or upper1 > P["prev_upper_max"]:
         return None
     # ---- S 日（试盘）：A前 2~6 日涨幅最大的一天，其后回调 ----
@@ -149,7 +153,7 @@ def _check_anchor(o, h, l, c, v, dates, i, code, name, P):
     ks = s_lo + int(np.nanargmax(s_pcts))
     if c[ks] <= 0:
         return None
-    s_pull = (float(np.min(l[ks + 1:i])) / c[ks] - 1.0) * 100.0
+    s_pull = round(float((float(np.min(l[ks + 1:i])) / c[ks] - 1.0) * 100.0), 8)
     if s_pull > P["s_pull_min"]:
         return None
     # ---- B 日（大涨）：A前 4~30 日涨幅最大的一天，回调段缩量 ----
@@ -164,17 +168,23 @@ def _check_anchor(o, h, l, c, v, dates, i, code, name, P):
     kb = b_lo + int(np.nanargmax(b_pcts))
     if v[kb] <= 0:
         return None
-    pull_vr = float(np.mean(v[kb + 1:i])) / v[kb]
+    pull_vr = round(float(np.mean(v[kb + 1:i])) / v[kb], 8)
     if pull_vr > P["pull_vr_max"]:
+        return None
+    pull_low = float(np.min(l[kb + 1:i]))
+    if pull_low <= 0:
+        return None
+    stabilize = round(float((float(np.min(l[i - 2:i + 1])) / pull_low - 1.0) * 100.0), 8)
+    if stabilize < P["stabilize_min"]:
         return None
     # ---- 确认 T=A+2：三日最低量能 + 期间涨幅不失控 ----
     base30 = float(np.mean(v[i - 30:i]))
     if not (np.isfinite(base30) and base30 > 0):
         return None
-    min_v1230 = min(v[i], v[i + 1], v[i + 2]) / base30
+    min_v1230 = round(float(min(v[i], v[i + 1], v[i + 2]) / base30), 8)
     if min_v1230 < P["min_vol_ratio30"]:
         return None
-    hi_rel = (max(h[i + 1], h[i + 2]) / c[i] - 1.0) * 100.0
+    hi_rel = round(float((max(h[i + 1], h[i + 2]) / c[i] - 1.0) * 100.0), 8)
     if hi_rel > P["period_high_max"]:
         return None
     # ---- 组装信号 ----
@@ -198,7 +208,7 @@ def _check_anchor(o, h, l, c, v, dates, i, code, name, P):
         prev_vr=round(float(vr1), 3), prev_upper=round(float(upper1), 2),
         # 结构
         big_day=big_day, big_pct=round(float(big_pct), 2), big_dist=int(i - kb),
-        pull_vr=round(float(pull_vr), 3),
+        pull_vr=round(float(pull_vr), 3), stabilize=round(float(stabilize), 2),
         trial_day=trial_day, trial_chg=round(float(s_chg), 2),
         trial_vr=round(float(trial_vr), 2),
         s_pull=round(float(s_pull), 2), s_dist=int(i - ks),
