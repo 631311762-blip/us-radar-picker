@@ -50,6 +50,15 @@ SAMPLE_SUMMARY = os.path.join(STATE, "sample_guard", "summary.json")
 INDEX_LABELS = (("sh", "上证指数"), ("cyb", "创业板指"), ("kc", "科创50"))
 TOP_N = 5                               # 每个模型最多展示的标的数
 
+# 推送分两包（2026-12-31 用户定）：组1 微信(pushplus)、组2 方糖(Server酱)
+GROUPS = {
+    "wx": dict(label="微信", channel="digest_wx",
+               models=[("yida", "怡达"), ("lotus", "莲花"),
+                       ("powei", "破位"), ("low_shadow2", "星环")]),
+    "ft": dict(label="方糖", channel="digest_ft",
+               models=[("oya", "奥雅"), ("emei", "峨眉")]),
+}
+
 
 def _load(path):
     try:
@@ -63,15 +72,21 @@ def _digits(code):
     return "".join(ch for ch in str(code) if ch.isdigit())[-6:]
 
 
-def _pick_line(p):
-    """统一成「名称(代码) 关键分」一行；字段缺失也能降级展示。"""
+def _pick_line(p, date=None):
+    """统一成「名称(代码) 关键分 强弱标识」一行；字段缺失也能降级展示。"""
     name = str(p.get("name") or p.get("名称") or "").strip()
     code = _digits(p.get("code") or p.get("symbol") or p.get("代码") or "")
     score = p.get("score")
     tail = ""
     if isinstance(score, (int, float)):
         tail = " 分%.0f" % score
-    return "%s(%s)%s" % (name or "-", code or "-", tail)
+    tag = ""
+    try:
+        import strength_tag as _st
+        tag = _st.four_tier(code, date)
+    except Exception:
+        tag = ""
+    return "%s(%s)%s%s" % (name or "-", code or "-", tail, (" " + tag) if tag else "")
 
 
 # ---------------------------------------------------------------- 行情趋势
@@ -116,7 +131,7 @@ def _rec_model(model, today, label):
     count = len(picks)
     if not picks:
         return ["- **%s**：今日无信号（0 只）" % label]
-    shown = "、".join(_pick_line(p) for p in picks[:TOP_N])
+    shown = "、".join(_pick_line(p, today) for p in picks[:TOP_N])
     more = "（另有 %d 只）" % (len(picks) - TOP_N) if len(picks) > TOP_N else ""
     return ["- **%s**：%d 只｜%s%s" % (label, count, shown, more)]
 
@@ -140,7 +155,7 @@ def _powei(today, label):
         top = [{"code": p.get("code"), "name": p.get("name")} for p in today_pos]
     if not top:
         return ["- **%s**：今日无信号（0 只）" % label]
-    shown = "、".join(_pick_line(p) for p in top[:TOP_N])
+    shown = "、".join(_pick_line(p, today) for p in top[:TOP_N])
     more = "（另有 %d 只）" % (len(top) - TOP_N) if len(top) > TOP_N else ""
     return ["- **%s**：%d 只｜%s%s" % (label, len(top), shown, more)]
 
@@ -153,20 +168,91 @@ def _oya(today, label):
     picks = d.get("PICKS") or []
     if not picks:
         return ["- **%s**：今日无主推（0 只）" % label]
-    shown = "、".join(_pick_line(p) for p in picks[:TOP_N])
+    shown = "、".join(_pick_line(p, today) for p in picks[:TOP_N])
     more = "（另有 %d 只）" % (len(picks) - TOP_N) if len(picks) > TOP_N else ""
     return ["- **%s**：%d 只｜%s%s" % (label, len(picks), shown, more)]
 
 
-def model_section(today):
+def model_section(today, group="wx"):
+    """按组渲染模型信号段（2026-12-31 用户定：打包成两条推送）。"""
     lines = ["", "**模型信号**"]
-    lines += _rec_model("yida", today, "怡达")
-    lines += _rec_model("lotus", today, "莲花")
-    lines += _powei(today, "破位")
-    lines += _oya(today, "奥雅")
-    lines += _rec_model("low_shadow2", today, "低位上影线2")
-    lines += _rec_model("emei", today, "峨眉")
+    for m, label in GROUPS[group]["models"]:
+        if m == "powei":
+            lines += _powei(today, label)
+        elif m in ("oya", "zhushanglang"):
+            lines += _oya(today, label)
+        else:
+            lines += _rec_model(m, today, label)
     return lines
+
+
+def focus_section(today, group="wx"):
+    """重点样本段：破位重点1/2、怡达建模原型、台账标记，当日命中才显示。"""
+    try:
+        import push_history as _ph
+        labels = {m: lb for m, lb in GROUPS[group]["models"]}
+        rows = _ph.focus_rows(today, labels)
+    except Exception:
+        rows = []
+    if not rows:
+        return []
+    return ["", "**⭐ 重点样本**"] + ["- " + x for x in rows]
+
+
+def history_section(today, group="wx"):
+    """历史推送跟踪：T+1开盘买，按各模型各自的跟踪期结算。"""
+    try:
+        import push_history as _ph
+    except Exception:
+        return []
+    dates = []
+    for f in sorted(os.listdir(os.path.join(RECO, "yida"))) if os.path.isdir(os.path.join(RECO, "yida")) else []:
+        if f.endswith(".json"):
+            dates.append(f[:10])
+    dates = [d for d in dates if d <= today][-6:]
+    names = {}
+    out = []
+    for m, label in GROUPS[group]["models"]:
+        picks_by_date = []
+        for d in dates:
+            ps = _picks_of(m, d)
+            if ps:
+                picks_by_date.append((d, ps))
+        rows = _ph.track_rows(m, picks_by_date, today, names, limit=3)
+        if rows:
+            out.append("- **%s**(跟踪%d日)：%s" % (label, _ph.TRACK.get(m, 3), " ｜ ".join(rows[:3])))
+    if not out:
+        return []
+    return ["", "**📌 历史推送跟踪（T+1开盘买，按各模型跟踪期）**"] + out
+
+
+def _picks_of(model, date):
+    """取某模型某日推送标的（供历史跟踪/汇总行）。
+
+    返回 None = 台账缺失（未运行/未落盘）；[] = 已落盘但无信号。
+    """
+    if model == "powei":
+        hd = _load(POWEI_HOLDINGS)
+        if not isinstance(hd, dict):
+            return None
+        return [dict(code=str(p.get("code")), name=p.get("name"))
+                for p in (hd.get("positions") or []) if p.get("start_date") == date]
+    if model in ("oya", "zhushanglang"):
+        d = _load(OYA_SNAPSHOT)
+        if not isinstance(d, dict) or d.get("base_date") != date:
+            return None
+        return [dict(code=str(p.get("code")), name=p.get("name")) for p in (d.get("PICKS") or [])]
+    f = os.path.join(RECO, model, "%s.json" % date)
+    if not os.path.exists(f):
+        return None
+    d = _load(f)
+    if not isinstance(d, dict):
+        return None
+    ps = d.get("picks") or []
+    if model == "lotus":
+        ps = [p for p in ps if (p.get("raw") or {}).get("branch") in ("放量", "缩量")
+              and (p.get("raw") or {}).get("level") == "主策略"]
+    return [dict(code=str(p.get("code")), name=p.get("name")) for p in ps]
 
 
 # ---------------------------------------------------------------- 当日异常
@@ -224,13 +310,23 @@ def alert_section(today, market_latest):
 
 
 # ---------------------------------------------------------------- 组装 / 发送
-def build(today):
+def build(today, group="wx"):
+    g = GROUPS[group]
     market, latest = market_section(today)
-    lines = ["**收盘速递 %s（北京时间）**" % today, ""]
-    lines += market
-    lines += model_section(today)
-    lines += alert_section(today, latest)
-    lines += ["", "—— 模型信号，非投资建议；每日仅此一条推送。"]
+    head = "【%s·收盘信号】%s" % ("+".join(lb for _, lb in g["models"]), today)
+    counts = []
+    for m, lb in g["models"]:
+        ps = _picks_of(m, today)
+        counts.append("%s %s" % (lb, "未落盘" if ps is None else "%d只" % len(ps)))
+    lines = [head, "　".join(counts), ""]
+    if group == "wx":
+        lines += market          # 行情趋势只放微信组，方糖组保持精简
+    lines += model_section(today, group)
+    lines += focus_section(today, group)
+    lines += history_section(today, group)
+    if group == "wx":
+        lines += alert_section(today, latest)
+    lines += ["", "—— 模型信号，非投资建议；同组每日仅一条。"]
     return "\n".join(lines), latest
 
 
@@ -265,11 +361,8 @@ def main():
             time.sleep(left)
             now = datetime.now(push_guard.BJT)
 
-    ok, reason = push_guard.allow("digest", force=args.force)
-    if not ok:
-        print("[digest] 本次不推送：%s" % push_guard.REASON_TEXT.get(reason, reason),
-              flush=True)
-        return 0
+    # 闸门按组独立判断（2026-12-31）：两组各有去重 tag，互不影响
+    # 时间窗/静默仍统一，在下方各发送前分别 allow。
 
     # 非交易日（仅流水线内 meta.json 可用时判断）：无收盘数据，不打扰。
     meta = _load(META) or {}
@@ -278,16 +371,21 @@ def main():
         print("[digest] 今日非交易日（meta.trading_day=false），不推送", flush=True)
         return 0
 
-    body, _latest = build(today)
-    title = "收盘速递 %s｜四大模型+低位上影线2+峨眉 + 行情趋势" % today
+    body, _latest = build(today, "wx")
+    title = "【怡达+莲花+破位+星环·收盘信号】%s" % today
     print("---- %s ----" % title, flush=True)
     print(body, flush=True)
+
+    body_ft, _ = build(today, "ft")
+    title_ft = "【奥雅+峨眉·收盘信号】%s" % today
+    print("\n---- %s ----" % title_ft, flush=True)
+    print(body_ft, flush=True)
 
     summary = os.environ.get("GITHUB_STEP_SUMMARY")
     if summary:
         try:
             with open(summary, "a", encoding="utf-8") as fh:
-                fh.write("### %s\n\n%s\n" % (title, body))
+                fh.write("### %s\n\n%s\n\n### %s\n\n%s\n" % (title, body, title_ft, body_ft))
         except OSError:
             pass
 
@@ -295,10 +393,28 @@ def main():
         print("[digest] dry-run：跳过实际推送", flush=True)
         return 0
 
-    sent, detail = notify.send_alert(title, body, bypass_gate=True)
-    print("SEND_OK=%d DETAIL=%s" % (1 if sent else 0, detail), flush=True)
-    if sent:
-        push_guard.mark_pushed("digest", note=title)
+    # 组1 微信（pushplus 优先）：走统一告警通道
+    ok_wx, r_wx = push_guard.allow("digest_wx", force=args.force)
+    if ok_wx:
+        sent1, detail1 = notify.send_alert(title, body, bypass_gate=True)
+        print("SEND_WX=%d DETAIL=%s" % (1 if sent1 else 0, detail1), flush=True)
+        if sent1:
+            push_guard.mark_pushed("digest_wx", note=title)
+    else:
+        print("SEND_WX=0 拦截(%s)" % push_guard.REASON_TEXT.get(r_wx, r_wx), flush=True)
+
+    # 组2 方糖（Server酱，独立去重 tag）
+    ok_ft, r_ft = push_guard.allow("digest_ft", force=args.force)
+    if ok_ft:
+        try:
+            sent2, detail2 = notify.serverchan(title_ft, body_ft, bypass_gate=True)
+        except Exception as exc:
+            sent2, detail2 = False, "异常 %s" % exc
+        print("SEND_FT=%d DETAIL=%s" % (1 if sent2 else 0, detail2), flush=True)
+        if sent2:
+            push_guard.mark_pushed("digest_ft", note=title_ft)
+    else:
+        print("SEND_FT=0 拦截(%s)" % push_guard.REASON_TEXT.get(r_ft, r_ft), flush=True)
     return 0
 
 

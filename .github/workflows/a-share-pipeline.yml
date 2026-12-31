@@ -268,7 +268,7 @@ jobs:
           FTQQ_KEY: ${{ secrets.FTQQ_KEY }}
           SERVERCHAN_SENDKEY: ${{ secrets.SERVERCHAN_SENDKEY }}
           # 2026-12-16 推送收敛：各模型只算不发（数据/台账/回溯照常），
-          # 收盘后由 common/daily_digest.py 统一发一条「四大模型 + 行情趋势」。
+          # 收盘后由 common/daily_digest.py 发两条：微信(怡达+莲花+破位+星环)、方糖(奥雅+峨眉)。
           PUSH_DIGEST_ONLY: "1"
           KZ_DATA_DIR: kaizhong/state
           STATE_DIR: ${{ github.workspace }}/state
