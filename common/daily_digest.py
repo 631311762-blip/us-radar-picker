@@ -4,7 +4,7 @@
 ========================================================================
 用户口径：每天收盘后（下午四~五点）只收 **一条** 消息，内容 = 四大模型
 （怡达 / 莲花 / 破位 / 奥雅）+ 低位上影线2（low_shadow2，2026-12-18 重新上线）
-+ 当日行情趋势；其它时间、其它模型的推送全部停掉。
++ 峨眉模型（emei，2026-12-31 新增）+ 当日行情趋势；其它时间、其它模型的推送全部停掉。
 
 做法：
   1) 各模型自己的 push 入口统一走 common/push_guard.py 的时间窗 + 静默闸门，
@@ -165,6 +165,7 @@ def model_section(today):
     lines += _powei(today, "破位")
     lines += _oya(today, "奥雅")
     lines += _rec_model("low_shadow2", today, "低位上影线2")
+    lines += _rec_model("emei", today, "峨眉")
     return lines
 
 
@@ -187,7 +188,7 @@ def alert_section(today, market_latest):
         items.append("行情库未落到当日（指数最新 %s）" % market_latest)
 
     for label, model in (("怡达", "yida"), ("莲花", "lotus"),
-                         ("低位上影线2", "low_shadow2")):
+                         ("低位上影线2", "low_shadow2"), ("峨眉", "emei")):
         if not os.path.exists(os.path.join(RECO, model, "%s.json" % today)):
             items.append("%s 当日台账缺失" % label)
     pw = _load(POWEI_SUMMARY) or {}
@@ -278,7 +279,7 @@ def main():
         return 0
 
     body, _latest = build(today)
-    title = "收盘速递 %s｜四大模型+低位上影线2 + 行情趋势" % today
+    title = "收盘速递 %s｜四大模型+低位上影线2+峨眉 + 行情趋势" % today
     print("---- %s ----" % title, flush=True)
     print(body, flush=True)
 

@@ -308,6 +308,7 @@
 | 怡达 / 莲花 | 同上（走 `send_alert`） |
 | 破位 | `powei/run.py push()` |
 | 奥雅 | `stock-v3/wechat_push.py push()`（被拦截视为「已处理」，避免 watchdog 反复补派） |
+| 峨眉 | 与奥雅同通道：`stock-v3/wechat_push.py push(tag="emei")`（Server酱，`SERVERCHAN_SENDKEY`）；成功后写 `push_guard` 当日去重标记 |
 | 领湃 | `lingpei/领湃工具箱.py push()/push_once()`（被拦截也写「已处理」标记，供兜底判定） |
 | 低位上影 / 低位上影2 / 高位上影 / 善水 / 易点 / 行业趋势 / 美股 | 各自 `push*` 函数入口 |
 | 凯众 | 原有 `KZ_PUSH_DISABLED=1` 停用，保持不变 |

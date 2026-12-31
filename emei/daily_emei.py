@@ -6,13 +6,15 @@
   · 样本池：common/state/universe.json（已剔除 ST/立信/监管/次新）
   · K线：ctx.kline 共享缓存（严格离线）
   · 台账：ctx.record() 落入 common/state/recommendations/emei/
-  · 推送：common/notify.py（PUSHPLUS_TOKEN 环境变量）
+  · 推送：与奥雅一致 —— stock-v3/wechat_push.py（Server酱，SERVERCHAN_SENDKEY），
+          走 common/push_guard.py 的 16:00–17:30 时间窗 + emei 当日去重
 
 运行：
   python3 emei/daily_emei.py              # 正式：扫描+台账+推送
   python3 emei/daily_emei.py --no-push    # 调试：只扫描+台账
 """
 import argparse
+import importlib.util
 import json
 import os
 import sys
@@ -23,8 +25,9 @@ sys.path.insert(0, os.path.join(REPO_ROOT, "common"))
 sys.path.insert(0, os.path.dirname(__file__))
 
 import kit                      # noqa: E402
-import notify as common_notify  # noqa: E402
 import emei_model as emei       # noqa: E402
+
+WECHAT_PUSH_PATH = os.path.join(REPO_ROOT, "stock-v3", "wechat_push.py")
 
 try:
     import common_lib as cm
@@ -93,6 +96,21 @@ def build_push(target, picks, universe_n, hs_used, cfg):
     return title, "\n".join(lines)
 
 
+def send_wechat(title, content):
+    """与奥雅同一推送通道：stock-v3/wechat_push.py（Server酱）+ push_guard(tag=emei)。"""
+    spec = importlib.util.spec_from_file_location("wechat_push", WECHAT_PUSH_PATH)
+    m = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(m)
+    ok, detail = m.push(title, content, tag="emei")
+    if ok and "跳过" not in str(detail):
+        try:
+            import push_guard as _pg
+            _pg.mark_pushed("emei", note=title)
+        except Exception as e:
+            print("[emei] 推送去重标记写入失败(不影响): %s" % e, flush=True)
+    return ok, detail
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--no-push", action="store_true", help="只选股落台账，不推送")
@@ -143,7 +161,7 @@ def main():
 
     title, content = build_push(target, picks, len(universe), (hs20, hs_date), cfg)
     if not args.no_push:
-        ok, detail = common_notify.send_alert(title, content)
+        ok, detail = send_wechat(title, content)
         print("[emei] 推送结果: %s (%s)" % (ok, detail), flush=True)
     else:
         print("[emei] --no-push，跳过推送。标题=%s" % title, flush=True)

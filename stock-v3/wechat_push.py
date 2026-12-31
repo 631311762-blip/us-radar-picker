@@ -22,15 +22,16 @@ def load_sendkey():
     return ""
 
 
-def push(title, markdown, key=None):
+def push(title, markdown, key=None, tag="zhushanglang"):
     # 统一推送闸门（2026-12-16）：只允许工作日 16:00–17:30 由汇总消息统一发一条。
+    # tag 默认 zhushanglang（奥雅）；峨眉等复用同一 Server酱通道的模型传自己的 tag。
     try:
         import sys as _sys
         _sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "common"))
         import push_guard as _pg
     except Exception:
         _pg = None
-    if _pg is not None and not _pg.guard("zhushanglang"):
+    if _pg is not None and not _pg.guard(tag):
         # 返回 True 表示「本次已处理（按规则不发）」：daily_v3 据此正常退出，
         # 不会把「推送收敛」误判成失败（否则 watchdog 会反复补派）。
         return True, "已跳过（仅工作日 16:00–17:30 由汇总消息统一推送）"
