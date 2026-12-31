@@ -15,7 +15,7 @@
 
  占位符清单：
    {{股票名称}} {{代码}} {{诊断类型}} {{日期时间}} {{现价行}}
-   {{第-1关风控}} {{第1关题材}} {{第2关买点}} {{第3关纪律}} {{市场基线}}
+   {{第-1关风控}} {{第1关题材}} {{第2关买点}} {{第3关纪律}} {{3日走势参考}}
    {{分布样本数}} {{分布优50}} {{分布中位}} {{分布差50}} {{分布尾部}}
    {{结论等级}} {{结论标题}} {{结论正文}} {{操作锚点}}
 ============================================================
@@ -43,18 +43,19 @@
         <span style="font-weight:800;min-width:110px;">第3关 纪律</span><span>ℹ️ 无模型背书不按模型票对待；14.65在15元压力下方，若坚持做须按短线1日纪律、小仓位</span>
       </div>
       <div style="display:flex;align-items:flex-start;gap:10px;padding:10px 12px;background:#fff4e5;border-left:3px solid #e07b20;border-radius:6px;font-size:13px;color:#222;">
-        <span style="font-weight:800;min-width:110px;">📐 市场基线</span><span>🔵 基线·中性（相似≥0.90/215样本，相对同期超额中位-0.13%、超额胜率49%｜仅参考不拦截）</span>
+        <span style="font-weight:800;min-width:110px;">📐 3日走势参考</span><span>🔵 上涨46% / 横盘17% / 下跌54%（超额上涨50% vs 同期基准45%，中位-0.47%，区间-3.12%~+2.60%）→ 市场基线·中性｜仅参考不拦截</span>
       </div>
     </div>
 
     <!-- 市场基线分布条（可选，有相似样本数据时放；2026-12-31 改超额口径） -->
     <div style="margin-top:14px;padding:12px 14px;background:#fafafa;border:1px solid #ddd;border-radius:8px;">
-      <div style="font-weight:700;color:#1a1a1a;margin-bottom:6px;">📊 5日收益分布（215个相似≥0.90样本）</div>
+      <div style="font-weight:700;color:#1a1a1a;margin-bottom:6px;">📊 3日走势概率占比（215个相似≥0.90样本·校准IC=-0.067/基准46.1%）</div>
       <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;font-size:13px;color:#222;">
-        <div>绝对中位 <b style="color:#444;">-0.37%</b></div>
-        <div>同期全市场中位 <b style="color:#444;">-0.82%</b></div>
-        <div>相对超额中位 <b style="color:#c62828;">-0.13%</b></div>
-        <div>超额胜率 <b>49%</b></div>
+        <div>上涨 <b style="color:#c62828;">46%</b></div>
+        <div>横盘(±1%) <b style="color:#444;">17%</b></div>
+        <div>下跌 <b style="color:#2e7d32;">54%</b></div>
+        <div>超额上涨 <b>50%</b>（同期全市场 <b>45%</b>）</div>
+        <div>3日中位 <b style="color:#444;">-0.47%</b></div>
       </div>
     </div>
 
