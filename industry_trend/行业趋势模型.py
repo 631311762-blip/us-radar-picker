@@ -1865,6 +1865,18 @@ def build_leader_push(blocks, meta):
     etf_th = meta.get("etf_themes", [])
     lines.append("   · ②最佳题材 %d 个（最多%d只）：%s" % (
         len(etf_th), LEADER_THEMES_TOP * LEADER_PER_THEME, "、".join(etf_th) if etf_th else "无"))
+    # 题材叙事段（2026-12-31 用户提出）：每个主导选题材挂「阶段/持续性/起因/证伪」
+    # 区分"广泛性非一日游"题材 vs 龙头独撑，避免把高潮分化当启动期追高。
+    if etf_th:
+        try:
+            sys.path.insert(0, os.path.join(REPO_ROOT, "common"))
+            import theme_narrative as _tn
+            for _t in etf_th[:LEADER_THEMES_TOP]:
+                _pl = _tn.push_line(_t)
+                if _pl:
+                    lines.append("     · 叙事：%s" % _pl)
+        except Exception as _e:
+            lines.append("     · (题材叙事加载失败: %s)" % str(_e)[:60])
     # 大阳线明细（新条件：展示实体与日期）
     _bd = meta.get("etf_detail") or {}
     _by = [t for t in etf_th if isinstance(_bd.get(t), dict) and "实体" in _bd[t]]
@@ -2405,6 +2417,17 @@ def build_daily_push(resonance_list=None, emphasized=None, stats=None,
         etf_th = meta.get("etf_themes", [])
         lines.append("   · ②题材缩量回踩后放量 %d 个%s" % (
             meta.get("etf_count", 0), ("：" + "、".join(etf_th[:8])) if etf_th else ""))
+        # 题材叙事段（2026-12-31 用户提出）：主导选题材挂「阶段/持续性/起因/证伪」
+        if etf_th:
+            try:
+                sys.path.insert(0, os.path.join(REPO_ROOT, "common"))
+                import theme_narrative as _tn
+                for _t in etf_th[:LEADER_THEMES_TOP]:
+                    _pl = _tn.push_line(_t)
+                    if _pl:
+                        lines.append("     · 叙事：%s" % _pl)
+            except Exception as _e:
+                lines.append("     · (题材叙事加载失败: %s)" % str(_e)[:60])
         if meta.get("radar_ok"):
             ths = meta.get("radar_themes", [])
             lines.append("   · ③题材雷达：现场扫描%s，启动题材 %d 个%s%s" % (
