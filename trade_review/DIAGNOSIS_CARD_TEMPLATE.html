@@ -15,10 +15,10 @@
 
  占位符清单：
    {{股票名称}} {{代码}} {{诊断类型}} {{日期时间}} {{现价行}}
-   {{第-1关风控}} {{第1关题材}} {{第2关买点}} {{第3关纪律}} {{3日走势参考}}
+   {{第-1关风控}} {{第1关题材}} {{第2关买点}} {{第3关纪律}}
    ⚠️ 第2关必须先跑 python3 common/check_six_models.py <代码> [日期] 核全六模型，
       写「六模型全无信号」或「命中：X版本」，严禁只跑前4个（E9）
-   {{分布样本数}} {{分布优50}} {{分布中位}} {{分布差50}} {{分布尾部}}
+   {{3日走势参考合并模块：互斥三段 红涨>1%/灰横盘±1%/绿跌<-1% 堆叠条+超额上涨+中位/四分位+校准注}}
    {{结论等级}} {{结论标题}} {{结论正文}} {{操作锚点}}
 ============================================================
 -->
@@ -44,21 +44,25 @@
       <div style="display:flex;align-items:flex-start;gap:10px;padding:10px 12px;background:#eef4f8;border-left:3px solid #1f4a6a;border-radius:6px;font-size:13px;color:#222;">
         <span style="font-weight:800;min-width:110px;">第3关 纪律</span><span>ℹ️ 无模型背书不按模型票对待；14.65在15元压力下方，若坚持做须按短线1日纪律、小仓位</span>
       </div>
-      <div style="display:flex;align-items:flex-start;gap:10px;padding:10px 12px;background:#fff4e5;border-left:3px solid #e07b20;border-radius:6px;font-size:13px;color:#222;">
-        <span style="font-weight:800;min-width:110px;">📐 3日走势参考</span><span>🔵 上涨46% / 横盘17% / 下跌54%（超额上涨50% vs 同期基准45%，中位-0.47%，区间-3.12%~+2.60%）→ 市场基线·中性｜仅参考不拦截</span>
-      </div>
     </div>
 
-    <!-- 市场基线分布条（可选，有相似样本数据时放；2026-12-31 改超额口径） -->
-    <div style="margin-top:14px;padding:12px 14px;background:#fafafa;border:1px solid #ddd;border-radius:8px;">
-      <div style="font-weight:700;color:#1a1a1a;margin-bottom:6px;">📊 3日走势概率占比（215个相似≥0.90样本·校准IC=-0.067/基准46.1%）</div>
-      <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;font-size:13px;color:#222;">
-        <div>上涨 <b style="color:#c62828;">46%</b></div>
-        <div>横盘(±1%) <b style="color:#444;">17%</b></div>
-        <div>下跌 <b style="color:#2e7d32;">54%</b></div>
-        <div>超额上涨 <b>50%</b>（同期全市场 <b>45%</b>）</div>
-        <div>3日中位 <b style="color:#444;">-0.47%</b></div>
+    <!-- 📐 3日走势参考 + 概率分布【合并模块·互斥三段】（2026-12-31 用户定稿）-->
+    <!-- 颜色：🔴涨>1% #c62828 ｜ ⚪横盘±1% #9e9e9e ｜ 🟢跌<-1% #2e7d32（A股红涨绿跌）；三段宽度之和=100% -->
+    <div style="margin-top:12px;padding:12px 14px;background:#fafafa;border:1px solid #ddd;border-radius:8px;">
+      <div style="font-weight:800;color:#1a1a1a;margin-bottom:8px;">📐 3日走势参考（互斥三段·215个相似≥0.90样本·仅参考不拦截）</div>
+      <div style="display:flex;height:26px;border-radius:5px;overflow:hidden;border:1px solid #999;font-size:12px;font-weight:800;color:#fff;line-height:26px;text-align:center;">
+        <div style="width:36%;background:#c62828;">涨 36%</div>
+        <div style="width:22%;background:#9e9e9e;">横 22%</div>
+        <div style="width:42%;background:#2e7d32;">跌 42%</div>
       </div>
+      <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-top:8px;font-size:13px;color:#222;">
+        <div><span style="color:#c62828;">■</span> 上涨(&gt;1%) <b style="color:#c62828;">36%</b></div>
+        <div><span style="color:#9e9e9e;">■</span> 横盘(±1%) <b style="color:#444;">22%</b></div>
+        <div><span style="color:#2e7d32;">■</span> 下跌(&lt;-1%) <b style="color:#2e7d32;">42%</b></div>
+        <div>超额上涨 <b>50%</b>（同期全市场 <b>45%</b>）</div>
+        <div>3日中位 <b>-0.47%</b> ｜ 四分位 <b>-3.12%~+2.60%</b></div>
+      </div>
+      <div style="font-size:11px;color:#555;margin-top:6px;">→ 市场基线·中性 ｜ 校准：&gt;0口径 IC=-0.067（基准46.1%），互斥三段仅作分布参考、不拦截</div>
     </div>
 
     <!-- 结论框：按 绿/黄/红 套边框与底色 -->

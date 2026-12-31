@@ -223,16 +223,20 @@ def predict(code, buy_date, window=WINDOW, sim_threshold=SIM_DEFAULT,
     # 避免把"全市场5日偏弱"错当成"这个形态看空"。
     mkt_base = {}
     mkt_base_up = {}
+    mkt_base_up_gt1 = {}
     for h in horizons:
         with np.errstate(divide="ignore", invalid="ignore"):
             fwd = (mat[h:, :] / mat[:-h, :] - 1.0) * 100.0
         b = np.full(mat.shape[0], np.nan, dtype=np.float64)
         u = np.full(mat.shape[0], np.nan, dtype=np.float64)
+        u1 = np.full(mat.shape[0], np.nan, dtype=np.float64)
         with np.errstate(all="ignore"):
             b[:mat.shape[0] - h] = np.nanmedian(fwd, axis=1)
             u[:mat.shape[0] - h] = (fwd > 0).mean(axis=1) * 100.0
+            u1[:mat.shape[0] - h] = (fwd > 1.0).mean(axis=1) * 100.0
         mkt_base[h] = b
         mkt_base_up[h] = u
+        mkt_base_up_gt1[h] = u1
 
     # 逐股票分批检索滑动窗口
     hits = []                     # (corr, code, end_i, f3, f5, e3, e5)
@@ -329,6 +333,8 @@ def predict(code, buy_date, window=WINDOW, sim_threshold=SIM_DEFAULT,
               if x[2] in di and np.isfinite(mkt_base[h][di[x[2]]])]
         bu = [float(mkt_base_up[h][di[x[2]]]) for x in hits
               if x[2] in di and np.isfinite(mkt_base_up[h][di[x[2]]])]
+        bu_gt1 = [float(mkt_base_up_gt1[h][di[x[2]]]) for x in hits
+                  if x[2] in di and np.isfinite(mkt_base_up_gt1[h][di[x[2]]])]
         if vals.size == 0:
             result[key] = {"n": 0}
             continue
@@ -371,13 +377,18 @@ def predict(code, buy_date, window=WINDOW, sim_threshold=SIM_DEFAULT,
             "avg_excess_ret": round(float(evals.mean()), 2) if evals.size else None,
             "median_excess_ret": round(float(np.median(evals)), 2) if evals.size else None,
             "excess_win_rate": round(float((evals > 0).mean() * 100), 1) if evals.size else None,
-            # 2026-12-31 用户核心诉求：未来3日走势方向与概率占比（绝对 + 相对同期超额）
-            "up_prob": round(win, 1),
-            "flat_prob": round(float(((vals >= -1) & (vals <= 1)).mean() * 100), 1),
-            "down_prob": round(float((vals < 0).mean() * 100), 1),
+            # 2026-12-31 用户定稿：互斥三段概率占比（涨>+1% / 横盘±1% / 跌<-1%，三者相加=100%）
+            # 兼容保留原 >0 口径字段 up_any_prob / down_any_prob 供历史校准对照
+            "up_prob": round(float((vals > 1.0).mean() * 100), 1),
+            "flat_prob": round(float(((vals >= -1.0) & (vals <= 1.0)).mean() * 100), 1),
+            "down_prob": round(float((vals < -1.0).mean() * 100), 1),
+            "up_any_prob": round(win, 1),
+            "down_any_prob": round(float((vals < 0).mean() * 100), 1),
             "excess_up_prob": round(float((evals > 0).mean() * 100), 1) if evals.size else None,
             "market_base_up_prob": round(float(np.mean(bu)), 1) if bu else None,
-            "up_prob_vs_base": round(win - float(np.mean(bu)), 1) if bu else None,
+            "market_base_up_gt1_prob": round(float(np.mean(bu_gt1)), 1) if bu_gt1 else None,
+            "up_prob_vs_base": round(float((vals > 1.0).mean() * 100) - float(np.mean(bu_gt1)), 1)
+                               if bu_gt1 else None,
         }
     # 判定主轴（2026-12-31 按用户要求改为【未来3日走势 + 概率占比】）：
     # 给出上涨/横盘/下跌占比 + 相对同期超额上涨概率 + 市场基线倾向；
@@ -395,8 +406,10 @@ def predict(code, buy_date, window=WINDOW, sim_threshold=SIM_DEFAULT,
         lean = "中性"
     result["baseline_lean"] = lean
     result["verdict"] = (
-        "市场基线·%s（3日超额上涨%.0f%% vs 同期基准%.0f%%，3日中位%+.2f%%；5日超额中位%+.2f%%/胜率%.0f%%）"
-        % (lean, eu3, d3.get("market_base_up_prob") or PROB_CALIBRATION["baseline_up3"],
+        "市场基线·%s（互斥三段 涨>1%% %.0f%% / 横盘±1%% %.0f%% / 跌<-1%% %.0f%%；"
+        "超额上涨%.0f%% vs 同期基准%.0f%%，3日中位%+.2f%%；5日超额中位%+.2f%%/胜率%.0f%%）"
+        % (lean, d3.get("up_prob", 0), d3.get("flat_prob", 0), d3.get("down_prob", 0),
+           eu3, d3.get("market_base_up_prob") or PROB_CALIBRATION["baseline_up3"],
            m3, e_med5, e_win5))
     result["verdict_role"] = "未来3日概率占比仅作参考、不拦截；校准实测IC=-0.067(基准46.1%)，不构成胜率预测"
     result["prob_calibration"] = PROB_CALIBRATION
@@ -424,21 +437,17 @@ def format_hint(r):
     raw = r.get("raw_samples")
     ns = ("%d(去重前%d)" % (r["samples"], raw)) if raw and raw != r["samples"] else str(r["samples"])
     cal = PROB_CALIBRATION
-    return ("📐 3日走势参考(前30日/相似≥%.2f/样本%s·仅参考不拦截)：\n"
-            "  未来3日 上涨%.0f%% / 横盘%.0f%% / 下跌%.0f%% ｜ 超额上涨%.0f%%（同期全市场上涨%.0f%%）"
-            "｜ 中位%+.2f%% 区间%+.2f%%~%+.2f%%\n"
-            "  未来5日 上涨%.0f%% / 横盘%.0f%% / 下跌%.0f%% ｜ 超额上涨%.0f%% ｜ 中位%+.2f%%"
-            "（同期全市场中位%+.2f%%）\n"
+    return ("📐 3日走势参考(前30日/相似≥%.2f/样本%s·互斥三段·仅参考不拦截)：\n"
+            "  🔴上涨(>1%%) %.0f%% ｜ ⚪横盘(±1%%) %.0f%% ｜ 🟢下跌(<-1%%) %.0f%%（合计100%%）\n"
+            "  超额上涨%.0f%%(同期全市场%.0f%%，同口径涨>1%%基准%.0f%%) ｜ 3日中位%+.2f%% 四分位区间%+.2f%%~%+.2f%%\n"
             "  → %s\n"
-            "  ⚠️ 校准：预测上涨概率与真实上涨率IC=%+.3f（基准%.1f%%），概率占比仅作分布参考"
+            "  ⚠️ 校准：>0口径预测上涨概率与真实上涨率IC=%+.3f（基准%.1f%%），互斥三段仅作分布参考、不拦截"
             % (r["sim_threshold"], ns,
                d3.get("up_prob", 0), d3.get("flat_prob", 0), d3.get("down_prob", 0),
                d3.get("excess_up_prob") or 0,
                d3.get("market_base_up_prob") or cal["baseline_up3"],
+               d3.get("market_base_up_gt1_prob") or 0,
                d3.get("median_ret", 0), d3.get("p25", 0), d3.get("p75", 0),
-               d5.get("up_prob", 0), d5.get("flat_prob", 0), d5.get("down_prob", 0),
-               d5.get("excess_up_prob") or 0, d5.get("median_ret", 0),
-               d5.get("market_base_ret") or 0,
                r.get("verdict", ""), cal["ic_up3"], cal["baseline_up3"]))
 
 
@@ -473,12 +482,12 @@ def main():
             d = r[key]
             b, w = d.get("best50", {}), d.get("worst50", {})
             print("  ── 未来%d日 ──" % h)
-            print("    走势概率占比: 上涨%.1f%% / 横盘(±1%%)%.1f%% / 下跌%.1f%% ｜ 超额上涨%.1f%%"
-                  "（同期全市场上涨%.1f%%，差%+.1f%%）" %
+            print("    互斥三段: 🔴涨>1%% %.1f%% / ⚪横盘±1%% %.1f%% / 🟢跌<-1%% %.1f%%（合计100%%）"
+                  " ｜ 超额上涨%.1f%%（同期全市场>0基准%.1f%%，同口径涨>1%%基准%.1f%%）" %
                   (d.get("up_prob", 0), d.get("flat_prob", 0), d.get("down_prob", 0),
                    d.get("excess_up_prob") or 0, d.get("market_base_up_prob") or 0,
-                   d.get("up_prob_vs_base") or 0))
-            print("    总样本: %d 个 ｜ 绝对 平均%+.2f%% 中位%+.2f%% 区间%+.2f%%~%+.2f%% 亏>3%%占%.1f%% ｜ 同期全市场中位%+.2f%%" %
+                   d.get("market_base_up_gt1_prob") or 0))
+            print("    总样本: %d 个 ｜ 绝对 平均%+.2f%% 中位%+.2f%% 四分位区间%+.2f%%~%+.2f%% 亏>3%%占%.1f%% ｜ 同期全市场中位%+.2f%%" %
                   (d.get("n", 0), d.get("avg_ret", 0), d.get("median_ret", 0),
                    d.get("p25", 0), d.get("p75", 0),
                    d.get("loss_rate", 0), d.get("market_base_ret") or 0))
