@@ -164,9 +164,15 @@ def main():
     with open(SEASON, 'w', encoding='utf-8') as f:
         json.dump(season, f, ensure_ascii=False, indent=1)
     print('季节性落盘: %s' % SEASON, flush=True)
-    # 核对最新日期
-    ds = sorted({b['d'] for t, i in cache.items() for b in i['bars'][-10:]})
+    # 核对最新日期（2026-12-31 修复：日期必须先 _norm_date 再排序——
+    #   混合格式时字符串排序 '2026-12-31' < '20261223'（'-'<'1'），
+    #   ds[-4:] 会显示无横杠旧残留，误导排查方向）
+    ds = sorted({_norm_date(b['d']) for t, i in cache.items() for b in i['bars'][-10:]})
     print('缓存最新交易日:', ds[-4:], flush=True)
+    _raw = [d for d in ({b['d'] for t, i in cache.items() for b in i['bars'][-10:]})
+            if len(str(d)) == 8 and str(d).isdigit()]
+    if _raw:
+        print('⚠️ %d 个概念仍为无横杠日期(沿用旧缓存残留，fetch未更新): %s' % (len(_raw), _raw[:5]), flush=True)
     print('失败%d: %s' % (len(fail), fail[:20]), flush=True)
 
 def refresh_cache():

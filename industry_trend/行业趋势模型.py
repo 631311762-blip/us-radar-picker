@@ -1590,6 +1590,32 @@ def leader_pipeline(radar=None, radar_ok=False, radar_err="", repo_root=None, mo
         month = datetime.now().month
     asof = asof or radar.get("asof") or _latest_market_date(repo_root)
 
+    # 题材行情缓存新鲜度核对（2026-12-31）：概念缓存若落后最新交易日≥3天（自然日），
+    #   ②信号与各闸将基于旧行情——刷新静默失败时（沿用旧缓存继续跑）必须显式告警，
+    #   否则连续空仓/题材陈旧都无从排查（12-25、12-29/30 两次实盘教训）。
+    cache_stale = None
+    try:
+        _cc = load_etf_cache() or {}
+        _cnt = {}
+        for _v in _cc.values():
+            _bs = _v.get("bars") or []
+            if _bs:
+                _d = _norm_date(_bs[-1].get("d", ""))
+                if _d:
+                    _cnt[_d] = _cnt.get(_d, 0) + 1
+        if _cnt:
+            _cache_end = max(_cnt, key=lambda k: _cnt[k])
+            if _cache_end < asof:
+                try:
+                    from datetime import datetime as _dt2
+                    _lag = (_dt2.strptime(asof, "%Y-%m-%d") - _dt2.strptime(_cache_end, "%Y-%m-%d")).days
+                except Exception:
+                    _lag = 0
+                if _lag >= 3:
+                    cache_stale = {"cache_end": _cache_end, "asof": asof, "lag_days": _lag}
+    except Exception:
+        pass
+
     # 三块题材集合
     season_set, season_detail = season_themes(month)
     # ②主导信号源（2026-12-23 用户定稿：默认放量大阳线后1日，可开关回退 实体≥6%大阳线后2日 / 回踩放量）
@@ -1888,6 +1914,7 @@ def leader_pipeline(radar=None, radar_ok=False, radar_err="", repo_root=None, mo
         "theme_sust": {t: theme_sust.get(t) for t in sorted(etf_set)},
         "theme_persist_up5": LEADER_THEME_PERSIST_UP5,
         "theme_breadth_min": LEADER_THEME_BREADTH_MIN,
+        "cache_stale": cache_stale,
         "cooldown_filtered": cd_filtered, "cooldown_days": LEADER_REPEAT_COOLDOWN,
         "cooldown_window": cd_window,
         "risk_filtered": risk_filtered, "failed_codes": sorted(failed_codes),
@@ -1919,6 +1946,11 @@ def build_leader_push(blocks, meta):
     lines.append("🎯【研判逻辑】②%s → 按预计未来收益分(收盘强/上影短/资金延续/广度，不追高)精选最佳%d题材、每题材≤%d只 → 只取龙头(领涨全剔除)；①历史强势·③雷达潜龙作加分标记(不豁免门槛；③蓄势预警已移除——与放量大阳线信号时间互斥永不触发)" % (
         _sig_name, LEADER_THEMES_TOP, LEADER_PER_THEME))
     etf_th = meta.get("etf_themes", [])
+    # 数据新鲜度告警（2026-12-31）：题材缓存落后最新交易日≥3天时显式标出
+    _stale = meta.get("cache_stale")
+    if _stale:
+        lines.append("⚠️【数据新鲜度】题材指数缓存截至 %s，最新交易日 %s（落后%d天）——②信号与各闸可能基于旧行情，今日结论降权参考" % (
+            _stale.get("cache_end"), _stale.get("asof"), _stale.get("lag_days", 0)))
     # 题材「持续性 + 广度」优先（2026-12-31 用户定稿）：原指标(②主导)提示的题材里，
     #   双达标（5日涨且≥3/5天上涨 + 提示日上涨占比≥50%）排在前面优先提出。
     _ts = meta.get("theme_sust") or {}
