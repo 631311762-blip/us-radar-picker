@@ -1,0 +1,95 @@
+{
+  "date": "2026-12-31",
+  "model": "powei",
+  "count": 1,
+  "picks": [
+    {
+      "code": "002553",
+      "name": "南方精工",
+      "close": 16.41,
+      "score": 12,
+      "board": "深市主板",
+      "raw": {
+        "code": "002553",
+        "name": "南方精工",
+        "board": "深市主板",
+        "close": 16.41,
+        "score": 12,
+        "support": 14.96,
+        "break_day": "2026-12-10",
+        "sig_day": "2026-12-29",
+        "age": 2,
+        "break_to_sig": 10,
+        "vol_ratio": 1.13,
+        "sig_chg": 5.38,
+        "excess": 5.13,
+        "sector_follow": false,
+        "r5": null,
+        "r10": null,
+        "r20": null,
+        "hold3_ret": null,
+        "model": "powei"
+      },
+      "theme": {
+        "code": "002553",
+        "themes": [
+          "ChatGPT概念",
+          "人工智能",
+          "物联网"
+        ],
+        "best_theme": "ChatGPT概念",
+        "is_leader": false,
+        "style": "中性",
+        "strong": false,
+        "theme_pct1": 5.05,
+        "theme_pct5": 0.59,
+        "theme_rank": 35,
+        "theme_leaders": [
+          {
+            "code": "002912",
+            "name": "中新赛克",
+            "pct1": 9.99,
+            "pct5": 43.82,
+            "streak": 3
+          },
+          {
+            "code": "600850",
+            "name": "电科数字",
+            "pct1": 10.03,
+            "pct5": 23.18,
+            "streak": 2
+          },
+          {
+            "code": "002212",
+            "name": "天融信",
+            "pct1": 9.97,
+            "pct5": 48.96,
+            "streak": 1
+          }
+        ],
+        "stock_pct1": 0.34,
+        "stock_pct5": -1.79,
+        "leader": {
+          "leader_code": "002912",
+          "leader_name": "中新赛克",
+          "leader_pct": 39.77,
+          "stock_pct": 1.02,
+          "gain_ratio": 0.03,
+          "dd_ratio": 1.01,
+          "corr": 0.13,
+          "label": "不同步",
+          "bad_follower": false
+        },
+        "bad_follower": false
+      }
+    }
+  ],
+  "dropped": [],
+  "extra": {},
+  "gate": {
+    "lixin": 804,
+    "universe": 4271,
+    "dropped": 0
+  },
+  "written_at": "2026-12-31T16:20:52+08:00"
+}

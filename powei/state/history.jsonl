@@ -1552,3 +1552,4 @@
 {"date": "2026-12-29", "model": "powei", "code": "002553", "name": "南方精工", "sig_day": "2026-12-29", "sig_close": 16.41, "support": 14.96, "break_to_sig": 10, "score": 18}
 {"date": "2026-12-29", "model": "powei", "code": "688615", "name": "合合信息", "sig_day": "2026-12-24", "sig_close": 96.57, "support": 90.97, "break_to_sig": 1, "score": 22}
 {"date": "2026-12-30", "model": "powei", "code": "002553", "name": "南方精工", "sig_day": "2026-12-29", "sig_close": 16.41, "support": 14.96, "break_to_sig": 10, "score": 15}
+{"date": "2026-12-31", "model": "powei", "code": "002553", "name": "南方精工", "sig_day": "2026-12-29", "sig_close": 16.41, "support": 14.96, "break_to_sig": 10, "score": 12}
