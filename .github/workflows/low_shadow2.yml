@@ -13,7 +13,8 @@ name: 低位上影模型2 每日流程
 #   · 回写采用与 yida/lotus/powei 相同的 fetch/rebase/push 3 次重试，并回写
 #     common/state（含 recommendations/low_shadow2 与 push_dedup 去重标记）。
 #
-# workflow_dispatch inputs：
+# 2026-12-31 用户要求暂停微信推送：config.json push.enabled=false（选股/台账照常，
+# 自动推送跳过）；恢复时把 push.enabled 设回 true。workflow_dispatch inputs：
 #   - force=true     : 强制推送（绕过时间窗与当日去重，紧急补发用；daily-four 透传）
 #   - push_only=true : 跳过前置层/选股/回写，只读指定日期台账补发微信（秒级）
 #   - date           : 配合 push_only，YYYY-MM-DD；留空取当日

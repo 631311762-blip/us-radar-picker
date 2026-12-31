@@ -40,7 +40,7 @@
     }
   },
   "push": {
-    "enabled": true,
+    "enabled": false,
     "channel": "pushplus",
     "fallback_on_failure": true,
     "empty_notice": true,
@@ -49,7 +49,7 @@
     "dedup_days": 10,
     "title_template": "低位上影模型2（低位栏） {date}（精选{n}只）",
     "template": "markdown",
-    "note": "收盘后把当日清单推送到微信。主通道 PushPlus（PUSHPLUS_TOKEN），失败/未配置时兜底 Server酱（SERVERCHAN_SENDKEY）；空仓也推一条状态通知，避免「没消息=没跑」的误判。enabled=false 一键关闭；--no-push 供本地复跑/回溯使用，不误发。异常全部吞掉，推送失败绝不影响选股与台账。2026-12-18 重新上线：与其他四大模型同流程——由 daily-four.yml 分别 dispatch 本模型独立 workflow，行情前置 ensure_market_fresh、运行 env 带 COMMON_OFFLINE=1/PUSH_FORCE，推送走 push_guard（工作日16:00-17:30 + 当日去重，PUSH_FORCE=1 强制绕过，发送成功后写去重标记）；--push-only --date 仍可手工补发。2026-12-18 用户要求「格式及标识参考破位模型」：正文改为无表格逐只一行（行业共振🔥 + 题材/强势标签 + 提示日/评分/收盘/上影/量比/60日位置）+【持仓跟进】历史跟踪（近10交易日、破位-5%剔除）+ 模型原始样本 + 操作策略；当日按评分Top6、近10交易日已推送过的不作为当日新推荐。",
+    "note": "收盘后把当日清单推送到微信。主通道 PushPlus（PUSHPLUS_TOKEN），失败/未配置时兜底 Server酱（SERVERCHAN_SENDKEY）；空仓也推一条状态通知，避免「没消息=没跑」的误判。enabled=false 一键关闭；--no-push 供本地复跑/回溯使用，不误发。异常全部吞掉，推送失败绝不影响选股与台账。2026-12-18 重新上线：与其他四大模型同流程——由 daily-four.yml 分别 dispatch 本模型独立 workflow，行情前置 ensure_market_fresh、运行 env 带 COMMON_OFFLINE=1/PUSH_FORCE，推送走 push_guard（工作日16:00-17:30 + 当日去重，PUSH_FORCE=1 强制绕过，发送成功后写去重标记）；--push-only --date 仍可手工补发。2026-12-18 用户要求「格式及标识参考破位模型」：正文改为无表格逐只一行（行业共振🔥 + 题材/强势标签 + 提示日/评分/收盘/上影/量比/60日位置）+【持仓跟进】历史跟踪（近10交易日、破位-5%剔除）+ 模型原始样本 + 操作策略；当日按评分Top6、近10交易日已推送过的不作为当日新推荐。2026-12-31 用户要求暂停微信推送：enabled=false，选股/台账照常，仅停自动推送；恢复时改回 true。",
     "added": "2026-11-16：该模型原为仓库 8 个模型中唯一无推送通道者，仅写台账，导致微信收不到清单。"
   },
   "score": {
@@ -146,6 +146,14 @@
       "to": "二分支OR：G=前1日振幅>=5%且评分>=95；B=前3日涨跌幅<=-7.3%且前1日量比>=0.8且前1日上影线>=0.5%",
       "reason": "用户：低位上影线模型2不适合实盘，结合提示日前1-3天开盘/上下影线/成交量设计最优策略并满足黄金样本（东山精密002384、欧陆通300870）。",
       "backtest": "2024-2026 n=304 胜率65.13% 净期望+3.86% t=6.87 正期望月21/27 6仓回撤-17.00% ✅；子区间n=271 胜率66.1% ✅；黄金2/2；±8%阈值扰动除评分下限下调2分外均通过。"
+    },
+    {
+      "date": "2026-12-31",
+      "field": "push.enabled",
+      "from": true,
+      "to": false,
+      "reason": "用户要求暂停低位上影线2微信推送；仅关闭推送层，选股/推荐台账/回测口径不变。config.push.enabled=false 后每日 workflow 仍扫描落台账，但 push_report/push_wechat 直接跳过；手工 --push-only 补发仍可 force 使用。恢复时将 enabled 设回 true。",
+      "backtest": "无选股口径变更；仅关闭自动微信推送。"
     }
   ],
   "策略版本": "低位上影模型2 V3（提示日前1-3日特征过滤，2026-12-19）",

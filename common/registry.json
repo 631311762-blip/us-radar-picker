@@ -21,7 +21,7 @@
       "label": "低位上影模型2（双栏拆分·低位栏）",
       "cmd": "python3 low_shadow2/low_shadow2_screener.py --mode review",
       "enabled": true,
-      "_note": "云端 /workspace/low_shadow_model 同口径（config.json+model_core.py），仅数据入口换共同前置层；与 low_shadow（严格上影线）为两个独立模型。"
+      "_note": "云端 /workspace/low_shadow_model 同口径（config.json+model_core.py），仅数据入口换共同前置层；与 low_shadow（严格上影线）为两个独立模型。2026-12-31 用户要求暂停微信推送：config.push.enabled=false，每日仍扫描并写台账，仅停自动推送；恢复时将 push.enabled 改回 true。"
     },
     {
       "name": "lingpei",
