@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-check_six_models.py —— 六大生产模型统一核查（2026-12-31 定稿）
+check_six_models.py —— 六大生产模型统一核查（2026-12-31 定稿，E11 修订）
 ================================================================================
 【铁律】每次个股诊断/买前备查/持仓复核，必须跑全六模型，缺一不可：
   1. 怡达 V3.1-3日确认      daily_yida.detect_confirmed              S+1开盘买→S+3收盘卖
@@ -11,8 +11,17 @@ check_six_models.py —— 六大生产模型统一核查（2026-12-31 定稿）
   5. 峨眉 V1.1             emei_model.detect_at                     T+1开盘买→T+5收盘卖
   6. 星环 V4a              xinghuan_model.detect_at                 T+1开盘买→T+3收盘卖
 
-口径：全按扣费 0.16% 收盘口径；任一模型命中即「有信号」，六模型全无才判「无信号」。
+口径：全按扣费 0.16% 收盘口径；任一模型**确认命中**即「有信号」，六模型全无才判「无信号」。
 严禁只跑其中 1~4 个就下「无模型信号」结论（防错 E6/E9）。
+
+【E11 双口径（2026-12-31 华蓝集团 301027 漏报后固化）】
+  · 破位 `detect` 只是基础事件池，「近3日新事件」≠ 生产确认信号：必须与
+    `detect_confirmed / detect_gapdown_washout / detect_focus2` 三确认分开。
+    三确认全 false 时只报「⚠️待确认基础事件」，不得计入命中、不得据此给买点。
+  · 星环等模型为「锚点 A → T=A+2 确认」，确认日可能早于核查日。除当日命中外，
+    必须严格回放前 5 个交易日，找出仍在 T+1~T+win 持有窗口内的**已确认信号**
+    （如 301027 星环 A=12-28 → T=12-30 确认 → 12-31 为 T+1 买点日），
+    避免「确认日已过、当日无新确认」造成漏报。
 
 用法：
   python3 common/check_six_models.py 300339                         # 行情末日收盘核查
@@ -46,6 +55,8 @@ WINDOWS = {
     "峨眉": "T+1开盘买→T+5收盘卖",
     "星环": "T+1开盘买→T+3收盘卖",
 }
+HOLD_DAYS = {"怡达": 3, "破位": 3, "奥雅": 3, "莲花": 3, "峨眉": 5, "星环": 3}
+ACTIVE_LOOKBACK = 5   # 严格回看前 N 个交易日，捕捉仍在持有窗口内的已确认信号
 
 
 class _BarsCtx:
@@ -70,6 +81,104 @@ def _brief(rec, keys):
     return str(rec)
 
 
+def _eval_models(bars, code, name, target, ctx=None):
+    """对截止 target 的 bars 做六模型**确认口径**判定（不含题材标识，严格因果）。"""
+    s = len(bars) - 1
+    models = {}
+
+    # 1 怡达 V3.1
+    r = yida.detect_confirmed(bars, code=code, s_idx=s)
+    models["怡达"] = {"version": "V3.1-3日确认", "hit": bool(r),
+                     "detail": _brief(r, ["signal", "confirm_T", "confirm_S", "confirm_branch", "buy"])}
+
+    # 2 破位 V3（全 4 函数；detect 基础事件与三确认严格分开，E11）
+    pbars = powei._norm(bars)
+    events = powei.detect(pbars, code=code, name=name)
+    latest_age = events[-1].get("age", 99) if events else None
+    pending = bool(events) and latest_age is not None and latest_age <= 3
+    per = {}
+    for fn in ["detect_confirmed", "detect_gapdown_washout", "detect_focus2"]:
+        rr = getattr(powei, fn)(pbars, **({"code": code, "name": name, "s_idx": s} if fn == "detect_confirmed"
+                                           else {"code": code, "name": name, "events": events}))
+        per[fn] = {"hit": bool(rr), "detail": _brief(rr, ["sig_day", "conf_T", "conf_S", "conf_branch", "age", "reason"])}
+    confirmed_hit = any(x["hit"] for x in per.values())
+    pending_event = None
+    if pending and not confirmed_hit:
+        ev = events[-1]
+        op = ev.get("op") or {}
+        pending_event = {
+            "sig_day": ev.get("sig_day"), "support": ev.get("support"),
+            "break_day": ev.get("break_day"), "age": ev.get("age"),
+            "sig_chg": ev.get("sig_chg"), "vol_ratio": ev.get("vol_ratio"),
+            "trigger": op.get("trigger"), "note": op.get("note"),
+        }
+    models["破位"] = {"version": "V3-3日确认(全4函数)", "hit": confirmed_hit, "detail": per,
+                     "pending_event": pending_event}
+
+    # 3 奥雅 V2.1
+    obars = [dict(b, last=b["close"]) for b in bars]
+    r = oya.detect_confirmed(code, obars, s)
+    models["奥雅"] = {"version": "V2.1-3日确认含强势延续", "hit": bool(r),
+                     "detail": _brief(r, ["signal", "conf_T_date", "conf_S_date", "conf_branch"])}
+
+    # 4 莲花 V4.3（含墓碑线出货 + V4.2 跌停精准拦截 + V4.3 B日量比≥1.1/振幅≤32%）
+    pctx = _BarsCtx(ctx, bars) if ctx is not None else None
+    r = lotus.scan_one(pctx, code, name) if pctx is not None else None
+    models["莲花"] = {"version": "V4.3双分支(含墓碑线/跌停拦截/B日量比≥1.1)", "hit": bool(r),
+                     "detail": _brief(r, ["B", "T", "branch", "body_tip", "vol_avg_B"])}
+
+    # 5 峨眉 V1.1（沪深300近20日基准严格按 target 截断）
+    hs, hs_date = emei_daily.hs300_ret20_at(target)
+    r = emei.detect_at(bars, code, name, hs)
+    models["峨眉"] = {"version": "V1.1", "hit": bool(r),
+                     "hs300_ret20": round(hs, 2) if hs is not None else None,
+                     "hs300_date": hs_date,
+                     "detail": _brief(r, ["B", "T", "gap", "hs_ret20"])}
+
+    # 6 星环 V4a
+    r = xinghuan.detect_at(bars, code=code, name=name, target=target)
+    models["星环"] = {"version": "V4a", "hit": bool(r),
+                     "detail": _brief(r, ["A", "T", "vol3_min", "anchor_date", "anchor", "signal",
+                                          "min_vol_ratio30", "period_high"])}
+    return models
+
+
+def _active_signals(bars, code, name, target, ctx, today_models):
+    """严格回放前 ACTIVE_LOOKBACK 个交易日，找出仍在 T+1~T+win 持有窗口内的已确认信号（E11）。"""
+    dates = [str(b["date"]) for b in bars]
+    if target not in dates:
+        return []
+    ti = dates.index(target)
+    out = []
+    seen_models = set()
+    for k in range(1, min(ACTIVE_LOOKBACK, ti) + 1):
+        if len(seen_models) == len(HOLD_DAYS):
+            break
+        d = dates[ti - k]
+        seg = [b for b in bars if b["date"] <= d]
+        if len(seg) < 20:
+            continue
+        dm = _eval_models(seg, code, name, d, ctx)
+        for m, win in HOLD_DAYS.items():
+            if m in seen_models or k > win or not dm[m]["hit"]:
+                continue
+            if today_models.get(m, {}).get("hit"):
+                seen_models.add(m)
+                continue
+            sell_idx = (ti - k) + win
+            out.append({
+                "model": m, "version": dm[m]["version"], "signal": d,
+                "buy_date": dates[ti - k + 1],
+                "sell_date": dates[sell_idx] if sell_idx < len(dates) else "T+%d（行情未到）" % win,
+                "held": "持有%d/%d日" % (k, win),
+                "detail": dm[m]["detail"],
+            })
+            seen_models.add(m)
+    # 按信号日倒序展示
+    out.sort(key=lambda x: x["signal"], reverse=True)
+    return out
+
+
 def check(code, name="", target=None, intraday=None):
     code = str(code).zfill(6)
     ctx = ModelContext("powei")
@@ -89,53 +198,12 @@ def check(code, name="", target=None, intraday=None):
     if not bars or bars[-1]["date"] != target:
         return {"ok": False, "error": "末日%s≠目标日%s（需补当日K线或--intraday）" % (bars[-1]["date"] if bars else "无", target),
                 "code": code, "target": target}
-    s = len(bars) - 1
-    pctx = _BarsCtx(ctx, bars)
     out = {"ok": True, "code": code, "name": name, "target": target,
-           "close": bars[-1]["close"], "models": {}, "windows": WINDOWS}
+           "close": bars[-1]["close"], "models": {}, "windows": WINDOWS,
+           "active_signals": []}
 
-    # 1 怡达 V3.1
-    r = yida.detect_confirmed(bars, code=code, s_idx=s)
-    out["models"]["怡达"] = {"version": "V3.1-3日确认", "hit": bool(r),
-                           "detail": _brief(r, ["signal", "confirm_T", "confirm_S", "confirm_branch", "buy"])}
-
-    # 2 破位 V3（全 4 函数）
-    pbars = powei._norm(bars)
-    events = powei.detect(pbars, code=code, name=name)
-    # detect 是基础事件池（历次破位事件仍在），仅近3日新事件算当前命中，避免历史旧事件误报
-    latest_age = events[-1].get("age", 99) if events else None
-    per = {"detect": {"hit": bool(events) and latest_age is not None and latest_age <= 3,
-                      "n": len(events),
-                      "latest": _brief(events[-1], ["sig_day", "age", "conf_S", "conf_branch"]) if events else None}}
-    for fn in ["detect_confirmed", "detect_gapdown_washout", "detect_focus2"]:
-        rr = getattr(powei, fn)(pbars, **({"code": code, "name": name, "s_idx": s} if fn == "detect_confirmed"
-                                           else {"code": code, "name": name, "events": events}))
-        per[fn] = {"hit": bool(rr), "detail": _brief(rr, ["sig_day", "conf_T", "conf_S", "conf_branch", "age", "reason"])}
-    out["models"]["破位"] = {"version": "V3-3日确认(全4函数)", "hit": any(x["hit"] for x in per.values()), "detail": per}
-
-    # 3 奥雅 V2.1
-    obars = [dict(b, last=b["close"]) for b in bars]
-    r = oya.detect_confirmed(code, obars, s)
-    out["models"]["奥雅"] = {"version": "V2.1-3日确认含强势延续", "hit": bool(r),
-                           "detail": _brief(r, ["signal", "conf_T_date", "conf_S_date", "conf_branch"])}
-
-    # 4 莲花 V4.3（含墓碑线出货 + V4.2 跌停精准拦截 + V4.3 B日量比≥1.1/振幅≤32%）
-    r = lotus.scan_one(pctx, code, name)
-    out["models"]["莲花"] = {"version": "V4.3双分支(含墓碑线/跌停拦截/B日量比≥1.1)", "hit": bool(r),
-                           "detail": _brief(r, ["B", "T", "branch", "body_tip", "vol_avg_B"])}
-
-    # 5 峨眉 V1.1（沪深300近20日基准严格按 target 截断）
-    hs, hs_date = emei_daily.hs300_ret20_at(target)
-    r = emei.detect_at(bars, code, name, hs)
-    out["models"]["峨眉"] = {"version": "V1.1", "hit": bool(r),
-                           "hs300_ret20": round(hs, 2) if hs is not None else None,
-                           "hs300_date": hs_date,
-                           "detail": _brief(r, ["B", "T", "gap", "hs_ret20"])}
-
-    # 6 星环 V4a
-    r = xinghuan.detect_at(bars, code=code, name=name, target=target)
-    out["models"]["星环"] = {"version": "V4a", "hit": bool(r),
-                           "detail": _brief(r, ["A", "T", "vol3_min", "anchor_date"])}
+    out["models"] = _eval_models(bars, code, name, target, ctx)
+    out["active_signals"] = _active_signals(bars, code, name, target, ctx, out["models"])
 
     # 7 流水线题材标识（统一用 theme_attr 标识系统：题材·R·涨段/退潮段直白标签·强弱势）
     try:
@@ -154,7 +222,11 @@ def check(code, name="", target=None, intraday=None):
         out["theme_tag"] = {"error": str(_e)}
 
     out["any_hit"] = [k for k, v in out["models"].items() if v["hit"]]
+    out["pending_events"] = [k for k, v in out["models"].items() if v.get("pending_event")]
     out["conclusion"] = ("有信号：" + "/".join(out["any_hit"])) if out["any_hit"] else "六模型全无信号"
+    if out["active_signals"]:
+        out["conclusion"] += "；持有窗口内已确认：" + "/".join(
+            "%s(%s确认)" % (x["model"], x["signal"][5:]) for x in out["active_signals"])
     return out
 
 
@@ -182,8 +254,18 @@ def main():
         print("❌", r.get("error"))
         return 1
     for k, v in r["models"].items():
-        print("  %-4s %-28s %s  %s" % (k, v["version"], "🟢命中" if v["hit"] else "⚪无信号",
-                                       json.dumps(v["detail"], ensure_ascii=False)[:220]))
+        extra = ""
+        if v.get("pending_event"):
+            pe = v["pending_event"]
+            extra = "  ⚠️待确认基础事件(%s %s，%s，非生产信号)" % (
+                pe.get("sig_day"), pe.get("trigger") or "-", pe.get("note") or "-")
+        print("  %-4s %-28s %s  %s%s" % (k, v["version"], "🟢命中" if v["hit"] else "⚪无信号",
+                                         json.dumps(v["detail"], ensure_ascii=False)[:220], extra))
+    if r["active_signals"]:
+        print("⏳ 持有窗口内已确认信号（E11 回溯前5交易日）：")
+        for x in r["active_signals"]:
+            print("   %s %s｜%s确认 买点%s开盘 → %s收盘卖｜%s" % (
+                x["model"], x["version"], x["signal"], x["buy_date"], x["sell_date"], x["held"]))
     tt = r.get("theme_tag") or {}
     if tt.get("text"):
         print("🏷️ 题材标识：%s ｜ 定位=%s ｜ 爆发超额=%s 退潮超额=%s" % (

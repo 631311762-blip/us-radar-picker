@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""星环模型 · 每日选股（V3 双黄金·结构版）
+"""星环模型 · 每日选股（V4a 双黄金·结构版，版本读取 xinghuan_model.VERSION）
 
 统一接入 common/kit.py：
   · 样本池：common/state/universe.json（已剔除 ST/立信/监管/次新）
@@ -126,13 +126,14 @@ def build_push(target, picks, seg2, universe_n, stale, cfg):
             x["code"], x.get("name", ""), str(x.get("signal", ""))[5:],
             x.get("buy", 0.0), tag, x.get("ret", 0.0)))
     lines.append("")
-    foot = ("📌【星环模型 V3】锚点A=长上影(阳阴均可) → T=A+2 放量确认提示 ｜ T+1开盘买 → T+3收盘卖 ｜ "
-            "扣费0.16%% ｜ 全市场233条胜率%s%%/净期望%+.2f%%/t=%s/正期望月%s/6仓回撤%s%%（六项达标·评分卡8/8）"
-            % (ev.get("win", 0), ev.get("exp_net", 0), ev.get("t_stat", 0),
-               ev.get("positive_months", ""), ev.get("max_drawdown_6slot", 0)))
+    foot = ("📌【星环模型 %s】锚点A=长上影(阳阴均可) → T=A+2 放量确认提示 ｜ T+1开盘买 → T+3收盘卖 ｜ "
+            "扣费0.16%% ｜ 全市场%s条胜率%s%%/净期望%+.2f%%/t=%s/正期望月%s/6仓回撤%s%%（评分卡%s）"
+            % (xh.VERSION, ev.get("samples", "-"), ev.get("win", 0), ev.get("exp_net", 0),
+               ev.get("t_stat", 0), ev.get("positive_months", ""),
+               ev.get("max_drawdown_6slot", 0), ev.get("scorecard", "-")))
     lines.append(foot)
     lines.append("⚠️非投资建议")
-    title = "星环模型 V3 %s · 新提示%d 跟踪中%d" % (mmdd, len(picks), len(seg2))
+    title = "星环模型 %s %s · 新提示%d 跟踪中%d" % (xh.VERSION, mmdd, len(picks), len(seg2))
     return title, "\n".join(lines)
 
 
