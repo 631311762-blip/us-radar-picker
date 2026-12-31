@@ -1,0 +1,11 @@
+{
+  "unit": "手",
+  "mode": "last_10_days",
+  "apply": false,
+  "checked_days": 10,
+  "fixed_days": 0,
+  "fixed_rows": 0,
+  "bad_days": [],
+  "problems": [],
+  "ok": true
+}

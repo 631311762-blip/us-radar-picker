@@ -1,0 +1,130 @@
+{
+  "date": "2026-12-31",
+  "model": "yida",
+  "count": 1,
+  "picks": [
+    {
+      "code": "603221",
+      "name": "爱丽家居",
+      "close": 14.68,
+      "score": 4.65,
+      "board": "沪市主板",
+      "raw": {
+        "code": "603221",
+        "pattern": "platform",
+        "d1": "2026-12-25",
+        "signal": "2026-12-31",
+        "buy": 14.68,
+        "entry_day": "",
+        "pending": true,
+        "d1_chg": 10.0,
+        "d2_vol_ratio": 1.09,
+        "decline": -48.8,
+        "vol_mult": 4.65,
+        "cv": 4.5,
+        "tier": 1,
+        "fake_break": true,
+        "d0_limit_up": false,
+        "d1_baoyin": false,
+        "plat_cv": 1.8,
+        "plat_low": 14.14,
+        "giveback": 0.0,
+        "break_line": 18.04,
+        "shrink_line": 146488,
+        "hold_days": 3,
+        "exit_reason": null,
+        "exit_day": null,
+        "held_days": 0,
+        "ret5": null,
+        "hmax": 0.0,
+        "hit": false,
+        "confirm_T": "2026-12-28",
+        "confirm_S": "2026-12-31",
+        "confirm_branch": "B1",
+        "conf_gap1": -6.16,
+        "conf_gap2": -4.75,
+        "conf_gap3": -5.28,
+        "conf_body1": 14.13,
+        "conf_body2": -5.51,
+        "conf_body3": -4.8,
+        "conf_upper1": 2.9,
+        "conf_lower2": 0.0,
+        "conf_lower3": 0.18,
+        "conf_cl1": 0.846,
+        "conf_cl2": 0.0,
+        "conf_cl3": 0.026,
+        "conf_amp2": 6.63,
+        "conf_vr1": 1.12,
+        "conf_vr2": 0.71,
+        "conf_vr3": 0.96,
+        "name": "爱丽家居",
+        "score": 4.65,
+        "close": 14.68,
+        "board": "沪市主板",
+        "prev1_vol": 3.51,
+        "r21": 1.09,
+        "score_p": 0.6427,
+        "rank_in_day": 1,
+        "in_top6": true
+      },
+      "theme": {
+        "code": "603221",
+        "themes": [
+          "人民币贬值受益"
+        ],
+        "best_theme": "人民币贬值受益",
+        "is_leader": false,
+        "style": "弱势题材",
+        "strong": false,
+        "theme_pct1": 2.06,
+        "theme_pct5": -3.61,
+        "theme_rank": 277,
+        "theme_leaders": [
+          {
+            "code": "300017",
+            "name": "网宿科技",
+            "pct1": 19.99,
+            "pct5": 22.5,
+            "streak": 1
+          },
+          {
+            "code": "603993",
+            "name": "洛阳钼业",
+            "pct1": 10.03,
+            "pct5": 6.87,
+            "streak": 1
+          },
+          {
+            "code": "001326",
+            "name": "联域股份",
+            "pct1": 10.0,
+            "pct5": 6.62,
+            "streak": 1
+          }
+        ],
+        "stock_pct1": -9.83,
+        "stock_pct5": -13.95,
+        "leader": {
+          "leader_code": "300017",
+          "leader_name": "网宿科技",
+          "leader_pct": 31.66,
+          "stock_pct": 1.8,
+          "gain_ratio": 0.06,
+          "dd_ratio": 7.54,
+          "corr": -0.41,
+          "label": "不同步",
+          "bad_follower": false
+        },
+        "bad_follower": false
+      }
+    }
+  ],
+  "dropped": [],
+  "extra": {},
+  "gate": {
+    "lixin": 804,
+    "universe": 4271,
+    "dropped": 0
+  },
+  "written_at": "2026-12-31T16:11:14+08:00"
+}
