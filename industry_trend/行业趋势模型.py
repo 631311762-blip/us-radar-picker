@@ -1904,6 +1904,15 @@ def leader_pipeline(radar=None, radar_ok=False, radar_err="", repo_root=None, mo
     blocks = sorted(best.values(), key=lambda x: (
         -x.get("exp_score", 0), -len(x["bonus"]), -x["up"]))
 
+    # ===== 题材观察榜（2027-01-01 用户定稿）：⭐大阳线 + 📈渐进启动，每题材前二龙头
+    #       （标识 + 前置层校验），纯题材视角展示，与【⭐龙头】推荐段（过全部闸）并行 =====
+    try:
+        theme_board = _theme_board(asof, etf_set, etf_detail, cm, members, pool,
+                                   _excl_cache, name_map, _PR, leader_codes, repo_root)
+    except Exception as e:
+        print("[leader] 题材榜构建失败: %s" % str(e)[:80], file=sys.stderr)
+        theme_board = []
+
     meta = {
         "asof": asof, "market_date": asof,
         "season_month": month, "season_themes": sorted(season_set),
@@ -1929,6 +1938,7 @@ def leader_pipeline(radar=None, radar_ok=False, radar_err="", repo_root=None, mo
         "theme_persist_up5": LEADER_THEME_PERSIST_UP5,
         "theme_breadth_min": LEADER_THEME_BREADTH_MIN,
         "cache_stale": cache_stale,
+        "theme_board": theme_board,
         "cooldown_filtered": cd_filtered, "cooldown_days": LEADER_REPEAT_COOLDOWN,
         "cooldown_window": cd_window,
         "risk_filtered": risk_filtered, "failed_codes": sorted(failed_codes),
@@ -1949,6 +1959,145 @@ def leader_pipeline(radar=None, radar_ok=False, radar_err="", repo_root=None, mo
         pass
     meta["season_week"] = sw
     return blocks, meta
+
+
+def _progressive_themes(asof, max_n=6):
+    """📈渐进启动题材（2027-01-01 用户定稿）：题材近5日涨3~10% 且 近5日上涨≥3/5天
+    且 近20日涨幅<15%（不追高） 且 当日非放量大阳线（大阳线题材另列⭐）。"""
+    try:
+        cache = load_etf_cache() or {}
+    except Exception:
+        return []
+    out = []
+    for t, info in cache.items():
+        bars = info.get("bars") or []
+        if len(bars) < 25:
+            continue
+        ds = [_norm_date(b.get("d", "")) for b in bars]
+        i = None
+        for k in range(len(ds) - 1, max(-1, len(ds) - 10), -1):
+            if ds[k] <= asof:
+                i = k
+                break
+        if i is None or i < 20:
+            continue
+        c_i = float(bars[i].get("c") or 0); o_i = float(bars[i].get("o") or 0)
+        v_i = float(bars[i].get("v") or 0)
+        if c_i <= 0 or o_i <= 0 or v_i <= 0:
+            continue
+        body = (c_i - o_i) / o_i * 100
+        v3 = [float(bars[i - k].get("v") or 0) for k in (1, 2, 3)]
+        v3 = [x for x in v3 if x > 0]
+        if not v3:
+            continue
+        if body >= 4 and v_i / (sum(v3) / len(v3)) >= BIGYANG_VOL_MULT:
+            continue          # 大阳线题材已由②信号覆盖
+        c5 = float(bars[i - 5].get("c") or 0)
+        c20 = float(bars[i - 20].get("c") or 0)
+        if c5 <= 0 or c20 <= 0:
+            continue
+        r5 = (c_i / c5 - 1) * 100
+        r20 = (c_i / c20 - 1) * 100
+        up5 = sum(1 for j in range(i - 4, i + 1)
+                  if float(bars[j].get("c") or 0) > float(bars[j - 1].get("c") or 0))
+        if r5 < 3 or r5 > 10 or r20 >= 15 or up5 < 3:
+            continue
+        out.append({"theme": t, "r5": round(r5, 2), "updays5": up5 * 20.0, "data_day": ds[i]})
+    out.sort(key=lambda x: -x["r5"])
+    return out[:max_n]
+
+
+def _theme_board(asof, etf_set, etf_detail, cm, members, pool, excl_cache,
+                 name_map, _PR, leader_codes, repo_root,
+                 max_board=10, prog_n=6):
+    """题材观察榜：每题材前二龙头（标识 + 前置层校验），纯展示不动推荐逻辑。"""
+    import theme_attr as _TA
+    board = []
+    seen = set()
+    for t in sorted(etf_set):
+        d = etf_detail.get(t) or {}
+        board.append({"theme": t, "tag": "⭐大阳线", "detail": d})
+        seen.add(t)
+    for it in _progressive_themes(asof, prog_n):
+        if it["theme"] in seen or len(board) >= max_board:
+            continue
+        board.append({"theme": it["theme"], "tag": "📈渐进",
+                      "r5": it["r5"], "updays5": it["updays5"], "data_day": it["data_day"]})
+        seen.add(it["theme"])
+    for it in board[:max_board]:
+        t = it["theme"]
+        cs = (members.get(t) or {}).get("codes", [])
+        series = {}; vrs = {}; feats = {}
+        for c in cs:
+            try:
+                bars = cm.load_bars(c, end=asof, count=30)
+            except Exception:
+                bars = None
+            if not bars or len(bars) < 2:
+                continue
+            series[c] = {str(b["date"])[:10]: float(b["close"]) for b in bars}
+            bb = bars[-2:]
+            v1 = float(bb[1].get("volume") or 0); v0 = float(bb[0].get("volume") or 0)
+            if v1 > 0 and v0 > 0:
+                vrs[c] = v1 / v0
+            tt, pv = bb[1], bb[0]
+            try:
+                tip = (float(tt["close"]) / float(pv["close"]) - 1) * 100 if float(pv["close"]) > 0 else 0
+                sh = (float(tt.get("high", tt["close"])) - max(float(tt["open"]), float(tt["close"]))) / float(tt["close"]) * 100
+                cp = (float(tt["close"]) - float(tt.get("low", tt["close"]))) / (float(tt.get("high", tt["close"])) - float(tt.get("low", tt["close"]))) * 100 if float(tt.get("high", tt["close"])) > float(tt.get("low", tt["close"])) else 50.0
+                feats[c] = {"tip_chg": round(tip, 1), "up_shadow": round(sh, 1),
+                            "close_pos": round(cp, 1), "up_streak": 0}
+            except Exception:
+                pass
+        if not series:
+            it["leaders"] = []
+            continue
+        common = set.intersection(*[set(x) for x in series.values()])
+        eq = {}
+        for d0 in common:
+            vals = [s[d0] for s in series.values() if s.get(d0, 0) > 0]
+            if vals:
+                eq[d0] = float(np.mean(vals))
+        cands = []
+        for c, da in series.items():
+            seg = _TA._seg(da, eq)
+            if not seg:
+                continue
+            lab = _TA.plain_label(seg["up"], seg["dn"]).split("·")
+            us = lab[0] if lab else ""
+            ds2 = lab[1] if len(lab) > 1 else ""
+            if ds2 == "退潮跌多":
+                continue
+            cands.append((c, seg["up"], seg["dn"], us, ds2))
+        ups = sorted([x[1] for x in cands], reverse=True)
+        if ups:
+            _k = max(1, min(int(np.ceil(len(ups) * LEADER_REL_PCT)), len(ups)))
+            _cut = max(ups[_k - 1], LEADER_REL_MIN)
+            cands = [x for x in cands if x[1] >= _cut]
+        cands.sort(key=lambda x: -x[1])
+        leaders = []
+        for c, up, dn, us, ds2 in cands[:2]:
+            vr = vrs.get(c)
+            if vr is None:
+                vtag = "量比?"
+            elif LEADER_VOL_RATIO_MIN <= vr < LEADER_VOL_SPIKE_MAX:
+                vtag = "量比%.1f✓" % vr
+            elif vr < LEADER_VOL_RATIO_MIN:
+                vtag = "量比%.1f⚠️缩量" % vr
+            else:
+                vtag = "量比%.1f⚠️爆量" % vr
+            diag = _PR.diagnose_tip_day(feats.get(c, {})) if _PR else []
+            inpool = c in pool
+            leaders.append({
+                "code": c, "name": name_map.get(c, ""),
+                "us": us, "up": round(up, 1), "ds": ds2, "vtag": vtag,
+                "risk": "；".join(diag),
+                "qilong": c in leader_codes,
+                "inpool": inpool,
+                "pool_reason": "" if inpool else _non_pool_reason(c, repo_root, excl_cache),
+            })
+        it["leaders"] = leaders
+    return board[:max_board]
 
 
 def build_leader_push(blocks, meta):
@@ -2012,6 +2161,35 @@ def build_leader_push(blocks, meta):
             _v = ("·量比%.1f倍" % _it["量比"]) if _it.get("量比") else ""
             _parts.append("%s(实体%+.1f%%%s@%s)" % (t, _it["实体"], _v, _it["大阳线日"][5:]))
         lines.append("   · ②大阳线明细：" + "；".join(_parts[:LEADER_THEMES_TOP]))
+    # 题材观察榜（2027-01-01 用户定稿）：⭐大阳线+📈渐进题材 × 每题材前二龙头（标识+前置层）
+    _tb = meta.get("theme_board") or []
+    if _tb:
+        lines.append("📋【题材榜】⭐大阳线启动/📈渐进启动 · 每题材前二龙头(标识+前置层校验)：")
+        for _it in _tb:
+            _head = "   · %s %s" % (_it.get("tag", ""), _it["theme"])
+            if _it.get("detail"):
+                _d = _it["detail"]
+                _head += " 大阳线日%s·实体%+.1f%%%s" % (
+                    str(_d.get("大阳线日", ""))[5:], _d.get("实体", 0),
+                    ("·量能延续%.2f" % _d["量能延续"]) if _d.get("量能延续") else "")
+            elif _it.get("r5") is not None:
+                _head += " 5日%+.1f%%·%d/5天涨" % (_it["r5"], int(round((_it.get("updays5") or 0) / 20.0)))
+            lines.append(_head)
+            if not _it.get("leaders"):
+                lines.append("     (题材内暂无达标龙头)")
+                continue
+            for _i2, _L in enumerate(_it["leaders"], 1):
+                _seg2 = "%s·超额%+.1f%%·%s" % (_L["us"], _L["up"], _L["ds"])
+                _pool2 = "前置池✓" if _L.get("inpool") else "⚠️非前置池(%s)" % (_L.get("pool_reason") or "待查")
+                _ext = []
+                if _L.get("qilong"):
+                    _ext.append("③雷达潜龙")
+                if _L.get("risk"):
+                    _ext.append("⚠️%s" % _L["risk"])
+                lines.append("     %d. %s(%s) ｜ %s·%s ｜ %s%s" % (
+                    _i2, _L["name"] or _L["code"], _L["code"], _seg2, _L["vtag"],
+                    _pool2, (" ｜ " + "+".join(_ext)) if _ext else ""))
+        lines.append("")
     season_th = meta.get("season_themes", [])
     if season_th:
         lines.append("   · ①历史强势(加分)：%s" % "、".join(season_th[:8]))
