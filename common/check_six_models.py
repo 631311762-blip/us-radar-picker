@@ -7,7 +7,7 @@ check_six_models.py —— 六大生产模型统一核查（2026-12-31 定稿）
   1. 怡达 V3.1-3日确认      daily_yida.detect_confirmed              S+1开盘买→S+3收盘卖
   2. 破位 V3-3日确认        run.detect + 3个 detect_*（共4函数）      S+1开盘买→S+3收盘卖
   3. 奥雅 V2.1-3日确认含强势延续 oya_model.detect_confirmed          S+1开盘买→S+3收盘卖
-  4. 莲花 V4.1 双分支       daily_lotus.scan_one（含墓碑线/跌停拦截） T+1开盘买→T+3收盘卖
+  4. 莲花 V4.3 双分支       daily_lotus.scan_one（含墓碑线/跌停拦截/B日量比≥1.1） T+1开盘买→T+3收盘卖
   5. 峨眉 V1.1             emei_model.detect_at                     T+1开盘买→T+5收盘卖
   6. 星环 V4a              xinghuan_model.detect_at                 T+1开盘买→T+3收盘卖
 
@@ -119,9 +119,9 @@ def check(code, name="", target=None, intraday=None):
     out["models"]["奥雅"] = {"version": "V2.1-3日确认含强势延续", "hit": bool(r),
                            "detail": _brief(r, ["signal", "conf_T_date", "conf_S_date", "conf_branch"])}
 
-    # 4 莲花 V4.1（含墓碑线出货 + V4.2 前3日跌停拦截）
+    # 4 莲花 V4.3（含墓碑线出货 + V4.2 跌停精准拦截 + V4.3 B日量比≥1.1/振幅≤32%）
     r = lotus.scan_one(pctx, code, name)
-    out["models"]["莲花"] = {"version": "V4.1双分支(含墓碑线/跌停拦截)", "hit": bool(r),
+    out["models"]["莲花"] = {"version": "V4.3双分支(含墓碑线/跌停拦截/B日量比≥1.1)", "hit": bool(r),
                            "detail": _brief(r, ["B", "T", "branch", "body_tip", "vol_avg_B"])}
 
     # 5 峨眉 V1.1（沪深300近20日基准严格按 target 截断）
