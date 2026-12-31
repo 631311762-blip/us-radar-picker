@@ -137,6 +137,22 @@ def check(code, name="", target=None, intraday=None):
     out["models"]["星环"] = {"version": "V4a", "hit": bool(r),
                            "detail": _brief(r, ["A", "T", "vol3_min", "anchor_date"])}
 
+    # 7 流水线题材标识（统一用 theme_attr 标识系统：题材·R·涨段/退潮段直白标签·强弱势）
+    try:
+        import theme_attr as _ta
+        _tags = _ta.display_tag_codes([code], date=target) or {}
+        _dets = _ta.detail_codes([code], date=target) or {}
+        _d = _dets.get(code) or {}
+        out["theme_tag"] = {
+            "text": _tags.get(code, ""),
+            "theme": _d.get("题材"), "corr": _d.get("相关"),
+            "role": _d.get("定位"), "style": _d.get("风格"),
+            "up_excess": _d.get("爆发超额"), "dn_excess": _d.get("退潮超额"),
+            "label": _d.get("标签"),
+        }
+    except Exception as _e:
+        out["theme_tag"] = {"error": str(_e)}
+
     out["any_hit"] = [k for k, v in out["models"].items() if v["hit"]]
     out["conclusion"] = ("有信号：" + "/".join(out["any_hit"])) if out["any_hit"] else "六模型全无信号"
     return out
@@ -168,6 +184,10 @@ def main():
     for k, v in r["models"].items():
         print("  %-4s %-28s %s  %s" % (k, v["version"], "🟢命中" if v["hit"] else "⚪无信号",
                                        json.dumps(v["detail"], ensure_ascii=False)[:220]))
+    tt = r.get("theme_tag") or {}
+    if tt.get("text"):
+        print("🏷️ 题材标识：%s ｜ 定位=%s ｜ 爆发超额=%s 退潮超额=%s" % (
+            tt["text"], tt.get("role"), tt.get("up_excess"), tt.get("dn_excess")))
     print("→ 结论：%s" % r["conclusion"])
     print("口径：%s" % " / ".join("%s %s" % (k, v) for k, v in WINDOWS.items()))
     return 0
