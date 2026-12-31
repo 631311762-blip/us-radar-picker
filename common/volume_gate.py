@@ -163,12 +163,11 @@ def check_bars(bars, label="", auto_fix=False):
         if cc > 0:
             prev_c = cc
             seen += 1
+    pct_share = len(out["pct_warn"]) / max(out["checked"], 1)
     if pct_share > PCT_WARN_MAX_SHARE:
         if len(out["problems"]) < 6:
             out["problems"].append("涨跌幅越界 %d 行（如 %s）——疑似坏数据"
                                    % (len(out["pct_warn"]), out["pct_warn"][:2]))
-
-    pct_share = len(out["pct_warn"]) / max(out["checked"], 1)
     out["ok"] = (out["suspect_rows"] == 0 and
                  (auto_fix or out["fixed_rows"] == 0) and
                  pct_share <= PCT_WARN_MAX_SHARE)
