@@ -50,6 +50,30 @@ class TestVolumeGate(unittest.TestCase):
         self.assertFalse(r["ok"])
         self.assertEqual(r["suspect_rows"], 2)
 
+    def test_pct_boundary_warn_not_block_for_few(self):
+        # 次新股/除权造成的个别越界：只 warn，不阻断
+        bars = [{"date": "2026-01-%02d" % i, "close": 10.0,
+                 "volume": 10000.0, "turnover": 10000000.0}
+                for i in range(1, 11)]
+        r = vg.check_bars(bars)
+        self.assertTrue(r["ok"])
+
+    def test_pct_boundary_blocks_massive_bad_rows(self):
+        # 缺日/坏行造成大面积假超边界：必须判失败
+        bars = [{"date": "2026-01-%02d" % i, "close": 10.0,
+                 "volume": 10000.0, "turnover": 10000000.0}
+                for i in range(1, 11)]
+        for b in bars[7:]:
+            b["close"] = 7.0  # 连续假跳变 -30%
+        r = vg.check_bars(bars)
+        self.assertFalse(r["ok"])
+        self.assertTrue(r["pct_warn"])
+
+    def test_bse_920_limit_is_30(self):
+        self.assertEqual(vg.limit_pct("920001"), 30.0)
+        self.assertEqual(vg.limit_pct("300044"), 20.0)
+        self.assertEqual(vg.limit_pct("002912"), 10.0)
+
     def test_store_gate_blocks_bad_shard(self):
         with tempfile.TemporaryDirectory() as td:
             d = os.path.join(td, "2026")
