@@ -42,7 +42,7 @@ LOAD_END = "2026-12-30"
 YEARS = 2.55
 SLOTS = 6
 FEE = spec.FEE
-N_TRIALS = 30          # 本轮最终阈值候选对比次数（多重检验校正披露）
+N_TRIALS = 38          # 本轮放宽试验对比的阈值组合数（多重检验校正披露）
 N_PARAMS = emei.N_PARAMS
 
 EXAMPLES = [
