@@ -7,5 +7,6 @@
   "fixed_rows": 0,
   "bad_days": [],
   "problems": [],
-  "ok": true
+  "ok": true,
+  "pct_bad": 0
 }
