@@ -377,12 +377,17 @@ def validate_statistics(samples, hold_days=3):
     st = _stats([{"ret": x} for x in r])
 
     # 1) 单笔收益必须在板块涨跌停理论边界内（防数据错误/前视）
+    # 2026-12-31 修正：买入价为 T+1 开盘价，T+1 开盘可在 ±L 内跳空，
+    # 故理论上限 = (1+L)^hold_days/(1-L) - 1（最极端：T+1 跌停开盘后连板），
+    # 下限 = (1-L)^hold_days/(1+L) - 1（最极端：T+1 涨停开盘后连跌）。
+    # 旧式 ((1+L)^3-1) 以信号日收盘起算，会误杀「T+1 低开买入+三连板」的
+    # 真实样本（如 600371 万向德农 2026-08-24：低开 7.72→10.49，+35.72%）。
     over = []
     for s in samples:
         ret = float(s.get("ret", 0.0))
         L = _limit_pct(s.get("code"))
-        max_ret = ((1 + L) ** hold_days - 1) * 100
-        min_ret = ((1 - L) ** hold_days - 1) * 100 - FEE * 100
+        max_ret = ((1 + L) ** hold_days / (1 - L) - 1) * 100
+        min_ret = ((1 - L) ** hold_days / (1 + L) - 1) * 100 - FEE * 100
         if ret > max_ret + 0.5 or ret < min_ret - 0.5:
             over.append({"code": s.get("code", ""), "signal": s.get("signal", ""),
                          "ret": round(ret, 2), "limit_pct": L * 100,
