@@ -43,6 +43,21 @@ SMALL_LO, SMALL_HI = 0.002, 0.05 # 缩小 100 倍 → ×100
 GAP_LO, GAP_HI = 50.0, 200.0     # 无成交额时相邻日量纲断层区间
 # 全市场每日 volume 中位数的合理区间（手）；异常大/小说明整日量纲错
 DAY_MED_LO, DAY_MED_HI = 2000.0, 2_000_000.0
+# 涨跌幅边界（铁律五前置版，2026-12-31）：主板10 / 双创20 / 北交(8/4/92开头)30，
+# 容差0.5pct覆盖跌停价四舍五入。次新股上市初期无限制、除权缺口会误报，
+# 因此只warn不阻断；单票异常占比>2%才判失败（整票坏数据）。
+PCT_TOL = 0.5
+PCT_WARN_MAX_SHARE = 0.02
+
+
+def limit_pct(code):
+    """按板块返回涨跌停幅度百分比。"""
+    c = str(code).zfill(6)
+    if c.startswith(("30", "68")):
+        return 20.0
+    if c.startswith(("8", "4", "92")):
+        return 30.0
+    return 10.0
 
 
 def _f(v):
@@ -133,6 +148,27 @@ def check_bars(bars, label="", auto_fix=False):
             if vol > 0:
                 prev = (d, vol)
 
+    # 涨跌幅边界预检（铁律五前置版）：缺日/坏行会造成假超边界。
+    # 个别异常多为次新无限制期或除权缺口，只warn；占比>2%判失败。
+    lim = limit_pct(label)
+    out["pct_warn"] = []
+    prev_c = None
+    seen = 0
+    for i, bar in enumerate(fixed):
+        cc = _f(bar.get("close"))
+        if prev_c and cc > 0 and seen >= 6:
+            chg = (cc / prev_c - 1) * 100
+            if abs(chg) > lim + PCT_TOL:
+                out["pct_warn"].append("%s %.2f%%(限%.0f)" % (str(bar.get("date")), chg, lim))
+        if cc > 0:
+            prev_c = cc
+            seen += 1
+    if len(out["pct_warn"]) > PCT_WARN_MAX_SHARE * max(out["checked"], 1):
+        out["ok"] = False
+        if len(out["problems"]) < 6:
+            out["problems"].append("涨跌幅越界 %d 行（如 %s）——疑似坏数据"
+                                   % (len(out["pct_warn"]), out["pct_warn"][:2]))
+
     out["ok"] = (out["suspect_rows"] == 0 and
                  (auto_fix or out["fixed_rows"] == 0))
     if out["fixed_rows"] and not auto_fix:
@@ -151,7 +187,7 @@ def check_dataset(by_code, label="dataset", auto_fix=False, audit_path=None):
     report = {"label": label, "unit": STANDARD_UNIT,
               "codes": len(by_code), "ok": True,
               "bad_codes": [], "fixed_rows": 0, "suspect_rows": 0,
-              "day_meds": {}, "problems": [],
+              "day_meds": {}, "problems": [], "pct_warn_total": 0,
               "fixed_data": {} if auto_fix else None}
     day_vol = defaultdict(list)
     for code, ds in by_code.items():
@@ -162,6 +198,7 @@ def check_dataset(by_code, label="dataset", auto_fix=False, audit_path=None):
         res = check_bars(bars, label=code, auto_fix=auto_fix)
         report["fixed_rows"] += res["fixed_rows"]
         report["suspect_rows"] += res["suspect_rows"]
+        report["pct_warn_total"] += len(res.get("pct_warn", []))
         if not res["ok"]:
             report["bad_codes"].append({"code": code, "problems": res["problems"]})
             if len(report["problems"]) < 10:
@@ -221,8 +258,10 @@ def check_store(days=10, apply=False, store=STORE, audit_path=AUDIT):
         paths = paths[-days:]
     report = {"unit": STANDARD_UNIT, "mode": "all" if days is None else "last_%d_days" % days,
               "apply": apply, "checked_days": len(paths), "fixed_days": 0,
-              "fixed_rows": 0, "bad_days": [], "problems": [], "ok": True}
+              "fixed_rows": 0, "bad_days": [], "problems": [], "ok": True,
+              "pct_bad": 0}
     prev_med = None
+    prev_close = {}
     for path in paths:
         date = os.path.basename(path)[:10]
         rows = _read_shard(path)
@@ -230,6 +269,22 @@ def check_store(days=10, apply=False, store=STORE, audit_path=AUDIT):
             report["bad_days"].append(date)
             report["problems"].append("%s 空分片" % date)
             continue
+        # 跨日涨跌幅边界（铁律五前置版）：缺日/坏行会造成假超边界
+        bad_pct = 0
+        for r in rows:
+            cc = _f(r.get("close"))
+            p = prev_close.get(r.get("code"))
+            if cc > 0 and p and p > 0:
+                chg = (cc / p - 1) * 100
+                if abs(chg) > limit_pct(r.get("code")) + PCT_TOL:
+                    bad_pct += 1
+            if cc > 0:
+                prev_close[r.get("code")] = cc
+        if bad_pct > 0.02 * len(rows):
+            report["bad_days"].append(date)
+            report["problems"].append("%s 涨跌幅越界 %d/%d 行——疑似缺日或坏行"
+                                      % (date, bad_pct, len(rows)))
+            report["pct_bad"] += bad_pct
         vols = [v for v in (_f(r.get("volume")) for r in rows) if v > 0]
         med = statistics.median(vols) if vols else 0.0
         amt_ratios = []
