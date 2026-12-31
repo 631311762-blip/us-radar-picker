@@ -1482,6 +1482,14 @@ LEADER_VOL_SPIKE_MAX = 2.0
 #   即「资金进题材后未大幅流出」；叠加量比闸后 4题材TOP 的 T+3 超额 +2.84%→+3.35%/t2.75、T+5 +3.63%→+4.05%/t2.61，
 #   且 2025 牛市同步改善(+0.59%→+0.95%)、样本几乎不减(73→66)。只作用于 big_yang1（启动日=提示日前一日）。
 LEADER_THEME_VOL_KEEP = 0.8
+# 题材「持续性 + 广度」优先（2026-12-31 用户定稿：量化持续性/广度，若在原指标提示题材中则优先提出）
+#   持续性：题材等权成分指数 近5交易日涨幅>0 且 近5日上涨天数≥60%(3/5天) → 非单日脉冲
+#   广度  ：提示日题材成分股上涨占比≥50% → 非龙头独撑
+#   两项都达标的项目标「⭐持续+广度优先」，在最佳题材排序中优先于其它题词（同档再按最强候选预计未来收益分）。
+#   回测(2025-26·R30候选334行): 双达标 T+1 +3.543%/t5.46、T+3 +2.350%/t2.77、T+5 +1.480%/t1.76；
+#   未达标 T+1 +0.898%、T+3 −0.621%、T+5 −0.754%。2题材×2只口径优先排序 T+3 +1.514%→+1.673%。
+LEADER_THEME_PERSIST_UP5 = 60.0
+LEADER_THEME_BREADTH_MIN = 50.0
 # 跨天冷却去重（2026-12-24 用户定稿）：最近 N 个交易日内已推送过的票不再重复推荐，
 #   不用候补（剔除即空，宁缺毋滥）；避免同一只票连续多天出现在推送里。数据源 industry_trend/state/picks_ledger.json。
 LEADER_REPEAT_COOLDOWN = 3
@@ -1638,6 +1646,7 @@ def leader_pipeline(radar=None, radar_ok=False, radar_err="", repo_root=None, mo
     per_theme = {}
     theme_score = {}
     theme_member_n = {}
+    theme_sust = {}
     vol_filtered = []
     cd_filtered = []
     risk_filtered = []
@@ -1695,6 +1704,36 @@ def leader_pipeline(radar=None, radar_ok=False, radar_err="", repo_root=None, mo
                 eq[d] = float(np.mean(vals))
         if len(eq) < _TA.MIN_DAYS:
             continue
+        # 题材「持续性 + 广度」量化（2026-12-31 用户定稿，严格因果：只用 <= 提示日数据）
+        #   持续性 = 题材等权成分指数近5日涨幅 r5 与近5日上涨天数占比 up5；
+        #   广度   = 提示日成分股上涨占比 b1_up（上方已算）。
+        #   双达标 → 「⭐持续+广度优先」，在最佳题材排序中优先提出。
+        _ed = sorted(eq)
+        _r5 = None
+        _up5 = None
+        if len(_ed) >= 6:
+            _c0, _c1 = eq.get(_ed[-6]), eq.get(_ed[-1])
+            if _c0 and _c0 > 0:
+                _r5 = (_c1 / _c0 - 1) * 100
+            _uc = _ut = 0
+            for _j in range(len(_ed) - 5, len(_ed)):
+                _a, _b = eq.get(_ed[_j]), eq.get(_ed[_j - 1])
+                if _a is not None and _b and _b > 0:
+                    _ut += 1
+                    if _a > _b:
+                        _uc += 1
+            if _ut:
+                _up5 = 100.0 * _uc / _ut
+        _persist_ok = bool(_r5 is not None and _r5 > 0 and _up5 is not None
+                           and _up5 >= LEADER_THEME_PERSIST_UP5)
+        _breadth_ok = bool(b1_up >= LEADER_THEME_BREADTH_MIN)
+        theme_sust[theme] = {
+            "r5": round(_r5, 2) if _r5 is not None else None,
+            "updays5": round(_up5, 1) if _up5 is not None else None,
+            "b1_up": round(b1_up, 1),
+            "persist_ok": _persist_ok, "breadth_ok": _breadth_ok,
+            "dual": bool(_persist_ok and _breadth_ok),
+        }
         # 先按「预计未来收益分」排序，只认最强的 LEADER_PER_THEME 只（不用候补补位：
         #   名义入选者若被冷却/风控/量能剔除，该题材即空着，不让下一名顶上）
         # 预计未来收益分 = 收盘位置↑ + 上影↓ + 题材资金延续↑ + 题材广度↑（固定常数标准化，不按已涨超额追高）
@@ -1794,6 +1833,7 @@ def leader_pipeline(radar=None, radar_ok=False, radar_err="", repo_root=None, mo
                 "vol_ratio": round(vr, 2) if vr is not None else None,
                 "rel_level": "强相关·龙头" if us == "龙头" else "强相关",
                 "rel_desc": "相对%s超额%+.1f%%/%s" % (theme, seg["up"], ds),
+                "theme_sust": theme_sust.get(theme),
             })
         per_theme[theme] = cand
 
@@ -1801,7 +1841,8 @@ def leader_pipeline(radar=None, radar_ok=False, radar_err="", repo_root=None, mo
     #   其余题材及对应过滤明细一并丢弃（最多 LEADER_THEMES_TOP 题材 × 每题材≤LEADER_PER_THEME只）
     if LEADER_THEMES_TOP and len(per_theme) > LEADER_THEMES_TOP:
         _rank = sorted(per_theme.keys(),
-                       key=lambda t: (theme_score.get(t, -999),
+                       key=lambda t: (1 if (theme_sust.get(t) or {}).get("dual") else 0,
+                                      theme_score.get(t, -999),
                                       etf_detail.get(t, {}).get("实体", 0)),
                        reverse=True)
         _keep = set(_rank[:LEADER_THEMES_TOP])
@@ -1844,6 +1885,9 @@ def leader_pipeline(radar=None, radar_ok=False, radar_err="", repo_root=None, mo
         "vol_filtered": vol_filtered, "vol_spike_max": LEADER_VOL_SPIKE_MAX,
         "vol_ratio_min": LEADER_VOL_RATIO_MIN,
         "theme_vol_filtered": theme_vol_filtered, "theme_vol_keep": LEADER_THEME_VOL_KEEP,
+        "theme_sust": {t: theme_sust.get(t) for t in sorted(etf_set)},
+        "theme_persist_up5": LEADER_THEME_PERSIST_UP5,
+        "theme_breadth_min": LEADER_THEME_BREADTH_MIN,
         "cooldown_filtered": cd_filtered, "cooldown_days": LEADER_REPEAT_COOLDOWN,
         "cooldown_window": cd_window,
         "risk_filtered": risk_filtered, "failed_codes": sorted(failed_codes),
@@ -1875,8 +1919,31 @@ def build_leader_push(blocks, meta):
     lines.append("🎯【研判逻辑】②%s → 按预计未来收益分(收盘强/上影短/资金延续/广度，不追高)精选最佳%d题材、每题材≤%d只 → 只取龙头(领涨全剔除)；①历史强势·③雷达潜龙作加分标记(不豁免门槛；③蓄势预警已移除——与放量大阳线信号时间互斥永不触发)" % (
         _sig_name, LEADER_THEMES_TOP, LEADER_PER_THEME))
     etf_th = meta.get("etf_themes", [])
+    # 题材「持续性 + 广度」优先（2026-12-31 用户定稿）：原指标(②主导)提示的题材里，
+    #   双达标（5日涨且≥3/5天上涨 + 提示日上涨占比≥50%）排在前面优先提出。
+    _ts = meta.get("theme_sust") or {}
+    _etf_disp = sorted(etf_th, key=lambda _t: (0 if (_ts.get(_t) or {}).get("dual") else 1))
     lines.append("   · ②最佳题材 %d 个（最多%d只）：%s" % (
-        len(etf_th), LEADER_THEMES_TOP * LEADER_PER_THEME, "、".join(etf_th) if etf_th else "无"))
+        len(etf_th), LEADER_THEMES_TOP * LEADER_PER_THEME, "、".join(_etf_disp) if _etf_disp else "无"))
+    if _etf_disp and _ts:
+        _sparts = []
+        for _t in _etf_disp[:4]:
+            _s = _ts.get(_t) or {}
+            if not _s:
+                continue
+            _seg = []
+            if _s.get("r5") is not None:
+                _seg.append("5日%+.1f%%" % _s["r5"])
+            if _s.get("updays5") is not None:
+                _seg.append("%d/5天涨" % int(round(_s["updays5"] / 20.0)))
+            if _s.get("b1_up") is not None:
+                _seg.append("占比%.0f%%" % _s["b1_up"])
+            _tag = ("⭐持续+广度优先" if _s.get("dual")
+                    else ("⚠️" + ("持续性不足" if not _s.get("persist_ok") else "广度不足")))
+            _sparts.append("%s(%s·%s)" % (_t, "·".join(_seg), _tag))
+        if _sparts:
+            lines.append("   · 持续/广度量化（5日涨+≥3/5天涨·提示日上涨占比≥%.0f%%）：%s" % (
+                meta.get("theme_breadth_min", 50), "；".join(_sparts)))
     # 题材叙事段（2026-12-31 用户提出）：每个主导选题材挂「阶段/持续性/起因/证伪」
     # 区分"广泛性非一日游"题材 vs 龙头独撑，避免把高潮分化当启动期追高。
     if etf_th:
@@ -1951,10 +2018,11 @@ def build_leader_push(blocks, meta):
                 b["theme"], b["us"],
                 "超额%+.1f%%" % b["up"], b["ds"])
             bonus = " ｜ 加分:" + "+".join(b["bonus"]) if b["bonus"] else ""
+            _sustag = " ｜ 题材⭐持续+广度" if (b.get("theme_sust") or {}).get("dual") else ""
             poolflag = " ｜ 前置池✓" if b.get("inpool") else (
                 " ｜ ⚠️非前置池(%s)" % b.get("pool_reason", "原因待查"))
-            lines.append("  • %s(%s) ｜ %s%s%s" % (
-                b["name"] or b["code"], b["code"], tag, bonus, poolflag))
+            lines.append("  • %s(%s) ｜ %s%s%s%s" % (
+                b["name"] or b["code"], b["code"], tag, bonus, _sustag, poolflag))
     else:
         lines.append("今日②主导题材成分股中无 ✅龙头 标的，暂不推荐。")
 
