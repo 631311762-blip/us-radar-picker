@@ -5,12 +5,12 @@
   "picks": [],
   "dropped": [],
   "extra": {
-    "model_version": "V3"
+    "model_version": "V4"
   },
   "gate": {
     "lixin": 804,
     "universe": 4271,
     "dropped": 0
   },
-  "written_at": "2026-12-31T16:16:08+08:00"
+  "written_at": "2026-12-31T17:03:21+08:00"
 }
