@@ -1,0 +1,154 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""峨眉模型 · 每日选股（试盘日 + 放量突破提示日）
+
+统一接入 common/kit.py：
+  · 样本池：common/state/universe.json（已剔除 ST/立信/监管/次新）
+  · K线：ctx.kline 共享缓存（严格离线）
+  · 台账：ctx.record() 落入 common/state/recommendations/emei/
+  · 推送：common/notify.py（PUSHPLUS_TOKEN 环境变量）
+
+运行：
+  python3 emei/daily_emei.py              # 正式：扫描+台账+推送
+  python3 emei/daily_emei.py --no-push    # 调试：只扫描+台账
+"""
+import argparse
+import json
+import os
+import sys
+
+REPO_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
+sys.path.insert(0, REPO_ROOT)
+sys.path.insert(0, os.path.join(REPO_ROOT, "common"))
+sys.path.insert(0, os.path.dirname(__file__))
+
+import kit                      # noqa: E402
+import notify as common_notify  # noqa: E402
+import emei_model as emei       # noqa: E402
+
+try:
+    import common_lib as cm
+except Exception:               # pragma: no cover
+    cm = None
+
+
+def load_cfg():
+    path = os.path.join(os.path.dirname(__file__), "config.json")
+    try:
+        with open(path, encoding="utf-8") as fh:
+            return json.load(fh)
+    except Exception:
+        return {}
+
+
+def hs300_ret20_at(target):
+    """返回 (沪深300近20交易日收益%, 实际使用的基准日期)。基准落后时用最近<=target日期。"""
+    path = os.path.join(REPO_ROOT, "common/state/hs300_daily.json")
+    try:
+        data = json.load(open(path, encoding="utf-8")).get("data", [])
+    except Exception:
+        return None, None
+    hseq = sorted((str(x.get("date")), float(x["close"])) for x in data
+                  if x.get("date") and x.get("close"))
+    idx = None
+    for i, (d, _) in enumerate(hseq):
+        if d <= target:
+            idx = i
+        else:
+            break
+    if idx is None or idx < 20:
+        return None, None
+    d_now, c_now = hseq[idx]
+    c_prev = hseq[idx - 20][1]
+    if c_prev <= 0:
+        return None, None
+    return (c_now / c_prev - 1) * 100, d_now
+
+
+def build_push(target, picks, universe_n, hs_used, cfg):
+    title = "峨眉模型 %s 命中%d只" % (target, len(picks))
+    lines = []
+    lines.append("📈【峨眉模型 %s】试盘日+放量突破提示日" % target)
+    lines.append("全市场样本池 %d 只｜今日命中 %d 只｜沪深300近20日 %s（基准日 %s）" % (
+        universe_n, len(picks),
+        ("%+.2f%%" % hs_used[0]) if hs_used[0] is not None else "N/A",
+        hs_used[1] or "N/A"))
+    lines.append("")
+    if picks:
+        for p in picks:
+            lines.append("%s %s  提示=%s 试盘=%s(间隔%d日)" % (
+                p["code"], p["name"], p["tip_date"], p["trial_date"], p["gap"]))
+            lines.append("  量比 试盘%.2f/提示%.2f｜提示涨%.2f%% 上影%.2f%%｜突破整理高%.2f→收%.2f(MA20 %.2f, +%.2f%%)" % (
+                p["trial_vr"], p["tip_vr"], p["tip_pct"], p["tip_upper"],
+                p["cons_high"], p["tip_close"], p["ma20"], p["dist_ma20"]))
+            lines.append("  试盘上影%.2f%%/冲高%.2f%%｜前高未破(20日高%.2f/60日高%.2f)｜市场20日%+.2f%%" % (
+                p["trial_shadow"], p["trial_high_pct"], p["trial_prior20h"],
+                p["trial_prior60h"], p["mkt_ret20"] or 0.0))
+    else:
+        lines.append("今日无命中。")
+    lines.append("")
+    lines.append("口径：T+1开盘买、T+5收盘卖（扣费0.16%）；全样本2024-06~2026-12-18，"
+                 + str(cfg.get("回测摘要", "")))
+    lines.append("历史形态统计，不构成投资建议。")
+    return title, "\n".join(lines)
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--no-push", action="store_true", help="只选股落台账，不推送")
+    args = ap.parse_args()
+
+    cfg = load_cfg()
+    ctx = kit.ModelContext(emei.MODEL_KEY)
+    target = ctx.today
+    if cm is not None:
+        try:
+            qd = cm.latest_quote_date_fast()
+            if qd:
+                target = qd
+        except Exception:
+            pass
+    hs20, hs_date = hs300_ret20_at(target)
+    if hs_date and hs_date != target:
+        print("[emei] 提示：沪深300基准最新日 %s 落后于行情日 %s，市场过滤沿用最近基准日"
+              % (hs_date, target), flush=True)
+
+    print("[emei] 峨眉模型每日扫描启动(%s)，日期=%s，沪深300近20日=%s" % (
+        emei.VERSION, target, ("%+.2f%%" % hs20) if hs20 is not None else "N/A"), flush=True)
+
+    universe = ctx.universe()
+    print("[emei] 共同样本池 %d 只" % len(universe), flush=True)
+
+    picks = []
+    for x in universe:
+        code = str(x.get("code", "")).zfill(6)
+        name = x.get("name", "")
+        if not code or code == "000000":
+            continue
+        try:
+            sig = emei.scan_one(ctx, code, name, target=target, hs_ret20=hs20)
+            if sig:
+                picks.append(sig)
+        except Exception as e:
+            print("[emei] %s 扫描异常: %s" % (code, e), flush=True)
+
+    picks.sort(key=lambda p: (-p.get("tip_vr", 0), p.get("code", "")))
+    print("[emei] 命中 %d 只" % len(picks), flush=True)
+    for p in picks:
+        print("[emei] %s %s 提示=%s 试盘=%s 间隔%d 量比%.2f 上影%.2f%%" % (
+            p["code"], p["name"], p["tip_date"], p["trial_date"], p["gap"],
+            p["tip_vr"], p["tip_upper"]), flush=True)
+
+    ctx.record(picks, date=target, extra={"model_version": emei.VERSION})
+
+    title, content = build_push(target, picks, len(universe), (hs20, hs_date), cfg)
+    if not args.no_push:
+        ok, detail = common_notify.send_alert(title, content)
+        print("[emei] 推送结果: %s (%s)" % (ok, detail), flush=True)
+    else:
+        print("[emei] --no-push，跳过推送。标题=%s" % title, flush=True)
+    print("[emei] 完成", flush=True)
+
+
+if __name__ == "__main__":
+    main()
