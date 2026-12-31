@@ -10,9 +10,16 @@ check_six_models.py —— 六大生产模型统一核查（2026-12-31 定稿，
   4. 莲花 V4.3 双分支       daily_lotus.scan_one（含墓碑线/跌停拦截/B日量比≥1.1） T+1开盘买→T+3收盘卖
   5. 峨眉 V1.1             emei_model.detect_at                     T+1开盘买→T+5收盘卖
   6. 星环 V4a              xinghuan_model.detect_at                 T+1开盘买→T+3收盘卖
+  7. 行业趋势（第七通道）   industry_trend_signal.check              R+1开盘买→R+3收盘卖
 
-口径：全按扣费 0.16% 收盘口径；任一模型**确认命中**即「有信号」，六模型全无才判「无信号」。
+口径：全按扣费 0.16% 收盘口径；任一模型**确认命中**即「有信号」；六模型全无时，**行业趋势推荐**
+（2027-01-01 用户定第七通道：推送正文展示段出现即算，剔除段/历史跟踪段不算）命中同样算「有信号」。
 严禁只跑其中 1~4 个就下「无模型信号」结论（防错 E6/E9）。
+
+【第七通道 · 行业趋势（2027-01-01）】
+  · 范围：当日 industry_trend 推送正文展示段出现的个股（推荐名单/📋题材榜/观察标记，含⚠️标注）
+  · 买点：推荐日 R 的次日 T+1 开盘 ｜ 卖点：R+3 收盘 ｜ 窗口 R+1~R+3（E12）
+  · ⚠️ 2027-01-01 回测：该通道只有 D0 尾盘 14:50 买才显著，次日开盘买超额归零 → 仅作补充通道、不可重仓
 
 【E11 双口径（2026-12-31 华蓝集团 301027 漏报后固化）】
   · 破位 `detect` 只是基础事件池，「近3日新事件」≠ 生产确认信号：必须与
@@ -46,6 +53,7 @@ import daily_lotus as lotus          # noqa: E402
 import emei_model as emei            # noqa: E402
 import xinghuan_model as xinghuan    # noqa: E402
 import daily_emei as emei_daily      # noqa: E402
+import industry_trend_signal as its  # noqa: E402 第七通道：行业趋势推荐（2027-01-01 用户定）
 
 WINDOWS = {
     "怡达": "S+1开盘买→S+3收盘卖",
@@ -57,6 +65,7 @@ WINDOWS = {
 }
 HOLD_DAYS = {"怡达": 3, "破位": 3, "奥雅": 3, "莲花": 3, "峨眉": 5, "星环": 3}
 ACTIVE_LOOKBACK = 5   # 严格回看前 N 个交易日，捕捉仍在持有窗口内的已确认信号
+IT_WINDOW = 3         # 行业趋势：R 日推荐 → T+1 开盘买 / T+3 收盘卖（2027-01-01 用户定）
 
 
 class _BarsCtx:
@@ -179,7 +188,7 @@ def _active_signals(bars, code, name, target, ctx, today_models):
     return out
 
 
-def check(code, name="", target=None, intraday=None):
+def check(code, name="", target=None, intraday=None, with_trend=True):
     code = str(code).zfill(6)
     ctx = ModelContext("powei")
     bars = sorted(ctx.kline(code, count=260), key=lambda b: b.get("date", ""))
@@ -223,10 +232,25 @@ def check(code, name="", target=None, intraday=None):
 
     out["any_hit"] = [k for k, v in out["models"].items() if v["hit"]]
     out["pending_events"] = [k for k, v in out["models"].items() if v.get("pending_event")]
+
+    # 8 第七通道：行业趋势推荐（推送正文出现即算；R+1 开盘买 → R+3 收盘卖）
+    if with_trend:
+        try:
+            _dates = [str(b["date"]) for b in bars]
+            out["industry_trend"] = its.check(code, target, lookback=IT_WINDOW, trade_dates=_dates)
+        except Exception as _e:
+            out["industry_trend"] = {"hit": False, "error": str(_e)[:200], "note": "行业趋势核查异常"}
+    else:
+        out["industry_trend"] = {"hit": False, "skipped": True, "note": "本次跳过行业趋势核查"}
+
     out["conclusion"] = ("有信号：" + "/".join(out["any_hit"])) if out["any_hit"] else "六模型全无信号"
     if out["active_signals"]:
         out["conclusion"] += "；持有窗口内已确认：" + "/".join(
             "%s(%s确认)" % (x["model"], x["signal"][5:]) for x in out["active_signals"])
+    _it = out.get("industry_trend") or {}
+    if _it.get("hit"):
+        out["conclusion"] += "；行业趋势推荐（%s·T+%d）" % (_it.get("signal"), _it.get("offset"))
+    out["any_signal"] = bool(out["any_hit"] or out["active_signals"] or _it.get("hit"))
     return out
 
 
@@ -237,6 +261,7 @@ def main():
     ap.add_argument("--name", default="")
     ap.add_argument("--intraday", help="O,H,L,C,volume 盘中临时K线")
     ap.add_argument("--json", action="store_true")
+    ap.add_argument("--no-industry-trend", action="store_true", help="跳过行业趋势推荐核查（默认跑）")
     args = ap.parse_args()
     intra = None
     if args.intraday:
@@ -244,7 +269,7 @@ def main():
         if len(p) != 5:
             ap.error("--intraday 需要 O,H,L,C,volume 五个逗号分隔数")
         intra = tuple(p)
-    r = check(args.code, args.name, args.date, intra)
+    r = check(args.code, args.name, args.date, intra, with_trend=not args.no_industry_trend)
     if args.json:
         print(json.dumps(r, ensure_ascii=False, indent=2))
         return 0
@@ -270,6 +295,16 @@ def main():
     if tt.get("text"):
         print("🏷️ 题材标识：%s ｜ 定位=%s ｜ 爆发超额=%s 退潮超额=%s" % (
             tt["text"], tt.get("role"), tt.get("up_excess"), tt.get("dn_excess")))
+    _it = r.get("industry_trend") or {}
+    if _it.get("skipped"):
+        print("🏭 行业趋势：%s" % _it.get("note"))
+    elif _it.get("hit"):
+        print("🏭 行业趋势：🟢 推荐日 %s（T+%d）｜买点 %s 开盘 → 卖点 %s 收盘 ｜ %s" % (
+            _it.get("signal"), _it.get("offset"), _it.get("buy_date"), _it.get("sell_date"), _it.get("note")))
+        for ln in (_it.get("where") or [])[:2]:
+            print("     正文：%s" % ln)
+    else:
+        print("🏭 行业趋势：⚪ %s%s" % (_it.get("note") or "", ("（异常:%s）" % _it.get("error")) if _it.get("error") else ""))
     print("→ 结论：%s" % r["conclusion"])
     print("口径：%s" % " / ".join("%s %s" % (k, v) for k, v in WINDOWS.items()))
     return 0

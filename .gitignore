@@ -59,3 +59,6 @@ common/state/shape_matrix.npy
 common/state/shape_index.json.gz
 # 成交量量纲体检审计（每次运行重建，不入库）
 common/state/volume_audit.json
+
+# 行业趋势推荐核查缓存（可重建）
+common/state/industry_trend_reco/
