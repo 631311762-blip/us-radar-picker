@@ -60,7 +60,7 @@ def load_market(codes=None):
 
 
 def worker(args):
-    codes, names, hs_open, hs_close = args
+    codes, names, hs_open, hs_close, trade_dates = args
     os.environ["POWEI_READONLY"] = "1"
     for p in (os.path.join(REPO, "powei"), os.path.join(REPO, "common"),
               os.path.join(REPO, "stock-v3"), REPO):
@@ -69,6 +69,7 @@ def worker(args):
     global pd
     import pandas as pd
     import run as pw
+    tindex = {d: i for i, d in enumerate(trade_dates)}
     df = load_market(set(codes))
     out = []
     for code, g in df.groupby("code", sort=False):
@@ -80,6 +81,7 @@ def worker(args):
         if n < 80:
             continue
         idxmap = {b["day"]: i for i, b in enumerate(bars)}
+        bar_idx = idxmap
         evs = pw.detect(bars, code=code, name=name)
         seen = set()
         for ev in evs:
@@ -107,10 +109,19 @@ def worker(args):
                     and set(_pre.get("conf_branches") or []) == set(ce.get("conf_branches") or []))
             except Exception:
                 prefix_ok = False
-            bd, sd = dates[s_idx + 1], dates[s_idx + 3]
-            if bd not in hs_open or sd not in hs_close or bars[s_idx + 1]["open"] <= 0:
+            # 2026-12-31 修复：买卖日按全市场交易日历推进(S+1/S+3)，而非个股K线下标；
+            # 个股在买卖日停牌(无K线)则无法按口径成交，直接跳过该信号。
+            s_day = bars[s_idx]["day"]
+            ti = tindex.get(s_day)
+            if ti is None or ti + 3 >= len(trade_dates):
                 continue
-            ret = (bars[s_idx + 3]["close"] / bars[s_idx + 1]["open"] - 1) * 100 - 0.16
+            bd, sd = trade_dates[ti + 1], trade_dates[ti + 3]
+            bi, si = bar_idx.get(bd), bar_idx.get(sd)
+            if bi is None or si is None or si - bi != 2:
+                continue
+            if bd not in hs_open or sd not in hs_close or bars[bi]["open"] <= 0:
+                continue
+            ret = (bars[si]["close"] / bars[bi]["open"] - 1) * 100 - 0.16
             bench = (hs_close[sd] / hs_open[bd] - 1) * 100
             out.append(dict(
                 code=code, name=name, T=tday, S=ce["conf_S"], buy_date=bd, sell_date=sd,
@@ -185,11 +196,15 @@ def main():
     hs_open = {x["date"]: x["open"] for x in hs}
     hs_close = {x["date"]: x["close"] for x in hs}
     print("universe codes", len(codes), flush=True)
+    trade_dates = sorted(os.path.basename(f)[:10]
+                         for y in ("2024", "2025", "2026")
+                         for f in glob.glob(os.path.join(REPO, "common/state/market_daily", y, "*.csv.gz"))
+                         if os.path.basename(f)[:10] <= END)
     half = len(codes) // 2
     chunks = [codes[:half], codes[half:]]
     rows = []
     with ProcessPoolExecutor(max_workers=2) as ex:
-        for i, res in enumerate(ex.map(worker, [(ch, names, hs_open, hs_close) for ch in chunks])):
+        for i, res in enumerate(ex.map(worker, [(ch, names, hs_open, hs_close, trade_dates) for ch in chunks])):
             rows.extend(res)
             print("chunk", i + 1, "/ 2", len(res), "total", len(rows),
                   "%.1fs" % (time.time() - t0), flush=True)
@@ -198,10 +213,6 @@ def main():
 
     first_s, last_s = rows[0]["S"], rows[-1]["S"]
     years = round((pd.Timestamp(last_s) - pd.Timestamp(first_s)).days / 365.25, 2)
-    trade_dates = sorted(os.path.basename(f)[:10]
-                         for y in ("2024", "2025", "2026")
-                         for f in glob.glob(os.path.join(REPO, "common/state/market_daily", y, "*.csv.gz"))
-                         if os.path.basename(f)[:10] <= END)
     full = evaluate(rows, max(2.0, years), len(codes), validate=True, trade_dates=trade_dates)
     sub = evaluate([r for r in rows if r["S"] >= SUB_START], 2.0, len(codes))
     branch = {}
@@ -240,12 +251,16 @@ def main():
             ti = ds.index(tday)
             hit = pw.detect_confirmed(bars, code=code, name=nm, s_idx=ti + 3)
         r = by_codet.get((code, tday))
+        # 2026-12-31: 区分「信号命中」(生产函数判定) 与「可成交」(S+1买/S+3卖无停牌)
+        #   如日联科技04-15~04-28停牌, 信号命中GE但按严格交易日历不可成交, 不属模型漏检。
         gold.append({
             "代码": code, "名称": nm, "原始提示日T": tday,
             "规则直接命中": bool(hit),
             "确认分支": hit["conf_branch"] if hit else None,
             "确认日S": hit["conf_S"] if hit else None,
-            "全样本命中": bool(r),
+            "全样本命中": bool(hit),
+            "可成交": bool(r),
+            "停牌不可成交": bool(hit) and not bool(r),
             "净收益": r["ret"] if r else None,
             "买入日": r["buy_date"] if r else None,
             "卖出日": r["sell_date"] if r else None,
