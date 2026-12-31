@@ -135,28 +135,56 @@ def main():
         except Exception:
             pass
 
-    def _one(name):
+    def _fetch(name):
         ic = ic_map.get(name)
-        bars = fetch_bars(s, ic) if ic else []
-        if len(bars) >= 30:
-            return name, {'bars': bars}, True
-        if name in old and len(old[name].get('bars', [])) >= 30:
-            return name, old[name], True   # 沿用旧缓存
-        return name, None, False
+        return fetch_bars(s, ic) if ic else []
 
-    cache, fail = {}, []
+    def _last(bars):
+        return _norm_date(bars[-1].get('d', '')) if bars else ''
+
+    def _old_norm(name):
+        # 沿用旧缓存时把日期也规范化（清掉冲掉无横杠旧残留）
+        o = old.get(name)
+        if not o:
+            return None
+        for b in (o.get('bars') or []):
+            b['d'] = _norm_date(b.get('d', ''))
+        return o
+
+    cache, fail, stale_fb = {}, [], 0
+    fetched_last = {}
     n = len(members)
     done = 0
     # Actions 海外机房访问同花顺单请求 ~2.5s，8 并发将全量控制在 ~10 分钟内
     with cf.ThreadPoolExecutor(max_workers=8) as ex:
-        for name, data, ok in ex.map(_one, sorted(members.keys())):
+        for name, bars in ex.map(_fetch, sorted(members.keys())):
             done += 1
-            if ok:
-                cache[name] = data
+            if len(bars) >= 30:
+                cache[name] = {'bars': bars}
+                fetched_last[name] = _last(bars)
+            elif name in old and len(old[name].get('bars', [])) >= 30:
+                cache[name] = _old_norm(name)      # 沿用旧缓存（不算真更新！）
+                stale_fb += 1
             else:
                 fail.append(name)
             if done % 50 == 0 or done == n:
-                print('  进度 %d/%d 成功%d 失败%d' % (done, n, len(cache), len(fail)), flush=True)
+                print('  进度 %d/%d 抓取%d 沿用旧缓存%d 失败%d' % (done, n, len(fetched_last), stale_fb, len(fail)), flush=True)
+
+    # 首轮拿到「陈旧快照」的概念（批量并发下同花顺限流会回旧数据）→ 串行重试补齐
+    if fetched_last:
+        _max = max(fetched_last.values())
+        _lag = [nm for nm, d in fetched_last.items() if d < _max]
+        if _lag:
+            print('  ⚠️ 首轮 %d 个概念返回陈旧数据(<%s)，串行重试…' % (len(_lag), _max), flush=True)
+            for nm in _lag:
+                try:
+                    bars = _fetch(nm)
+                except Exception:
+                    bars = []
+                if len(bars) >= 30 and _last(bars) >= fetched_last.get(nm, ''):
+                    cache[nm] = {'bars': bars}
+                    fetched_last[nm] = _last(bars)
+                time.sleep(0.15)
     with gzip.open(CACHE, 'wt', encoding='utf-8') as f:
         json.dump(cache, f, ensure_ascii=False)
     print('指数缓存落盘: %s (%d概念)' % (CACHE, len(cache)), flush=True)
@@ -167,12 +195,18 @@ def main():
     # 核对最新日期（2026-12-31 修复：日期必须先 _norm_date 再排序——
     #   混合格式时字符串排序 '2026-12-31' < '20261223'（'-'<'1'），
     #   ds[-4:] 会显示无横杠旧残留，误导排查方向）
-    ds = sorted({_norm_date(b['d']) for t, i in cache.items() for b in i['bars'][-10:]})
-    print('缓存最新交易日:', ds[-4:], flush=True)
-    _raw = [d for d in ({b['d'] for t, i in cache.items() for b in i['bars'][-10:]})
-            if len(str(d)) == 8 and str(d).isdigit()]
-    if _raw:
-        print('⚠️ %d 个概念仍为无横杠日期(沿用旧缓存残留，fetch未更新): %s' % (len(_raw), _raw[:5]), flush=True)
+    from collections import Counter as _C
+    _ends = _C(_norm_date((i.get('bars') or [{}])[-1].get('d', '')) for i in cache.values())
+    _mode_end = _ends.most_common(1)[0][0] if _ends else ''
+    print('缓存末日期众数: %s（分布前5: %s）' % (_mode_end, _ends.most_common(5)), flush=True)
+    if fetched_last:
+        _mx = max(fetched_last.values())
+        _lag_final = [nm for nm, d in fetched_last.items() if d < _mx]
+        print('刷新真相: 真更新至%s %d个 / 沿用旧缓存%d个 / 落后(<%s)%d个 / 失败%d个' % (
+            _mx, sum(1 for d in fetched_last.values() if d == _mx),
+            stale_fb, _mx, len(_lag_final), len(fail)), flush=True)
+        if _lag_final[:5]:
+            print('  落后样例: %s' % _lag_final[:5], flush=True)
     print('失败%d: %s' % (len(fail), fail[:20]), flush=True)
 
 def refresh_cache():

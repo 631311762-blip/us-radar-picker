@@ -1622,7 +1622,7 @@ def leader_pipeline(radar=None, radar_ok=False, radar_err="", repo_root=None, mo
                     _lag = (_dt2.strptime(asof, "%Y-%m-%d") - _dt2.strptime(_cache_end, "%Y-%m-%d")).days
                 except Exception:
                     _lag = 0
-                if _lag >= 3:
+                if _lag >= 1:
                     cache_stale = {"cache_end": _cache_end, "asof": asof, "lag_days": _lag}
     except Exception:
         pass
@@ -2948,12 +2948,23 @@ def run_daily(do_push=True, repo_root=None, use_radar=None, mode="leader"):
                                        radar_err=radar_err, repo_root=repo_root)
         text = build_leader_push(blocks, meta)
         report["mode"] = "leader"
+        # 【硬闸 2027-01-01】概念指数缓存落后最新交易日 → 信号基于旧行情，不发推送
+        #   （12-28~30 连续把同一根 12-21 大阳线推给用户的教训：宁可当天不推，不可拿旧数据冒充今日信号）
+        _st = meta.get("cache_stale")
+        if _st:
+            print("[每日] ⛔ 数据陈旧：概念指数缓存截至 %s，最新交易日 %s（落后%d天）——今日不推送、不登记台账" % (
+                _st.get("cache_end"), _st.get("asof"), _st.get("lag_days", 0)))
+            report["pushed_suppressed_stale"] = _st
+            _stale_block = True
+            if do_push:
+                do_push = False
     else:
         print("[每日] 旧架构：共振题材(②回踩放量为主) → 成分股现场跑四模型detect → 强弱筛选")
         blocks, meta = resonance_pipeline(radar=radar, radar_ok=radar_ok,
                                           radar_err=radar_err, repo_root=repo_root)
         text = build_daily_push([], blocks=blocks, meta=meta)
         report["mode"] = "model"
+        _stale_block = bool(meta.get("cache_stale"))
 
     # ===== 推荐台账落盘 + 历史5日跟踪（2026-12-17 用户要求）=====
     try:
@@ -2962,6 +2973,9 @@ def run_daily(do_push=True, repo_root=None, use_radar=None, mode="leader"):
         _base_date = meta.get("market_date") or radar.get("asof") or ""
         # 落盘由收盘时间门槛控制(pick_rules.recording_allowed)，与是否推送无关——
         # 静默期"只算不发"也要登记台账，否则历史跟踪断档。本地调试(<15点)自动跳过。
+        if _stale_block:
+            print("[每日] ⛔ 数据陈旧：跳过台账登记/历史跟踪（避免把旧数据选出的票记入实盘台账）")
+            _base_date = ""
         if _base_date:
             _pt.record_picks(meta.get("pushed_blocks", []), _base_date, repo_root=repo_root)
         _track = _pt.build_tracking_text(repo_root=repo_root, asof=_base_date or None)
