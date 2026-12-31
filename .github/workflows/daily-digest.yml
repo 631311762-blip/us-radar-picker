@@ -29,6 +29,10 @@ on:
         description: "忽略时间窗/去重，立即补发一条（人工排障用）"
         required: false
         default: "false"
+      group:
+        description: "只推某组：wx=微信(怡达莲花破位星环) / ft=方糖(奥雅峨眉) / both=两组"
+        required: false
+        default: "both"
 
 permissions:
   contents: write
@@ -55,10 +59,12 @@ jobs:
           PUSHPLUS_TOKEN: ${{ secrets.PUSHPLUS_TOKEN }}
           SERVERCHAN_SENDKEY: ${{ secrets.SERVERCHAN_SENDKEY }}
         run: |
+          GRP="${{ github.event.inputs.group }}"
+          [ -z "$GRP" ] && GRP="both"
           if [ "${{ github.event.inputs.force }}" = "true" ]; then
-            python3 common/daily_digest.py --force
+            python3 common/daily_digest.py --force --only "$GRP"
           else
-            python3 common/daily_digest.py
+            python3 common/daily_digest.py --only "$GRP"
           fi
 
       - name: 回写去重标记（跨 runner 生效，防同日二次推送）

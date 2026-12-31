@@ -348,6 +348,8 @@ def main():
                     help="忽略时间窗/静默/按天去重（人工补发用）")
     ap.add_argument("--wait-window", type=int, default=0,
                     help="未到窗口时最多等待的秒数（流水线内用，默认不等）")
+    ap.add_argument("--only", choices=["wx", "ft", "both"], default="both",
+                    help="只推某一组：wx=微信组，ft=方糖组，both=两组（默认）")
     args = ap.parse_args()
 
     now = datetime.now(push_guard.BJT)
@@ -371,15 +373,22 @@ def main():
         print("[digest] 今日非交易日（meta.trading_day=false），不推送", flush=True)
         return 0
 
-    body, _latest = build(today, "wx")
-    title = "【怡达+莲花+破位+星环·收盘信号】%s" % today
-    print("---- %s ----" % title, flush=True)
-    print(body, flush=True)
+    want_wx = args.only in ("wx", "both")
+    want_ft = args.only in ("ft", "both")
+    body = body_ft = ""
+    title = title_ft = ""
 
-    body_ft, _ = build(today, "ft")
-    title_ft = "【奥雅+峨眉·收盘信号】%s" % today
-    print("\n---- %s ----" % title_ft, flush=True)
-    print(body_ft, flush=True)
+    if want_wx:
+        body, _latest = build(today, "wx")
+        title = "【怡达+莲花+破位+星环·收盘信号】%s" % today
+        print("---- %s ----" % title, flush=True)
+        print(body, flush=True)
+
+    if want_ft:
+        body_ft, _ = build(today, "ft")
+        title_ft = "【奥雅+峨眉·收盘信号】%s" % today
+        print("\n---- %s ----" % title_ft, flush=True)
+        print(body_ft, flush=True)
 
     summary = os.environ.get("GITHUB_STEP_SUMMARY")
     if summary:
@@ -394,27 +403,33 @@ def main():
         return 0
 
     # 组1 微信（pushplus 优先）：走统一告警通道
-    ok_wx, r_wx = push_guard.allow("digest_wx", force=args.force)
-    if ok_wx:
-        sent1, detail1 = notify.send_alert(title, body, bypass_gate=True)
-        print("SEND_WX=%d DETAIL=%s" % (1 if sent1 else 0, detail1), flush=True)
-        if sent1:
-            push_guard.mark_pushed("digest_wx", note=title)
+    if not want_wx:
+        print("SEND_WX=跳过(--only=%s)" % args.only, flush=True)
     else:
-        print("SEND_WX=0 拦截(%s)" % push_guard.REASON_TEXT.get(r_wx, r_wx), flush=True)
+        ok_wx, r_wx = push_guard.allow("digest_wx", force=args.force)
+        if ok_wx:
+            sent1, detail1 = notify.send_alert(title, body, bypass_gate=True)
+            print("SEND_WX=%d DETAIL=%s" % (1 if sent1 else 0, detail1), flush=True)
+            if sent1:
+                push_guard.mark_pushed("digest_wx", note=title)
+        else:
+            print("SEND_WX=0 拦截(%s)" % push_guard.REASON_TEXT.get(r_wx, r_wx), flush=True)
 
     # 组2 方糖（Server酱，独立去重 tag）
-    ok_ft, r_ft = push_guard.allow("digest_ft", force=args.force)
-    if ok_ft:
-        try:
-            sent2, detail2 = notify.serverchan(title_ft, body_ft, bypass_gate=True)
-        except Exception as exc:
-            sent2, detail2 = False, "异常 %s" % exc
-        print("SEND_FT=%d DETAIL=%s" % (1 if sent2 else 0, detail2), flush=True)
-        if sent2:
-            push_guard.mark_pushed("digest_ft", note=title_ft)
+    if not want_ft:
+        print("SEND_FT=跳过(--only=%s)" % args.only, flush=True)
     else:
-        print("SEND_FT=0 拦截(%s)" % push_guard.REASON_TEXT.get(r_ft, r_ft), flush=True)
+        ok_ft, r_ft = push_guard.allow("digest_ft", force=args.force)
+        if ok_ft:
+            try:
+                sent2, detail2 = notify.serverchan(title_ft, body_ft, bypass_gate=True)
+            except Exception as exc:
+                sent2, detail2 = False, "异常 %s" % exc
+            print("SEND_FT=%d DETAIL=%s" % (1 if sent2 else 0, detail2), flush=True)
+            if sent2:
+                push_guard.mark_pushed("digest_ft", note=title_ft)
+        else:
+            print("SEND_FT=0 拦截(%s)" % push_guard.REASON_TEXT.get(r_ft, r_ft), flush=True)
     return 0
 
 
