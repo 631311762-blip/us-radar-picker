@@ -157,7 +157,7 @@ def main():
     done = 0
     # Actions 海外机房访问同花顺单请求 ~2.5s，8 并发将全量控制在 ~10 分钟内
     with cf.ThreadPoolExecutor(max_workers=8) as ex:
-        for name, bars in ex.map(_fetch, sorted(members.keys())):
+        for name, bars in ex.map(lambda nm: (nm, _fetch(nm)), sorted(members.keys())):
             done += 1
             if len(bars) >= 30:
                 cache[name] = {'bars': bars}
