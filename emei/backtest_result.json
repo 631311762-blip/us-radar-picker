@@ -2,7 +2,7 @@
   "model": "峨眉模型",
   "model_key": "emei",
   "version": "V1.1",
-  "generated_at": "2026-12-31 13:30:22",
+  "generated_at": "2026-12-31 15:30:37",
   "script": "emei/backtest_emei.py",
   "spec": "common/BACKTEST_SPEC_v3.md v3.1",
   "data_range": {
@@ -734,7 +734,7 @@
       ]
     }
   },
-  "examples": [
+  "golden": [
     {
       "code": "000888",
       "name": "峨眉山",
@@ -803,5 +803,75 @@
       "excess_note": "沪深300基准数据未覆盖该卖出日，仅计个股5日收益"
     }
   ],
-  "examples_all_matched": true
+  "golden_all_matched": true,
+  "黄金样本回归": [
+    {
+      "code": "000888",
+      "name": "峨眉山",
+      "tip_date": "2026-12-08",
+      "matched": true,
+      "trial_date": "2026-11-11",
+      "gap": 19,
+      "trial_vr": 2.5,
+      "trial_shadow": 6.74,
+      "trial_high_pct": 9.96,
+      "trial_prior20h": 10.54,
+      "trial_prior60h": 10.75,
+      "tip_vr": 2.7,
+      "tip_pct": 1.4,
+      "tip_high_pct": 9.82,
+      "tip_upper": 4.77,
+      "cons_high": 11.13,
+      "tip_high": 11.74,
+      "tip_close": 10.84,
+      "ma5": 10.59,
+      "ma10": 10.68,
+      "ma20": 10.44,
+      "dist_ma5": 2.32,
+      "dist_ma10": 1.51,
+      "dist_ma20": 3.84,
+      "mkt_ret20": -1.12,
+      "buy_date": "2026-12-09",
+      "sell_date": "2026-12-15",
+      "buy_price": 11.4,
+      "sell_price": 15.92,
+      "ret5": 39.4891,
+      "excess5": 39.6862
+    },
+    {
+      "code": "688435",
+      "name": "英方软件",
+      "tip_date": "2026-12-18",
+      "matched": true,
+      "trial_date": "2026-12-04",
+      "gap": 10,
+      "trial_vr": 2.69,
+      "trial_shadow": 14.41,
+      "trial_high_pct": 14.41,
+      "trial_prior20h": 27.5,
+      "trial_prior60h": 39.5,
+      "tip_vr": 3.1,
+      "tip_pct": 8.94,
+      "tip_high_pct": 14.96,
+      "tip_upper": 6.02,
+      "cons_high": 25.71,
+      "tip_high": 28.28,
+      "tip_close": 26.8,
+      "ma5": 24.71,
+      "ma10": 24.62,
+      "ma20": 23.76,
+      "dist_ma5": 8.48,
+      "dist_ma10": 8.84,
+      "dist_ma20": 12.78,
+      "mkt_ret20": 0.91,
+      "buy_date": "2026-12-21",
+      "sell_date": "2026-12-25",
+      "buy_price": 27.9,
+      "sell_price": 37.68,
+      "ret5": 34.8938,
+      "excess5": null,
+      "excess_note": "沪深300基准数据未覆盖该卖出日，仅计个股5日收益"
+    }
+  ],
+  "黄金样本通过": "2/2"
 }

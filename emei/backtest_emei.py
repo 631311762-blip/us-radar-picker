@@ -11,6 +11,7 @@
   · 费用：往返 0.16%（spec.FEE）
   · 防前视：逐信号把K线截断到提示日 T 收盘，用生产函数 detect_at 重算并比对
   · 参数扰动：4 个核心阈值 ±10% 共 8 组，随结果一并输出
+  · 黄金样本：峨眉山(000888 T=2026-12-08)、英方软件(688435 T=2026-12-18)，必须 2/2 命中
 
 运行: python3 emei/backtest_emei.py
 输出: emei/backtest_result.json
@@ -45,10 +46,7 @@ FEE = spec.FEE
 N_TRIALS = 38          # 本轮放宽试验对比的阈值组合数（多重检验校正披露）
 N_PARAMS = emei.N_PARAMS
 
-EXAMPLES = [
-    ("000888", "2026-12-08", "峨眉山"),
-    ("688435", "2026-12-18", "英方软件"),
-]
+GOLDEN = [(g["code"], g["tip_date"], g["name"]) for g in emei.GOLDEN_SAMPLES]
 
 # 参数扰动（至少 3 个核心参数 ±10%，防过拟合要求）
 PERTURB = []
@@ -207,11 +205,11 @@ def _eval(rows, years, universe_count, verbose=False, validate=False,
     return res
 
 
-def _examples(df, hs_open, hs_close, hs20):
+def _golden_regression(df, hs_open, hs_close, hs20):
     cal = sorted(df["date"].unique())
     cal_idx = {d: i for i, d in enumerate(cal)}
     out = []
-    for code, T, label in EXAMPLES:
+    for code, T, label in GOLDEN:
         g = df[(df["code"] == code) & (df["date"] <= T)]
         bars = _to_bars(g.sort_values("date"))
         hit = emei.detect_at(bars, code, label, hs20.get(T)) if bars else None
@@ -283,8 +281,9 @@ def main():
         })
     perturb = bv.validate_param_perturbation(variant_metrics, min_pass_ratio=0.75)
 
-    examples = _examples(df, hs_open, hs_close, hs20)
-    ex_ok = all(e["matched"] for e in examples)
+    golden = _golden_regression(df, hs_open, hs_close, hs20)
+    golden_ok = all(e["matched"] for e in golden)
+    golden_pass = sum(1 for e in golden if e["matched"])
 
     prefix_fail = [r for r in base_rows if not r.get("prefix_ok")]
     result = {
@@ -311,16 +310,18 @@ def main():
         "tradable": bool(full.get("tradable")),
         "validation": full.get("validation"),
         "param_perturbation": perturb,
-        "examples": examples,
-        "examples_all_matched": bool(ex_ok),
+        "golden": golden,
+        "golden_all_matched": bool(golden_ok),
+        "黄金样本回归": golden,
+        "黄金样本通过": "%d/%d" % (golden_pass, len(golden)),
     }
     out_path = os.path.join(REPO, "emei", "backtest_result.json")
     with open(out_path, "w", encoding="utf-8") as fh:
         json.dump(result, fh, ensure_ascii=False, indent=2)
 
     print("\n" + "=" * 68)
-    print("样例回归（两只用户给定股票）:")
-    for e in examples:
+    print("黄金样本回归（%d/%d 必须全部命中）:" % (golden_pass, len(golden)))
+    for e in golden:
         print("  %s %s T=%s 命中=%s %s" % (
             e["code"], e["name"], e["tip_date"], e["matched"],
             ("B=%s ret5=%+.2f%% excess5=%s" % (
@@ -338,7 +339,7 @@ def main():
         result.get("score_card_score"), result.get("score_card_level")))
     print("结果已保存: %s (%.1fs)" % (out_path, time.time() - t0))
 
-    if not full.get("production_qualified") or not ex_ok or prefix_fail:
+    if not full.get("production_qualified") or not golden_ok or prefix_fail:
         print("⚠ 未全部通过，需检查后再落地", flush=True)
         sys.exit(2)
 
