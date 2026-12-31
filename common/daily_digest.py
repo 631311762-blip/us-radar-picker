@@ -54,7 +54,7 @@ TOP_N = 5                               # 每个模型最多展示的标的数
 GROUPS = {
     "wx": dict(label="微信", channel="digest_wx",
                models=[("yida", "怡达"), ("lotus", "莲花"),
-                       ("powei", "破位"), ("low_shadow2", "星环")]),
+                       ("powei", "破位"), ("xinghuan", "星环")]),
     "ft": dict(label="方糖", channel="digest_ft",
                models=[("oya", "奥雅"), ("emei", "峨眉")]),
 }

@@ -15,8 +15,9 @@ REPO = os.path.dirname(BASE)
 MARKET = os.path.join(BASE, "state", "market_daily")
 RECO = os.path.join(BASE, "state", "recommendations")
 
-# 各模型跟踪期（交易日），与 common/pick_rules.HISTORY_DAYS 对齐；星环按 3 日。
-TRACK = {"yida": 3, "lotus": 3, "powei": 5, "low_shadow2": 3,
+# 各模型跟踪期（交易日），与 common/pick_rules.HISTORY_DAYS 对齐。
+# 星环=上影锚点A→T=A+2确认，T+1开盘买/T+3收盘卖（3 日）。
+TRACK = {"yida": 3, "lotus": 3, "powei": 5, "xinghuan": 3,
          "zhushanglang": 5, "oya": 5, "emei": 5}
 
 # 怡达建模原型（与 yida/daily_yida._GOLDEN_SAMPLES 同源，固化便于轻量引用）
