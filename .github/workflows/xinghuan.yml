@@ -1,7 +1,7 @@
 name: 星环模型每日流程
 
 # =========================================================================
-# 2026-12-31 新增：星环模型（xinghuan V4 双黄金·结构版·企稳不破位）独立 workflow。
+# 2026-12-31 新增：星环模型（xinghuan V4a 双黄金·结构版·企稳不破位+严量能）独立 workflow。
 # 结构对齐 yida.yml（怡达模型）：
 #   · on 仅保留 workflow_dispatch（无 schedule/push），由 daily-four.yml 每日
 #     16:05 统一 dispatch；也可手动触发。

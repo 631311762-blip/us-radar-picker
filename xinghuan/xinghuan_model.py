@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""星环模型 V4（双黄金·结构版·企稳不破位）—— 上影锚点 A -> T=A+2 放量确认提示。
+"""星环模型 V4a（双黄金·结构版·企稳不破位+严量能）—— 上影锚点 A -> T=A+2 放量确认提示。
 
 两只黄金样本（任何规则/参数变更必须保持 2/2 命中）：
   · 星环科技-U(688031)：A=2026-12-25 长上影，T=2026-12-29 确认提示；
@@ -24,7 +24,7 @@
   A-1 日：
     · 量比 v[A-1]/v[A-2] >= 0.8；上影 (h - max(o,c)) / 前收 <= 3.0%。
   确认 T=A+2：
-    · min(v[A], v[A+1], v[T]) / A前30日均量 >= 1.0；
+    · min(v[A], v[A+1], v[T]) / A前30日均量 >= 1.05（三日持续放量，量能硬门槛）；
     · max(h[A+1], h[A+2]) / c[A] - 1 <= 8%。
 
 买卖口径：T+1 开盘买，T+3 收盘卖，扣费 0.16%；6仓等权。
@@ -33,7 +33,7 @@ import numpy as np
 
 MODEL_NAME = "星环模型"
 MODEL_KEY = "xinghuan"
-VERSION = "V4"
+VERSION = "V4a"
 
 GOLDEN_SAMPLES = [
     {"code": "688031", "name": "星环科技-U", "anchor": "2026-12-25", "signal": "2026-12-29"},
@@ -62,7 +62,7 @@ PARAMS = dict(
     s_pull_min=-8.0,           # S后最低 / S收 - 1 (%) 上限
     prev_vr_min=0.8,           # v[A-1]/v[A-2] 下限
     prev_upper_max=3.0,        # A-1上影 / 前收 (%) 上限
-    min_vol_ratio30=1.0,       # min(v[A],v[A+1],v[T]) / A前30日均量 下限
+    min_vol_ratio30=1.05,      # min(v[A],v[A+1],v[T]) / A前30日均量 下限
     period_high_max=8.0,       # max(h[A+1],h[A+2]) / c[A] - 1 (%) 上限
 )
 
