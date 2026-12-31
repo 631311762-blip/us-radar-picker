@@ -144,6 +144,15 @@ def _load_json(path, default=None):
         return default
 
 
+def _norm_date(s):
+    """日期统一为 YYYY-MM-DD：兼容同花顺 v4 无横杠(20261229)与带横杠(2026-12-29)。
+    2026-12-31 修复：刷新脚本落盘过无横杠日期，asof 字符串比较会把新K线当未来数据滤掉。"""
+    s = str(s or "").strip()[:10]
+    if len(s) >= 8 and s[:8].isdigit():
+        return s[:4] + "-" + s[4:6] + "-" + s[6:8]
+    return s
+
+
 def _dump_json(path, obj):
     """按扩展名决定明文/gzip 写入。"""
     if path.endswith(".gz"):
@@ -601,7 +610,10 @@ def big_yang_themes(asof=None):
         if not theme or len(bars) < BIGYANG_LAG + 32:
             continue
         if asof:
-            bars = [b for b in bars if b.get("d", "") <= asof]
+            _as = _norm_date(asof)
+            bars = [b for b in bars if _norm_date(b.get("d", "")) <= _as]
+        # 2026-12-31 修复：缓存历史可能混用 20261229 / 2026-12-29 两种格式，按规范化日期排序
+        bars = sorted(bars, key=lambda b: _norm_date(b.get("d", "")))
         i = len(bars) - 1                      # 提示日=最新一根
         j = i - BIGYANG_LAG                    # 大阳线位置
         if j < 3:
@@ -623,8 +635,8 @@ def big_yang_themes(asof=None):
             if avg3 <= 0 or vj <= avg3 * BIGYANG_VOL_MULT:
                 continue
             vol_ratio = round(vj / avg3, 2)
-        d = {"实体": round(body, 1), "大阳线日": str(bars[j].get("d", ""))[:10],
-             "提示日": str(bars[i].get("d", ""))[:10]}
+        d = {"实体": round(body, 1), "大阳线日": _norm_date(bars[j].get("d", "")),
+             "提示日": _norm_date(bars[i].get("d", ""))}
         if vol_ratio is not None:
             d["量比"] = vol_ratio
         # 量能延续 = 提示日题材量 / 大阳线启动日题材量（严格因果，只用 <= 提示日数据）
@@ -1498,18 +1510,18 @@ def _repeat_cooldown_codes(asof, repo_root=None, cooldown=None):
     ledger = _load_json(os.path.join(root, "industry_trend", "state", "picks_ledger.json"), {}) or {}
     if not isinstance(ledger, dict):
         return set(), []
-    asof_s = str(asof or "")[:10]
+    asof_s = _norm_date(asof)
     dates = set()
     try:
         cache = load_etf_cache() or {}
         for info in cache.values():
             for b in (info.get("bars") or [])[-cooldown - 70:]:
-                d = str(b.get("d", ""))[:10]
+                d = _norm_date(b.get("d", ""))
                 if d and (not asof_s or d < asof_s):
                     dates.add(d)
     except Exception:
         pass
-    dates |= set(str(k)[:10] for k in ledger if not asof_s or str(k)[:10] < asof_s)
+    dates |= set(_norm_date(k) for k in ledger if not asof_s or _norm_date(k) < asof_s)
     recent = sorted(dates)[-cooldown:]
     recent_set = set(recent)
     codes = set()
@@ -1891,9 +1903,14 @@ def build_leader_push(blocks, meta):
     if season_th:
         lines.append("   · ①历史强势(加分)：%s" % "、".join(season_th[:8]))
     if meta.get("radar_ok"):
-        lines.append("   · ③题材雷达：扫描%s，启动题材 %d 个%s" % (
+        _rt = meta.get("radar_themes", []) or []
+        # 2026-12-31 用户定稿「放行」：③题材雷达命中题材全量展示（不再截断前6个，
+        #   否则像 12-30 网络安全排在12个的第9位，正文完全不显示、用户看不到）。
+        _rt_hit = [t for t in _rt if t in set(etf_th)]
+        lines.append("   · ③题材雷达：扫描%s，启动题材 %d 个%s%s" % (
             meta.get("radar_asof", ""), meta.get("radar_count", 0),
-            ("：" + "、".join(meta.get("radar_themes", [])[:6])) if meta.get("radar_themes") else ""))
+            ("：" + "、".join(_rt)) if _rt else "",
+            ("（其中与②重合：%s）" % "、".join(_rt_hit)) if _rt_hit else ""))
     lines.append("")
 
     _tvf = meta.get("theme_vol_filtered") or []

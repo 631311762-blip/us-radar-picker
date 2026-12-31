@@ -56,6 +56,14 @@ def _load_idx():
         return {}
 
 
+def _norm_date(s):
+    """日期统一 YYYY-MM-DD（兼容概念缓存 20261229 无横杠与 2026-12-29 带横杠两种格式）。"""
+    s = str(s or "").strip()[:10]
+    if len(s) >= 8 and s[:8].isdigit():
+        return s[:4] + "-" + s[4:6] + "-" + s[6:8]
+    return s
+
+
 def _num(x, d=0.0):
     try:
         return float(x)
@@ -74,7 +82,7 @@ def evaluate_exit(repo_root=None, asof=None, lookback=5):
     except Exception:
         return {}
     idx = _load_idx()
-    idx_day = {(t, str(b.get("d", ""))[:10]): b for t, info in idx.items() for b in info.get("bars", [])}
+    idx_day = {(t, _norm_date(b.get("d", ""))): b for t, info in idx.items() for b in info.get("bars", [])}
     # 全局交易日：以行情库按日分片为准（题材指数缓存可能落后数日，避免近期批次跟踪断档）
     dates = set()
     mdir = os.path.join(_ROOT, "common", "state", "market_daily")

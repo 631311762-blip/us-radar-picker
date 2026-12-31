@@ -17,6 +17,15 @@ _THS_JS = None   # 从 akshare 包内动态定位（Actions 环境路径不同�
 _V = None
 
 
+def _norm_date(s):
+    """日期统一 YYYY-MM-DD（2026-12-31 修复：同花顺 v4 返回 20261229 无横杠，
+    与 asof='2026-12-30' 字符串比较时会被误判为未来数据而整段滤掉）。"""
+    s = str(s or '').strip()[:10]
+    if len(s) >= 8 and s[:8].isdigit():
+        return s[:4] + '-' + s[4:6] + '-' + s[6:8]
+    return s
+
+
 def _ths_js_path():
     global _THS_JS
     if _THS_JS is None:
@@ -68,7 +77,7 @@ def fetch_bars(s, inner_code):
                     if len(f) < 6:
                         continue
                     try:
-                        bars.append({'d': str(f[0])[:10], 'o': float(f[1]), 'h': float(f[2]),
+                        bars.append({'d': _norm_date(f[0]), 'o': float(f[1]), 'h': float(f[2]),
                                      'l': float(f[3]), 'c': float(f[4]),
                                      'v': float(f[5]) if f[5] else 0.0})
                     except (ValueError, IndexError):
