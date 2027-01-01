@@ -1,15 +1,21 @@
 name: 题材库刷新（成员 + 每日行情）
 
-# 2027-01-01 新增：题材成员库（同花顺）重建的独立轻量入口。
+# 2027-01-01 新增：题材成员库重建的独立轻量入口。
 # 背景：a-share-pipeline 的周刷新把题材重建排在立信全量之后，容易被慢任务拖住；
 #       且 prefilter 的超期补建逻辑曾因 datetime 解析 bug 长期不触发（已修）。
-# 本 workflow 只做一件事：rebuild 成员库 + compute_daily，约 5~8 分钟。
+# 数据源：东财 F10 核心题材报表（datacenter-web），一次拉全量约 20 秒，
+#       绕开同花顺逐股 5500 次请求被单 IP 限流的问题；东财失败才回退同花顺。
+# 本 workflow 只做一件事：rebuild 成员库 + compute_daily，约 1 分钟。
 
 on:
   workflow_dispatch:
     inputs:
+      source:
+        description: "数据源（em=东财全量, ths=同花顺逐股兜底）"
+        required: false
+        default: "em"
       workers:
-        description: "并发数（同花顺限流时调小）"
+        description: "并发数（仅 ths 源生效，同花顺限流时调小）"
         required: false
         default: "8"
   # 每周六 09:30（北京）兜底：即使主干周刷新没跑到，也能独立刷新题材库
@@ -44,12 +50,22 @@ jobs:
       - name: 重建题材成员库 + 计算当日题材行情
         env:
           THEME_WORKERS: ${{ github.event.inputs.workers || '8' }}
+          THEME_SOURCE: ${{ github.event.inputs.source || 'em' }}
         run: |
           cd common
           python3 -u -c "
-          import json, theme_store as ts
-          print('[theme] rebuild start', flush=True)
-          r = ts.rebuild(workers=int(__import__('os').environ.get('THEME_WORKERS','8')), verbose=True)
+          import json, os, theme_store as ts
+          src = os.environ.get('THEME_SOURCE', 'em')
+          print('[theme] rebuild start source=%s' % src, flush=True)
+          try:
+              r = ts.rebuild(source=src,
+                             workers=int(os.environ.get('THEME_WORKERS', '8')),
+                             verbose=True)
+          except Exception as exc:
+              print('[theme] %s 源失败(%s)，回退同花顺' % (src, exc), flush=True)
+              r = ts.rebuild(source='ths',
+                             workers=int(os.environ.get('THEME_WORKERS', '8')),
+                             verbose=True)
           print('[theme] rebuild done', json.dumps(r, ensure_ascii=False)[:400], flush=True)
           d = ts.compute_daily(verbose=True)
           print('[theme] daily done', json.dumps(d, ensure_ascii=False)[:300], flush=True)

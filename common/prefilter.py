@@ -543,7 +543,9 @@ def main():
                 print("[prefilter] 题材成员库重建（%s，库龄 %s 天）"
                       % ("周六全量" if weekly_refresh else "超期补建",
                          age_days if age_days is not None else "未知"), flush=True)
-                theme_stats["rebuild"] = ts.rebuild(workers=workers, verbose=True)
+                theme_stats["rebuild"] = ts.rebuild(
+                    source=os.environ.get("THEME_SOURCE", "em"),
+                    workers=workers, verbose=True)
             if ts.load_registry().get("themes"):
                 theme_stats["daily"] = ts.compute_daily(date=quote_date, verbose=True)
                 _dd = (theme_stats["daily"] or {}).get("date")

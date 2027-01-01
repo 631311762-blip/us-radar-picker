@@ -1,13 +1,16 @@
 # -*- coding: utf-8 -*-
-"""同花顺题材库：周度成分刷新 + 每日行情/龙头计算 + 个股题材匹配。
+"""题材库：周度成分刷新 + 每日行情/龙头计算 + 个股题材匹配。
 
 数据分层
 --------
-1. 题材成员（周度，周六刷新）
-   - 来源：同花顺 F10 个股概念页 basic.10jqka.com.cn/<code>/concept.html
-   - 产物：state/themes/registry.json（题材元数据 + 同花顺龙头股）
+1. 题材成员（周度刷新）
+   - 主源：东财 F10 核心题材报表 datacenter-web（一次拉全量，20 秒级）
+     reportName=RPT_F10_CORETHEME_BOARDTYPE，112000 条 个股-板块 对应，
+     按 SECURITY_CODE 分页，无需逐股请求，不做单 IP 限流对抗。
+   - 备源：同花顺 F10 个股概念页 basic.10jqka.com.cn/<code>/concept.html
+     逐股 5500 次请求，易被限流（单 IP 连发即 403），仅在东财不可用时兜底。
+   - 产物：state/themes/registry.json（题材元数据）
            state/themes/membership.json.gz（个股 -> 题材名）
-   - 全市场约 5500 只，8 并发实测 4~5 分钟；失败股票沿用旧成员。
 2. 题材行情（每日，收盘后离线计算）
    - 来源：state/market_daily 共同前复权行情库（不访问外网）
    - 产物：state/themes/daily.json（每个题材涨跌幅、上涨占比、涨停数、
@@ -30,6 +33,7 @@ import os
 import re
 import sys
 import time
+import urllib.parse
 import urllib.request
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from datetime import datetime, timedelta, timezone
@@ -57,6 +61,40 @@ HEADERS = {
                    "AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Safari/537.36"),
     "Accept-Language": "zh-CN,zh;q=0.9",
 }
+
+# 东财 F10 核心题材报表：一次请求返回 5000 条 个股-板块 关系，全量约 23 页。
+# 注意东财 push2 行情接口（clist/get）在本项目环境长期被阻断，但
+# datacenter-web 报表接口可用，故题材成员改走这里。
+EM_REPORT_URL = "https://datacenter-web.eastmoney.com/api/data/v1/get"
+EM_REPORT_NAME = "RPT_F10_CORETHEME_BOARDTYPE"
+EM_COLUMNS = "SECURITY_CODE,SECURITY_NAME_ABBR,BOARD_NAME,BOARD_CODE"
+EM_PAGE_SIZE = 5000
+EM_HEADERS = {
+    "User-Agent": HEADERS["User-Agent"],
+    "Referer": "https://data.eastmoney.com/",
+}
+EM_TIMEOUT = 30
+EM_RETRIES = 2
+EM_MIN_STOCKS = 3          # 成分股少于该数的板块视为小众分类，剔除
+
+# 东财核心题材报表混装了概念/行业/地域/风格/财报标签/指数成分，
+# 下面按关键词剔除与"炒作题材"无关的分类，只留概念 + 行业。
+EM_NOISE_RE = re.compile(
+    r"(季报|中报|年报|预增|预减|预盈|预亏|首亏|扭亏|续盈|略增|略减|减亏|增亏|业绩|"
+    r"融资融券|沪股通|深股通|港股通|基金重仓|基金减仓|基金增仓|QFII|社保|养老金|保险重仓|"
+    r"券商重仓|信托重仓|机构重仓|私募重仓|私募新进|北向|龙虎榜|转债标的|股权激励|"
+    r"解禁|回购|增持|减持|分红|质押|股权分散|股东|"
+    r"MSCI|富时|标准普尔|标普|中证|沪深300|HS300|上证|深成|深证|创业板综|科创50|央视50|"
+    r"创业成份|指数|茅指数|宁组合|大盘|中盘|小盘|微盘|权重股|"
+    r"超跌|低价股|高价股|百元股|破净|破发|破增发|次新|ST|摘帽|风险提示|"
+    r"市盈率|市净率|振幅|涨停|跌停|多板|新高|新低|趋势股|强势股|反转股|"
+    r"昨日|今日|本周|本月|上周|近\d|板块$|自贸|特区|新区|京津冀|东北振兴|"
+    r"西部大开发|长江三角|振兴|AH股|AB股|GDR|含B股|含H股|B股|参股|创投|"
+    r"央国企|国企改革|专精特新|重仓|新进|举牌|并购|重组|定增|贬值受益|外资背景|"
+    r"控制权|股权转让|股权集中|风格|周期股|红利股|微利股|成长股|价值股|题材股|"
+    r"行业龙头|热股|金股|密集调研|证金持股|大基金|做市|IPO受益|中字头|中特估|"
+    r"独角兽|精选|首发经济|连续亏损|资本|Ⅱ$|Ⅲ$|^(其他|综合))")
+
 FETCH_TIMEOUT = 12
 FETCH_RETRIES = 2
 DEFAULT_WORKERS = 8
@@ -252,8 +290,125 @@ def fetch_concepts(code, timeout=FETCH_TIMEOUT, retries=FETCH_RETRIES):
     raise last
 
 
-def rebuild(codes=None, workers=DEFAULT_WORKERS, limit=None, verbose=True):
-    """周六全量刷新题材成员；失败的个股沿用旧库成员。"""
+def _em_page(page_number, page_size=EM_PAGE_SIZE):
+    """拉一页东财核心题材报表；返回 (rows, total_pages)。"""
+    params = urllib.parse.urlencode({
+        "reportName": EM_REPORT_NAME,
+        "columns": EM_COLUMNS,
+        "pageSize": page_size,
+        "pageNumber": page_number,
+        "source": "HSF10",
+        "client": "PC",
+        "sortColumns": "SECURITY_CODE",
+        "sortTypes": "1",
+    })
+    url = "%s?%s" % (EM_REPORT_URL, params)
+    last = None
+    for attempt in range(EM_RETRIES + 1):
+        try:
+            req = urllib.request.Request(url, headers=EM_HEADERS)
+            with urllib.request.urlopen(req, timeout=EM_TIMEOUT) as resp:
+                payload = json.loads(resp.read().decode("utf-8"))
+            result = payload.get("result") or {}
+            return result.get("data") or [], int(result.get("pages") or 0)
+        except Exception as exc:
+            last = exc
+            time.sleep(0.6 * (attempt + 1))
+    raise last
+
+
+def fetch_themes_em(verbose=True):
+    """东财核心题材反向构建：一次拉全量，返回 {code: [板块名]}。
+
+    与同花顺逐股 5500 次请求相比，这里只要 20 余次分页请求，全量约 20 秒，
+    且不触发单 IP 限流。板块名以概念为主，另含行业一级分类，已剔除
+    地域/风格/财报/指数/资金面等与题材无关的分类。
+    """
+    rows, pages = _em_page(1)
+    if not rows:
+        raise RuntimeError("东财核心题材报表返回空数据")
+    stock_themes, board_count = {}, {}
+    def take(batch):
+        for item in batch:
+            code = normalize_code(item.get("SECURITY_CODE"))
+            name = (item.get("BOARD_NAME") or "").strip()
+            if not code or not name or EM_NOISE_RE.search(name):
+                continue
+            stock_themes.setdefault(code, set()).add(name)
+            board_count[name] = board_count.get(name, 0) + 1
+    take(rows)
+    for page in range(2, pages + 1):
+        batch, _ = _em_page(page)
+        if not batch:
+            break
+        take(batch)
+        if verbose and page % 5 == 0:
+            print("[theme_store] 东财题材分页 %d/%d，累计 %d 只股票"
+                  % (page, pages, len(stock_themes)), flush=True)
+    # 成分过少的板块多为个案分类，留着只会污染"最强题材"判定。
+    keep = {name for name, cnt in board_count.items() if cnt >= EM_MIN_STOCKS}
+    out = {}
+    for code, names in stock_themes.items():
+        hit = sorted(names & keep)
+        if hit:
+            out[code] = hit
+    if verbose:
+        print("[theme_store] 东财题材拉取：%d 页，%d 只股票，%d 个题材（剔除小众 %d 个）"
+              % (pages, len(out), len(keep), len(board_count) - len(keep)),
+              flush=True)
+    return out
+
+
+def rebuild_em(verbose=True):
+    """用东财核心题材重建成员库；失败安全，异常时不动旧库。"""
+    started = time.time()
+    stock_themes = fetch_themes_em(verbose=verbose)
+    if not stock_themes:
+        raise RuntimeError("东财题材库为空，保留旧库")
+    counts = {}
+    for names in stock_themes.values():
+        for name in names:
+            counts[name] = counts.get(name, 0) + 1
+    themes = {name: {"clid": "", "leaders": [], "stock_count": cnt,
+                     "board_code": ""}
+              for name, cnt in counts.items()}
+    generated_at = _now()
+    registry = {
+        "generated_at": generated_at,
+        "source": "em_core_theme",
+        "theme_count": len(themes),
+        "stock_count": len(stock_themes),
+        "themes": themes,
+    }
+    membership = {
+        "generated_at": generated_at,
+        "source": "em_core_theme",
+        "stock_count": len(stock_themes),
+        "stock_themes": stock_themes,
+    }
+    _write_json(REGISTRY_JSON, registry)
+    _write_gzip_json(MEMBERSHIP_GZ, membership)
+    stats = {
+        "source": "em_core_theme", "themes": len(themes),
+        "stocks": len(stock_themes), "elapsed": round(time.time() - started, 1),
+        "generated_at": generated_at,
+    }
+    if verbose:
+        print("[theme_store] 东财题材库刷新完成：%d 个题材 / %d 只股票 / %.0fs"
+              % (stats["themes"], stats["stocks"], stats["elapsed"]), flush=True)
+    return stats
+
+
+def rebuild(codes=None, workers=DEFAULT_WORKERS, limit=None, verbose=True,
+            source="em"):
+    """刷新题材成员。source=em 走东财全量，ths 走同花顺逐股兜底。"""
+    if source == "em" and not codes and not limit:
+        return rebuild_em(verbose=verbose)
+    return rebuild_ths(codes=codes, workers=workers, limit=limit, verbose=verbose)
+
+
+def rebuild_ths(codes=None, workers=DEFAULT_WORKERS, limit=None, verbose=True):
+    """同花顺逐股全量刷新题材成员；失败的个股沿用旧库成员。"""
     old = load_membership().get("stock_themes") or {}
     targets = [normalize_code(c) for c in (codes or _universe_codes())]
     targets = sorted({c for c in targets if c})
@@ -740,9 +895,11 @@ def theme_trend(top=10):
 
 
 def main():
-    ap = argparse.ArgumentParser(description="同花顺题材库（周刷新 + 每日行情）")
+    ap = argparse.ArgumentParser(description="题材库（周刷新 + 每日行情）")
     sub = ap.add_subparsers(dest="cmd")
-    p_rebuild = sub.add_parser("rebuild", help="周六全量刷新题材成员")
+    p_rebuild = sub.add_parser("rebuild", help="刷新题材成员")
+    p_rebuild.add_argument("--source", choices=["em", "ths"], default="em",
+                           help="em=东财全量(默认)，ths=同花顺逐股兜底")
     p_rebuild.add_argument("--workers", type=int, default=DEFAULT_WORKERS)
     p_rebuild.add_argument("--limit", type=int, default=0)
     p_daily = sub.add_parser("daily", help="每日计算题材行情/龙头")
@@ -754,7 +911,8 @@ def main():
     args = ap.parse_args()
 
     if args.cmd == "rebuild":
-        rebuild(workers=args.workers, limit=args.limit or None)
+        rebuild(workers=args.workers, limit=args.limit or None,
+                source=args.source)
     elif args.cmd == "daily":
         compute_daily(date=args.date)
     elif args.cmd == "match":
