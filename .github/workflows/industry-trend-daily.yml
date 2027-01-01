@@ -14,6 +14,15 @@ on:
   schedule:
     - cron: "5 8 * * 1-5"   # UTC 08:05 = 北京 16:05（2026-12-17 对齐四大模型每日时间）
   workflow_dispatch:
+    inputs:
+      force_push:
+        description: '绕过时间窗/去重强制补发微信（true/false）'
+        required: false
+        default: 'false'
+      skip_refresh:
+        description: '跳过概念缓存联网刷新（true/false，补发用）'
+        required: false
+        default: 'false'
 
 permissions:
   contents: write
@@ -38,11 +47,15 @@ jobs:
           PUSHPLUS_TOKEN: ${{ secrets.PUSHPLUS_TOKEN }}
           # 2026-12-17 解除静默：新架构每日收盘后自动推送(与四大模型同步)
           TZ: Asia/Shanghai
+          PUSH_FORCE: ${{ github.event.inputs.force_push == 'true' && '1' || '' }}
+          SKIP_CONCEPT_REFRESH: ${{ github.event.inputs.skip_refresh == 'true' && '1' || '' }}
         run: |
           cd industry_trend
           python3 -c "
           import 行业趋势模型 as m
           text, rep = m.run_daily(do_push=True)
+          # 推送正文落盘（随 state 回写提交，便于事后核对/补发）
+          open('state/last_push.txt', 'w', encoding='utf-8').write(text)
           print('=== 行业趋势三块研判报告 ===')
           print('①历史强势题材:', rep.get('season_themes'))
           print('②ETF金叉题材:', rep.get('etf_themes'))

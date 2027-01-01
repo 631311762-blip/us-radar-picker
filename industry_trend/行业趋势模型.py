@@ -2901,14 +2901,18 @@ def run_daily(do_push=True, repo_root=None, use_radar=None, mode="leader"):
         # 2026-12-26 修复：概念指数缓存每日联网刷新。原 fetch_concept_index.py 依赖的
         #   akshare 名字映射接口失效导致缓存停更（题材信号错位数日，12-25 实盘案例）。
         #   失败安全：刷新失败沿用旧缓存继续选股。
-        try:
-            sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-            from refresh_concept_cache import refresh_cache as _refresh_concept
-            _ok = _refresh_concept()
-            report["concept_cache"] = {"refreshed": bool(_ok)}
-        except Exception as e:
-            report["concept_cache"] = {"refreshed": False, "err": str(e)[:80]}
-            print("[每日] 概念缓存刷新异常（沿用旧缓存）: %s" % str(e)[:80], file=sys.stderr)
+        if os.environ.get("SKIP_CONCEPT_REFRESH") == "1":
+            print("[每日] 跳过概念缓存联网刷新（手动补发，使用仓库已刷新缓存）")
+            report["concept_cache"] = {"refreshed": False, "skipped": True}
+        else:
+            try:
+                sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+                from refresh_concept_cache import refresh_cache as _refresh_concept
+                _ok = _refresh_concept()
+                report["concept_cache"] = {"refreshed": bool(_ok)}
+            except Exception as e:
+                report["concept_cache"] = {"refreshed": False, "err": str(e)[:80]}
+                print("[每日] 概念缓存刷新异常（沿用旧缓存）: %s" % str(e)[:80], file=sys.stderr)
     else:
         res = weekly_resonance_all()
         save_strong_codes(res)
