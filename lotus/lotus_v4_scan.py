@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-lotus_v4_scan.py —— 莲花V4.0「提示日扫描」专用工具（2026-12-19）
+lotus_v4_scan.py —— 莲花V4.5「提示日扫描」专用工具（含三分支+期间量能形态）
 ================================================================================
 【为什么有这个工具 / 防错说明】
 本工具与 backtest_v4.py 是**两种口径**，绝不能混用：
@@ -136,6 +136,9 @@ def scan_bars(code, name, bars, start, end, as_of=None):
             is_high, is_low = _branch(rec, PM)
             if depth < 0:
                 is_high = is_low = False
+            # V4.5：期间量能形态闸门（B+1~T，与 daily_lotus._path_ok 同源）
+            if (is_high or is_low) and not lt._path_ok(v, b, t, is_high, is_low):
+                continue
             if is_high:
                 rec["branch"] = "放量"
             elif is_low:

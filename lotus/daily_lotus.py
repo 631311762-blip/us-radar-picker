@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-莲花模型 · 每日选股推送（统一流水线版 · 两段式 · V4.4三分支）
+莲花模型 · 每日选股推送（统一流水线版 · 两段式 · V4.5三分支+期间量能形态）
 ==================================================
 按仓库共同前置层契约接入，与其他模型（yida/kaizhong/low_shadow 等）一致：
   · 样本池：读 common/state/universe.json（已剔除 ST/立信/监管立案/次新）
@@ -164,6 +164,14 @@ P_FIERCE = dict(pre20_max=15.0)
 P_RETRACE = dict(trend_days=5, trend_up=10.0, vr_s=0.70,
                  drop_floor=-3.0, lookback=12,
                  max_drawdown=8.0, break_stop=-8.0)
+# V4.5(2027-01-01)：B→T「期间量能形态」闸门（2025-2026 全样本 267 条专题研究后用户拍板落地）。
+# 三条典型路径：放量型「次日续放3×B→阶梯缩量」、缩量型「B后即缩→低位横缩」、确认型「缩量挖坑→放量反包」。
+# 期间形态双条件（只用 B+1~T 成交量，无前视）：
+#   ① 放量分支：B+1~T 至少连续 2 日量能递减（剔除量能来回震荡、分歧未消化的 37 条）；
+#   ② 缩量分支：量能谷底距 T ≤2 日且非全程单调递减（剔除见底拖太久 8 条 + 一路阴跌 4 条）。
+# 267→218 条：胜率 61.80%→65.14%、均净 +2.45%→+3.05%、t 5.16→5.68、p05 -8.12%→-7.22%、
+# 评分卡 7/8→8/8 全过、黄金(universe内)13/13、三项验证全过、2025/2026 双年同向提升。
+P_PATH = dict(high_longest_down_min=2, low_trough_to_T_max=2)
 MIN_BARS = 45
 
 
@@ -174,6 +182,31 @@ def load_cfg():
             return json.load(fh)
     except Exception:
         return {}
+
+
+def _path_ok(v, b, t, is_high, is_low):
+    """V4.5 期间量能形态闸门：仅用 B+1~T 逐日成交量，严格无前视。
+
+    is_high: 要求 B+1~T 最长连续缩量天数 >= P_PATH["high_longest_down_min"]；
+    is_low : 要求量能谷底距 T <= P_PATH["low_trough_to_T_max"] 且非全程单调递减。
+    确认分支（第三分支）不经过本闸门。
+    """
+    downs = [bool(v[k] < v[k - 1]) for k in range(b + 1, t + 1)]
+    longest = cur = 0
+    for d in downs:
+        if d:
+            cur += 1
+            if cur > longest:
+                longest = cur
+        else:
+            cur = 0
+    if is_high:
+        return longest >= P_PATH["high_longest_down_min"]
+    if is_low:
+        inside = v[b + 1:t + 1]
+        trough_to_T = len(inside) - 1 - int(np.argmin(inside))
+        return trough_to_T <= P_PATH["low_trough_to_T_max"] and longest < len(downs)
+    return True
 
 
 def _load_bars(ctx, code, count):
@@ -347,6 +380,9 @@ def scan_one(ctx, code, name):
                       and gap_deep <= P_MAIN["low_gap_deep_max"]
                       and depth >= P_MAIN["low_depth_min"])
             if not (is_high or is_low):
+                continue
+            # V4.5：期间量能形态闸门（B+1~T 逐日成交量路径）
+            if not _path_ok(v, b, t, is_high, is_low):
                 continue
             # V4.1(2026-12-29)：墓碑线出货确认过滤。
             # B+1~T-1 区间内若出现「高开≥5%、光头上影≤1%、实体≤-5%、量≥1.5x前日」的墓碑线，

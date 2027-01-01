@@ -192,6 +192,9 @@ def _work(item):
             is_high, is_low = _branch(rec, PM)
             if depth < 0:
                 is_high = is_low = False
+            # V4.5：期间量能形态闸门（B+1~T，与生产 daily_lotus._path_ok 同源）
+            if (is_high or is_low) and not lt._path_ok(v, b, t, is_high, is_low):
+                continue
             # ===== V4.4 第三分支：浅踩回踩 + 次日确认（cf=t+1） =====
             if not is_high and not is_low:
                 PC = getattr(lt, "P_CONF", None)
