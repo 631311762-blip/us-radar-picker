@@ -68,7 +68,7 @@ def hs300_ret20_at(target):
     return (c_now / c_prev - 1) * 100, d_now
 
 
-def build_push(target, picks, universe_n, hs_used, cfg):
+def build_push(target, picks, universe_n, hs_used, cfg, observe_r4_picks=None):
     title = "峨眉模型(观察) %s 命中%d只" % (target, len(picks))
     lines = []
     lines.append("📈【峨眉模型(观察版) %s】试盘日+放量突破提示日" % target)
@@ -89,6 +89,18 @@ def build_push(target, picks, universe_n, hs_used, cfg):
                 p["trial_prior60h"], p["mkt_ret20"] or 0.0))
     else:
         lines.append("今日无命中。")
+    lines.append("")
+    # 观察样本 R4（压力线冲关未站稳，仅观察非买入，不进主榜/台账）
+    observe_r4_picks = observe_r4_picks or []
+    if observe_r4_picks:
+        lines += ["", "【峨眉观察样本R4：压力线冲关未站稳（仅观察，非买入）】"]
+        for g in observe_r4_picks:
+            lines.append("- %s %s ｜ 压力线%.2f(前20日最高收) → 高%.2f(+%.2f%%) 收%.2f(%.2f%%) ｜ 量比%.2f 上影%.2f%% 冲高%.2f%%" % (
+                g["code"], g["name"], g["pressure"], g["high"], g["high_pct"],
+                g["close"], g["close_pct"], g["vr"], g["upper"], g["h_pct"]))
+        lines.append("  规则：全市场；盘中破前20日最高收盘价、收盘未站上、量比≥2.5、上影≥3%、冲高≥9%；仅列观察，非买入。2026全市场约810条，牛股率约4.4%(基准2.2%)，亏>10% 14.4%。")
+    else:
+        lines += ["", "【峨眉观察样本R4：压力线冲关未站稳】今日无"]
     lines.append("")
     lines.append("口径：T+1开盘买、T+5收盘卖（扣费0.16%）；全样本2024-06~2026-12-18，"
                  + str(cfg.get("回测摘要", "")))
@@ -138,6 +150,7 @@ def main():
     print("[emei] 共同样本池 %d 只" % len(universe), flush=True)
 
     picks = []
+    observe_r4_picks = []
     for x in universe:
         code = str(x.get("code", "")).zfill(6)
         name = x.get("name", "")
@@ -149,9 +162,16 @@ def main():
                 picks.append(sig)
         except Exception as e:
             print("[emei] %s 扫描异常: %s" % (code, e), flush=True)
+        # 2027-01-01: R4压力线观察样本（全市场、仅观察非买入，不进主榜/台账）
+        try:
+            obs = emei.scan_observe_r4(ctx, code, name, target=target)
+            if obs:
+                observe_r4_picks.append(obs)
+        except Exception as e:
+            print("[emei] %s R4观察扫描异常: %s" % (code, e), flush=True)
 
     picks.sort(key=lambda p: (-p.get("tip_vr", 0), p.get("code", "")))
-    print("[emei] 命中 %d 只" % len(picks), flush=True)
+    print("[emei] 命中 %d 只；R4观察样本 %d 只" % (len(picks), len(observe_r4_picks)), flush=True)
     for p in picks:
         print("[emei] %s %s 提示=%s 试盘=%s 间隔%d 量比%.2f 上影%.2f%%" % (
             p["code"], p["name"], p["tip_date"], p["trial_date"], p["gap"],
@@ -160,7 +180,7 @@ def main():
     ctx.record(picks, date=target, extra={"model_version": emei.VERSION,
                                             "mode": "observation"})
 
-    title, content = build_push(target, picks, len(universe), (hs20, hs_date), cfg)
+    title, content = build_push(target, picks, len(universe), (hs20, hs_date), cfg, observe_r4_picks=observe_r4_picks)
     if not args.no_push:
         ok, detail = send_wechat(title, content)
         print("[emei] 推送结果: %s (%s)" % (ok, detail), flush=True)
