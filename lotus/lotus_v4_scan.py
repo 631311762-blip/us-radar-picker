@@ -100,7 +100,7 @@ def scan_bars(code, name, bars, start, end, as_of=None):
             if t >= n:
                 continue
             depth = (mid - l[t]) / body * 100
-            if depth < 0 or c[t] < o[t]:
+            if c[t] < o[t]:
                 continue
             m = v[b + 1:t + 1]
             if len(m) < 3:
@@ -134,11 +134,39 @@ def scan_bars(code, name, bars, start, end, as_of=None):
                 "buy_day": "T+1开盘(未结算)", "sell_day": "T+3收盘(未结算)",
             }
             is_high, is_low = _branch(rec, PM)
+            if depth < 0:
+                is_high = is_low = False
             if is_high:
                 rec["branch"] = "放量"
             elif is_low:
                 rec["branch"] = "缩量"
             else:
+                # V4.4 第三分支：浅踩 + 次日确认（与 daily_lotus.scan_one 一致）
+                cf = t + 1
+                PC = getattr(lt, "P_CONF", None)
+                if PC and cf < n and start <= dates[cf] <= hard_end:
+                    d_raw = depth
+                    pull_raw = pull
+                    btip_raw = (c[t] - o[t]) / o[t] * 100.0
+                    avg_raw = float(m.mean() / v[b]) if v[b] > 0 else 0.0
+                    vt_raw = float(v[t] / v[b:t].mean()) if v[b:t].mean() > 0 else 9.0
+                    pre10_raw = (c[t] / c[t - 10] - 1) * 100.0 if t >= 10 else 0.0
+                    gapT_raw = gaps[-1]
+                    chg_cf = (c[cf] / c[t] - 1) * 100.0
+                    vrp_cf = v[cf] / v[t] if v[t] > 0 else 0.0
+                    brk_cf = c[cf] > float(np.max(h[b:t + 1]))
+                    if (PC["depth_min"] <= d_raw < PC["depth_max"]
+                            and PC["pull_min"] <= pull_raw < PC["pull_max"]
+                            and gapT_raw <= PC["gap_T_max"] and btip_raw >= PC["btip_min"]
+                            and avg_raw < PC["avg_max"] and vcv <= PC["vcv_max"]
+                            and PC["vt_min"] <= vt_raw <= PC["vt_max"]
+                            and pre10_raw <= PC["pre10_max"]
+                            and chg_cf >= PC["confirm_chg_min"]
+                            and vrp_cf >= PC["confirm_vr_min"] and brk_cf):
+                        rec2 = dict(rec)
+                        rec2["T"] = dates[cf]
+                        rec2["branch"] = "确认"
+                        recs.append(rec2)
                 continue
             # V4.2：前3日含跌停 且 放量分支 且 提示日跳空>-0.5% → 精准拦截（与 daily_lotus.scan_one 一致）
             gap_t_now = (o[t] / c[t - 1] - 1) * 100
