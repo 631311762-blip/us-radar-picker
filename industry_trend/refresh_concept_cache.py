@@ -94,6 +94,48 @@ def fetch_bars(s, inner_code):
     bars.sort(key=lambda b: b['d'])
     return bars
 
+def fetch_bars_merged(s, inner_code, old_bars):
+    """增量刷新：只抓最近1~2个年份文件，与旧缓存按日期合并（2027-01-01）。
+    同花顺按IP限流：串行4年×375概念太慢(~30min+)且易超时，改为每概念1~2请求。"""
+    import datetime as _dt
+    yrs = [str(_dt.date.today().year), str(_dt.date.today().year - 1)]
+    _old_max = max((_norm_date(b.get('d', '')) for b in old_bars), default='')
+    got = {}
+    for yr in yrs:
+        for i in range(2):
+            try:
+                r = s.get('https://d.10jqka.com.cn/v4/line/bk_%s/01/%s.js' % (inner_code, yr),
+                          headers={'Host': 'd.10jqka.com.cn', 'Cookie': 'v=%s' % _v_code()}, timeout=10)
+                t = r.text
+                if r.status_code != 200 or '{' not in t:
+                    break
+                from akshare.utils import jsonish
+                d = jsonish.loads(t[t.find('{'):-1])
+                for x in d['data'].split(';'):
+                    f = x.split(',')
+                    if len(f) < 6:
+                        continue
+                    got[_norm_date(f[0])] = {'d': _norm_date(f[0]), 'o': float(f[1]), 'h': float(f[2]),
+                                             'l': float(f[3]), 'c': float(f[4]),
+                                             'v': float(f[5]) if f[5] else 0.0}
+                break
+            except Exception as _e:
+                if len(_ERRLOG) < 8:
+                    _ERRLOG.append('%s/%s: %s' % (inner_code, yr, str(_e)[:70]))
+                time.sleep(0.8 + i)
+        if got:
+            # 已覆盖旧缓存末端（无缺口）即可停；否则继续抓上一年补齐
+            if _old_max and min(got) <= _old_max:
+                break
+    if not got:
+        return []
+    if len(old_bars) < 30:      # 无旧缓存 → 退回全量抓取
+        return fetch_bars(s, inner_code) or sorted(got.values(), key=lambda b: b['d'])
+    merged = {_norm_date(b['d']): dict(b, d=_norm_date(b['d'])) for b in old_bars}
+    merged.update(got)
+    return sorted(merged.values(), key=lambda b: b['d'])
+
+
 def main():
     import concurrent.futures as cf
     members = json.load(open(os.path.join(HERE, 'concept_members.json'), encoding='utf-8'))
@@ -142,7 +184,10 @@ def main():
 
     def _fetch(name):
         ic = ic_map.get(name)
-        return fetch_bars(s, ic) if ic else []
+        if not ic:
+            return []
+        old_bars = ((old.get(name) or {}).get('bars')) or []
+        return fetch_bars_merged(s, ic, old_bars)
 
     def _last(bars):
         return _norm_date(bars[-1].get('d', '')) if bars else ''
