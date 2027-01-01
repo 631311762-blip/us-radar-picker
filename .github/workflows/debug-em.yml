@@ -1,0 +1,23 @@
+name: debug-em
+on:
+  workflow_dispatch:
+jobs:
+  dbg:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: test em
+        run: |
+          python3 - <<'PY'
+          import requests, json
+          h={'User-Agent':'Mozilla/5.0'}
+          try:
+              r=requests.get('https://push2.eastmoney.com/api/qt/clist/get',params={'pn':1,'pz':50,'po':1,'np':1,'fltt':2,'invt':2,'fid':'f3','fs':'m:90+t:3','fields':'f12,f14'},headers=h,timeout=15)
+              print('clist', r.status_code, len(r.text), r.text[:200], flush=True)
+          except Exception as e: print('clist ERR', repr(e)[:120], flush=True)
+          try:
+              r=requests.get('https://push2his.eastmoney.com/api/qt/stock/kline/get',params={'secid':'90.BK0655','fields1':'f1,f2','fields2':'f51,f52,f53,f54,f55,f56,f57','klt':101,'fqt':1,'beg':'20261220','end':'20261231'},headers=h,timeout=15)
+              print('kline', r.status_code, len(r.text), r.text[:300], flush=True)
+          except Exception as e: print('kline ERR', repr(e)[:120], flush=True)
+          PY
