@@ -49,6 +49,13 @@ GOLDEN = [
     ("000521", "2026-11-23", "长虹美菱"),
     ("002197", "2026-11-23", "证通电子"),
     ("002912", "2026-12-28", "中新赛克"),
+    # V4.4 确认分支六只（浅踩日次日确认提示）
+    ("001298", "2025-02-24", "好上好"),
+    ("300606", "2026-01-16", "金太阳"),
+    ("600985", "2026-08-14", "淮北矿业"),
+    ("301061", "2026-12-04", "匠心家居"),
+    ("603897", "2026-12-14", "长城科技"),
+    ("002235", "2026-12-25", "安妮股份"),
 ]
 
 
@@ -139,7 +146,7 @@ def _work(item):
             if not (START <= s <= END):
                 continue
             depth = (mid - l[t]) / body * 100
-            if depth < 0 or c[t] < o[t]:
+            if c[t] < o[t]:
                 continue
             m = v[b + 1:t + 1]
             if len(m) < 3:
@@ -183,6 +190,48 @@ def _work(item):
                           - (hs_close[sell_date] / hs_open[buy_date] - 1) * 100,
             }
             is_high, is_low = _branch(rec, PM)
+            if depth < 0:
+                is_high = is_low = False
+            # ===== V4.4 第三分支：浅踩回踩 + 次日确认（cf=t+1） =====
+            if not is_high and not is_low:
+                PC = getattr(lt, "P_CONF", None)
+                cf = t + 1
+                if (PC and cf + 3 < n and cf <= n - 2
+                        and START <= dates[cf] <= END
+                        and dates[cf + 1] in hs_open and dates[cf + 3] in hs_close):
+                    _btip = (c[t] - o[t]) / o[t] * 100.0
+                    _avg = float(m.mean() / v[b]) if v[b] > 0 else 0.0
+                    _vt = float(v[t] / v[b:t].mean()) if v[b:t].mean() > 0 else 9.0
+                    _pre10 = (c[t] / c[t - 10] - 1) * 100.0 if t >= 10 else 0.0
+                    _chg = (c[cf] / c[t] - 1) * 100.0
+                    _vrp = v[cf] / v[t] if v[t] > 0 else 0.0
+                    _brk = c[cf] > float(np.max(h[b:t + 1]))
+                    if (PC["depth_min"] <= depth < PC["depth_max"]
+                            and PC["pull_min"] <= pull < PC["pull_max"]
+                            and gaps[-1] <= PC["gap_T_max"] and _btip >= PC["btip_min"]
+                            and _avg < PC["avg_max"] and vcv <= PC["vcv_max"]
+                            and PC["vt_min"] <= _vt <= PC["vt_max"]
+                            and _pre10 <= PC["pre10_max"]
+                            and _chg >= PC["confirm_chg_min"]
+                            and _vrp >= PC["confirm_vr_min"] and _brk):
+                        rec2 = dict(rec)
+                        rec2["T"] = dates[cf]
+                        rec2["interval"] = cf - b
+                        rec2["buy_date"] = dates[cf + 1]
+                        rec2["sell_date"] = dates[cf + 3]
+                        rec2["ret"] = spec.net_return(o[cf + 1], c[cf + 3], FEE)
+                        rec2["excess"] = rec2["ret"] - (
+                            hs_close[rec2["sell_date"]] / hs_open[rec2["buy_date"]] - 1) * 100
+                        rec2["branch"] = "确认"
+                        try:
+                            _pre = lt.scan_one(_TruncCtx(bars[:cf + 1]), code, name)
+                            rec2["prefix_ok"] = bool(
+                                _pre and _pre.get("tip_date") == dates[cf]
+                                and _pre.get("branch") == "确认")
+                        except Exception:
+                            rec2["prefix_ok"] = False
+                        recs.append(rec2)
+                continue
             # 同步生产 scan_one 的两道过滤（2026-12-30 修复前缀验证：缺这两道会导致
             # 回测命中而生产返回 None，前缀验证失败 83/253）
             # ① 墓碑线出货确认（V4.1）
