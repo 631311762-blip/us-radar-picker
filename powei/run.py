@@ -1057,6 +1057,58 @@ FOCUS2_CFG = {
 }
 
 
+def detect_watch_breakout(bars, code="", name="", events=None):
+    """破位后续重点标识（达梦数据式·已破压力线，2027-01-01 用户确认落地）。
+
+    仅标注、非买点。严格无前视：只在「最新一根K线正好是首次收盘站上压力线P」当日成立。
+      1. detect() 破位收复日 T
+      2. T+1~T+40 内首个放量突破日 X：量≥近20日均量×1.5、收阳、收盘>T后平台最高价
+      3. 压力线 P = X 日最高价
+      4. 首次收盘 > P 的日子 Y 若正好是今天(bars[-1])，返回重点观察标注
+    回测口径：直接买5日-0.70%/41.6%，回踩不破买+0.54%/46.5%——仅作观察，跌破P即剔除。
+    """
+    n = len(bars)
+    if n < 25:
+        return None
+    if events is None:
+        events = detect(bars, code=code, name=name)
+    if not events:
+        return None
+    last = n - 1
+    # 取最近一个收复日T（避免旧事件重复标注），要求T在至少8天前
+    Tset = {}
+    for e in events:
+        Tset[e.get("sig_day")] = e
+    for Tday in sorted(Tset.keys(), reverse=True):
+        ti = next((k for k, b in enumerate(bars) if b["day"] == Tday), None)
+        if ti is None or ti < 20 or ti + 8 > last:
+            continue
+        # 找首个放量突破日 X（必须早于今天，才有压力线P）
+        X = None
+        for k in range(ti + 1, min(ti + 40, last)):
+            seg = bars[ti + 1:k]
+            if not seg:
+                continue
+            m = sorted(x["volume"] for x in bars[k - 20:k])[10] if k >= 20 else 0
+            b = bars[k]
+            if m > 0 and b["volume"] >= m * 1.5 and b["close"] > b["open"] and b["close"] > max(x["high"] for x in seg):
+                X = k
+                break
+        if X is None:
+            continue
+        P = bars[X]["high"]
+        # 找 X 后首个收盘 > P 的 Y；必须正好是今天
+        for y in range(X + 1, last + 1):
+            if bars[y]["close"] > P:
+                if y != last:
+                    break  # 已破压力线不是今天，不标注
+                return dict(code=code, name=name, T=Tday, X=bars[X]["day"],
+                            Y=bars[last]["day"], P=P, close=bars[last]["close"],
+                            vol=bars[last]["volume"])
+        # 若该T已有Y但未在今天，继续看更早的T
+    return None
+
+
 def detect_focus2(bars, code="", name="", events=None):
     """破位重点2：仅当「提示日后第2个交易日收盘」当日检查并确认（绝不使用未来数据）。
 
@@ -1476,6 +1528,7 @@ def run_review(ctx, max_age=None, top_n=None):
     candidates = []
     gapdown_picks = []  # 2026-12-03: 常山北明式「当日跳空低开」破位重点
     focus2_picks = []   # 2026-12-18: 国机通用式「提示后两日缩量横盘」破位重点2
+    watch_breakout_picks = []  # 2027-01-01: 达梦式「已破压力线」破位后续重点标识(观察非买入)
     bars_map = {}        # 2026-12-07: 收集全市场K线用于统计每日涨停家数（板块强势日判定）
     # 2026-12-10 用户定：破位模型不考虑北交所——扫描前先剔除，零额外请求。
     _bj_n = sum(1 for u in universe if _is_bj(u))
@@ -1512,6 +1565,10 @@ def run_review(ctx, max_age=None, top_n=None):
         f2 = detect_focus2(nb, code=code, name=name, events=evs)
         if f2:
             focus2_picks.append(f2)
+        # 2027-01-01: 破位后续重点标识（达梦式已破压力线，仅标注观察非买点）
+        wb = detect_watch_breakout(nb, code=code, name=name, events=evs)
+        if wb:
+            watch_breakout_picks.append(wb)
         done += 1
         if done % 500 == 0:
             log("进度 %d/%d 命中 %d %.0fs" % (done, len(universe), len(candidates), time.time() - t0))
@@ -1565,9 +1622,10 @@ def run_review(ctx, max_age=None, top_n=None):
     # 方案A: 高弹性观察池（旁路，仅当日新信号，零额外请求复用bars_map）
     _he = [r for r in high_elastic_filter(day_only, bars_map) if r["code"] not in recommended]
     log("高弹性观察池当日命中 %d 只" % len(_he))
+    log("破位后续重点标识(达梦式已破压力线) %d 只" % len(watch_breakout_picks))
     _push_report(top_picks, today, positions=positions, skipped=skipped, gapdown_picks=gapdown_picks,
                  idx_chg=idx_chg, limitup_by_day=limitup_by_day, high_elastic=_he,
-                 focus2_picks=focus2_picks)
+                 focus2_picks=focus2_picks, watch_breakout_picks=watch_breakout_picks)
     return candidates
 
 
@@ -1706,16 +1764,20 @@ def _trade_day_count(start_date, end_date):
 
 
 def _push_report(top_picks, today, positions=None, skipped=0, gapdown_picks=None,
-                 idx_chg=None, limitup_by_day=None, high_elastic=None, focus2_picks=None):
+                 idx_chg=None, limitup_by_day=None, high_elastic=None, focus2_picks=None,
+                 watch_breakout_picks=None):
     """推送：①破位V3-3日确认当日新提示 ②历史持仓跟进 ③破位重点1(常山北明式跳空低开)
-    ④高弹性观察池 ⑤破位重点2(国机通用式两日缩量横盘)。无表格。
-    2026-12-21 恢复重点1/重点2/高弹性观察池(用户要求保留)；已止损次日不再推送。"""
+    ④高弹性观察池 ⑤破位重点2(国机通用式两日缩量横盘) ⑥破位后续重点标识(达梦式已破压力线,观察非买入)。无表格。
+    2026-12-21 恢复重点1/重点2/高弹性观察池(用户要求保留)；已止损次日不再推送。
+    2027-01-01 新增达梦式已破压力线重点标识标注(仅观察非买点)。"""
     # 题材归属标签（失败不影响推送）
     global _THEME_TAGS
     focus2_picks = focus2_picks or []
+    watch_breakout_picks = watch_breakout_picks or []
     _tag_codes = ([e["code"] for e in top_picks]
                   + [g["code"] for g in (gapdown_picks or [])]
-                  + [g["code"] for g in focus2_picks])
+                  + [g["code"] for g in focus2_picks]
+                  + [g["code"] for g in watch_breakout_picks])
     if _PBSTR is not None:
         try:
             _THEME_TAGS = _PBSTR.tag_codes_with_strength(_tag_codes, date=today)
@@ -1884,6 +1946,17 @@ def _push_report(top_picks, today, positions=None, skipped=0, gapdown_picks=None
         lines.append("  形态：提示日收复后两日缩量温和横盘(量能≥65%不深缩、逐日等比递减)，上下影线贴着提示日收盘价；第2日收盘确认，第3日开盘买入；买入后第1~2日(T+4/T+5)收盘卖出为主，冲高+8%止盈、跌破提示日收盘-3.5%止损。")
     else:
         lines += ["", "【破位重点2：国机通用式两日缩量横盘提示】今日无"]
+
+    # 第六段：破位后续重点标识（达梦式·已破压力线，2027-01-01 用户确认落地，仅标注观察非买点）
+    if watch_breakout_picks:
+        lines += ["", "【破位后续重点标识：达梦式·已破压力线（重点观察，非买入）】"]
+        for g in watch_breakout_picks:
+            lines.append("- %s %s%s ｜ 收复日%s → 放量突破%s → 今日站上压力线%.2f(收%.2f) ｜ 仅列重点观察，跌破压力线%.2f即剔除" % (
+                g["code"], g["name"], _theme_mark(g["code"]), g["T"][5:], g["X"][5:],
+                g["P"], g["close"], g["P"]))
+        lines.append("  形态：破位收复后放量突破平台，收盘站上突破日高点；仅作重点观察对象，不直接买入。全市场回测：次日直接买5日-0.70%、回踩压力线不破买+0.54%/46.5%，均未超基准，跌破压力线即移出观察。")
+    else:
+        lines += ["", "【破位后续重点标识：达梦式·已破压力线】今日无"]
 
     lines += ["", ORIGINAL_SAMPLES,
               "退出规则：收盘跌破止损价即结束观察；持有满%d个交易日自然到期。二次确认为优先级提示非买点。非投资建议。" % HOLD_DAYS]
