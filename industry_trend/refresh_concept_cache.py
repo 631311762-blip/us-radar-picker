@@ -163,21 +163,27 @@ def _em_norm(nm):
 def fetch_em_map():
     """东财概念板块列表 → {规范化名: BK代码}。失败返回 {}。"""
     import requests as _rq
+    m = {}
     try:
-        r = _rq.get('https://push2.eastmoney.com/api/qt/clist/get',
-                    params={'pn': 1, 'pz': 800, 'po': 1, 'np': 1, 'fltt': 2, 'invt': 2,
-                            'fid': 'f3', 'fs': 'm:90+t:3', 'fields': 'f12,f14'},
-                    headers={'User-Agent': UA}, timeout=15)
-        diff = ((r.json() or {}).get('data') or {}).get('diff') or []
-        m = {}
-        for it in diff:
-            nm = _em_norm(it.get('f14'))
-            if nm and it.get('f12'):
-                m[nm] = it.get('f12')
+        for pn in range(1, 8):      # pz=100 分页(pz=800 会返回非JSON)
+            r = _rq.get('https://push2.eastmoney.com/api/qt/clist/get',
+                        params={'pn': pn, 'pz': 100, 'po': 1, 'np': 1, 'fltt': 2, 'invt': 2,
+                                'fid': 'f3', 'fs': 'm:90+t:3', 'fields': 'f12,f14'},
+                        headers={'User-Agent': UA}, timeout=15)
+            data = (r.json() or {}).get('data') or {}
+            diff = data.get('diff') or []
+            if not diff:
+                break
+            for it in diff:
+                nm = _em_norm(it.get('f14'))
+                if nm and it.get('f12'):
+                    m[nm] = it.get('f12')
+            if pn * 100 >= (data.get('total') or 0):
+                break
         return m
     except Exception as _e:
-        print('[em] 概念板块列表失败: %s' % str(_e)[:80], flush=True)
-        return {}
+        print('[em] 概念板块列表失败: %s' % (str(_e)[:80] or repr(_e)[:80]), flush=True)
+        return m
 
 def em_extend(old_bars, bk):
     """用东财板块K线把旧缓存向后续接（重叠日比例缩放）。返回新 bars 或 None。"""

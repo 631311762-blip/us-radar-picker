@@ -2941,6 +2941,7 @@ def run_daily(do_push=True, repo_root=None, use_radar=None, mode="leader"):
     except Exception as _e:
         print("[review] 投后复盘异常(不影响主推送): %s" % str(_e)[:80], file=sys.stderr)
 
+    _stale_block = False   # 数据陈旧硬闸标记（2027-01-01）：置位后不推送、不登记台账
     # ===== 选股链路：默认龙头/潜龙直选（mode="leader"），旧四模型链路可回退 =====
     if mode == "leader":
         print("[每日] 龙头/潜龙直选：②%s主导 → 成分股相对题材取龙头/领涨/潜龙 → ①③加分 → 前置池核对" % _sig_label())
