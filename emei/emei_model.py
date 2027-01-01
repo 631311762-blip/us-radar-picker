@@ -242,21 +242,25 @@ def detect_at(bars, code, name, hs_ret20, params=None):
 # 避免单根长上影抬高压力线，如英方软件12-04的30.89 vs 真实压力27.00=12-03收盘)。
 # 提示日盘中上破压力线、收盘尚未站上 + 放量冲高带长上影 = 「准备突破」。
 OBSERVE_R4_PARAMS = dict(
-    pressure_lookback=20,   # 压力线：前20日最高收盘价
-    vr_min=2.5,             # 量比下限（当日量/前5日均量）
-    upper_min=3.0,          # 上影线/前收下限(%)
-    high_pct_min=9.0,       # 盘中冲高/前收下限(%)
+    pressure_lookback=20,          # 压力线：近端前20日最高收盘价
+    pressure_fallback_lookback=30, # R4.1：近端20日无高于昨收的压力时回看前30日
+    vr_min=2.5,                    # 量比下限（当日量/前5日均量）
+    upper_min=3.0,                 # 上影线/前收下限(%)
+    high_pct_min=9.0,              # 盘中冲高/前收下限(%)
 )
 
 
 def detect_observe_r4(bars, code, name="", params=None):
-    """R4 压力线观察样本（仅观察、非买入，全市场含主板；严格因果无前视）。
-    条件：前20日最高收盘价P → 提示日量比≥2.5、上影≥3%、盘中冲高≥9%、
-    最高价>P 且 收盘价<P（盘中放量冲关、收盘未站稳）。
-    标定样本3/3命中：峨眉山000888(12-08, P=10.95, 主板原型)、
-    英方软件688435(12-18, P=27.00)、奥雅股份300949(10-21, P=24.84)。
-    2026全市场842条(主板390/创业352/科创103)，牛股率(10日内最高收盘≥30%)4.4%
-    vs 全市场基准2.2%，亏>10% 14.4% vs 基准9.2%。
+    """R4.1 自适应压力线观察样本（仅观察、非买入，全市场含主板；严格因果无前视）。
+    压力线P：近端20日最高收盘价若高于昨收则取之；否则（近端无压力、刚从底部反弹）
+    回看前30日最高收盘价。避免20日窗口退化成昨收（飞天诚信12-04：P20=昨收11.50，
+    P30=12.62）或30日窗口纳入过远高点（山石网科12-01：P20=14.76，P30=18.56）。
+    提示日条件：量比≥2.5、上影≥3%、盘中冲高≥9%、最高价>P 且 收盘价<P
+    （盘中放量冲关、收盘未站稳）。
+    标定样本6/6命中：峨眉山000888(12-08,P=10.95)、英方软件688435(12-18,P=27.00)、
+    奥雅股份300949(10-21,P=24.84)、飞天诚信300386(08-18,P=12.56;12-04,P=12.62)、
+    山石网科688030(12-01,P=14.76)。
+    2026全市场897条，牛股率(10日内最高收盘≥30%)4.7% vs 基准2.2%，亏>10% 14.7%。
     """
     p = dict(OBSERVE_R4_PARAMS)
     if params:
@@ -268,7 +272,13 @@ def detect_observe_r4(bars, code, name="", params=None):
         return None
     t = f["n"] - 1
     c = pd.Series(f["c"])
-    pressure = float(c.shift(1).rolling(p["pressure_lookback"]).max().values[t])
+    p20 = float(c.shift(1).rolling(p["pressure_lookback"]).max().values[t])
+    p30 = float(c.shift(1).rolling(p["pressure_fallback_lookback"]).max().values[t])
+    prev_close = float(f["c"][t - 1]) if t >= 1 else 0.0
+    if not (np.isfinite(p20) and np.isfinite(p30)):
+        return None
+    pressure_window = p["pressure_lookback"] if (np.isfinite(prev_close) and p20 > prev_close) else p["pressure_fallback_lookback"]
+    pressure = p20 if pressure_window == p["pressure_lookback"] else p30
     if not np.isfinite(pressure) or pressure <= 0:
         return None
     vr, upper, h_pct = f["vr"][t], f["upper"][t], f["h_pct"][t]
@@ -284,7 +294,8 @@ def detect_observe_r4(bars, code, name="", params=None):
                 high_pct=round((high / pressure - 1) * 100, 2),
                 close_pct=round((close / pressure - 1) * 100, 2),
                 vr=round(float(vr), 2), upper=round(float(upper), 2),
-                h_pct=round(float(h_pct), 2), observe="R4-压力线观察(非买入)")
+                h_pct=round(float(h_pct), 2), pressure_window=pressure_window,
+                observe="R4.1-压力线观察(非买入)")
 
 
 def scan_observe_r4(ctx, code, name, target=None, params=None):
