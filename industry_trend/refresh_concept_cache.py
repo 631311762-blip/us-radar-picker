@@ -61,6 +61,9 @@ def get_inner_code(s, concept_code, retries=3):
         time.sleep(0.5 + i)
     return None
 
+_ERRLOG = []
+
+
 def fetch_bars(s, inner_code):
     bars = []
     for yr in YEARS:
@@ -83,9 +86,11 @@ def fetch_bars(s, inner_code):
                     except (ValueError, IndexError):
                         continue
                 break
-            except Exception:
+            except Exception as _e:
+                if len(_ERRLOG) < 8:
+                    _ERRLOG.append('%s/%s: %s' % (inner_code, yr, str(_e)[:70]))
                 time.sleep(1 + i)
-        time.sleep(0.05)
+        time.sleep(0.02)
     bars.sort(key=lambda b: b['d'])
     return bars
 
@@ -155,8 +160,10 @@ def main():
     fetched_last = {}
     n = len(members)
     done = 0
-    # Actions 海外机房访问同花顺单请求 ~2.5s，8 并发将全量控制在 ~10 分钟内
-    with cf.ThreadPoolExecutor(max_workers=8) as ex:
+    # 【2027-01-01 修复】同花顺按 IP 突发限流：8 线程批量并发时 356/375 概念被拒/回旧数据，
+    #   改串行（单请求 ~0.2-0.3s，375概念×4年 ≈ 8-10 分钟，60分钟超时内安全）
+    _workers = int(os.environ.get('CONCEPT_REFRESH_WORKERS') or 1)
+    with cf.ThreadPoolExecutor(max_workers=max(1, _workers)) as ex:
         for name, bars in ex.map(lambda nm: (nm, _fetch(nm)), sorted(members.keys())):
             done += 1
             if len(bars) >= 30:
@@ -208,6 +215,8 @@ def main():
         if _lag_final[:5]:
             print('  落后样例: %s' % _lag_final[:5], flush=True)
     print('失败%d: %s' % (len(fail), fail[:20]), flush=True)
+    if _ERRLOG:
+        print('抓取错误样例: %s' % _ERRLOG[:4], flush=True)
 
 def refresh_cache():
     """【每日流程调用】联网刷新概念指数缓存+季节性。失败安全：沿用旧缓存，返回是否成功。"""
