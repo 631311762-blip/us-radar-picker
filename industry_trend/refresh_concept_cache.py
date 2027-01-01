@@ -149,6 +149,87 @@ def fetch_bars_merged(s, inner_code, old_bars):
     return sorted(merged.values(), key=lambda b: b['d'])
 
 
+
+# ================= 东财概念板块（备用/主力增量源，2027-01-01）=================
+# 同花顺 v4 接口按 IP 限流（实测 3 秒/次 45/45 通过，但生产长跑 ~65/375 后被 403 封禁，
+# 配额恢复慢）。东财 push2his 接口在 Actions 环境稳定可达 → 作为增量刷新主源：
+# 按「概念名精确匹配」拿 EM 板块K线，取与旧缓存的最后一个重叠日做价格/量比例缩放（保持同尺度），
+# 只追加旧缓存末日之后的新K线；匹配不到或拉取失败再退回同花顺（慢速串行）。
+def _em_norm(nm):
+    import unicodedata
+    x = unicodedata.normalize('NFKC', str(nm or '')).strip().replace(' ', '')
+    return x
+
+def fetch_em_map():
+    """东财概念板块列表 → {规范化名: BK代码}。失败返回 {}。"""
+    import requests as _rq
+    try:
+        r = _rq.get('https://push2.eastmoney.com/api/qt/clist/get',
+                    params={'pn': 1, 'pz': 800, 'po': 1, 'np': 1, 'fltt': 2, 'invt': 2,
+                            'fid': 'f3', 'fs': 'm:90+t:3', 'fields': 'f12,f14'},
+                    headers={'User-Agent': UA}, timeout=15)
+        diff = ((r.json() or {}).get('data') or {}).get('diff') or []
+        m = {}
+        for it in diff:
+            nm = _em_norm(it.get('f14'))
+            if nm and it.get('f12'):
+                m[nm] = it.get('f12')
+        return m
+    except Exception as _e:
+        print('[em] 概念板块列表失败: %s' % str(_e)[:80], flush=True)
+        return {}
+
+def em_extend(old_bars, bk):
+    """用东财板块K线把旧缓存向后续接（重叠日比例缩放）。返回新 bars 或 None。"""
+    import datetime as _dt, requests as _rq
+    if not old_bars:
+        return None
+    last = _norm_date(old_bars[-1].get('d', ''))
+    try:
+        beg = (_dt.datetime.strptime(last, '%Y-%m-%d') - _dt.timedelta(days=25)).strftime('%Y%m%d')
+    except Exception:
+        beg = '20240101'
+    try:
+        r = _rq.get('https://push2his.eastmoney.com/api/qt/stock/kline/get',
+                    params={'secid': '90.' + bk, 'fields1': 'f1',
+                            'fields2': 'f51,f52,f53,f54,f55,f56',
+                            'klt': 101, 'fqt': 0, 'beg': beg, 'end': '20500101'},
+                    headers={'User-Agent': UA}, timeout=15)
+        kl = ((r.json() or {}).get('data') or {}).get('klines') or []
+        em = {}
+        for line in kl:
+            f = line.split(',')
+            if len(f) < 6:
+                continue
+            em[str(f[0])[:10]] = {'o': float(f[1]), 'c': float(f[2]), 'h': float(f[3]),
+                                  'l': float(f[4]), 'v': float(f[5])}
+        if not em:
+            return None
+        fp = fv = None
+        for b in reversed(old_bars[-12:]):
+            d = _norm_date(b.get('d', ''))
+            e = em.get(d)
+            if e and e['c'] > 0 and e['v'] > 0 and float(b.get('c') or 0) > 0:
+                fp = float(b['c']) / e['c']
+                fv = float(b.get('v') or 0) / e['v'] if float(b.get('v') or 0) > 0 else None
+                break
+        if fp is None:
+            return None
+        out = list(old_bars)
+        for d in sorted(em):
+            if d <= last:
+                continue
+            e = em[d]
+            out.append({'d': d, 'o': round(e['o'] * fp, 3), 'h': round(e['h'] * fp, 3),
+                        'l': round(e['l'] * fp, 3), 'c': round(e['c'] * fp, 3),
+                        'v': round(e['v'] * fv, 2) if fv else 0.0})
+        if len(out) == len(old_bars):
+            return None
+        return out
+    except Exception:
+        return None
+
+
 def main():
     import concurrent.futures as cf
     members = json.load(open(os.path.join(HERE, 'concept_members.json'), encoding='utf-8'))
@@ -195,18 +276,11 @@ def main():
         except Exception:
             pass
 
-    def _fetch(name):
-        ic = ic_map.get(name)
-        if not ic:
-            return []
-        old_bars = ((old.get(name) or {}).get('bars')) or []
-        return fetch_bars_merged(s, ic, old_bars)
-
     def _last(bars):
         return _norm_date(bars[-1].get('d', '')) if bars else ''
 
     def _old_norm(name):
-        # 沿用旧缓存时把日期也规范化（清掉冲掉无横杠旧残留）
+        # 沿用旧缓存时把日期也规范化（清掉无横杠旧残留）
         o = old.get(name)
         if not o:
             return None
@@ -214,45 +288,61 @@ def main():
             b['d'] = _norm_date(b.get('d', ''))
         return o
 
+    # 【2027-01-01 主力增量源=东财】同花顺按 IP 限流（实测长跑 ~65/375 后被 403，配额恢复慢），
+    #   东财 push2his 稳定可达：按概念名匹配 BK 板块 → 重叠日缩放拼接追加新K线；匹配不到/无更新才走同花顺。
+    em_map = fetch_em_map()
+    print('东财概念板块映射: %d 个' % len(em_map), flush=True)
+
     cache, fail, stale_fb = {}, [], 0
     fetched_last = {}
+    _src = {'em': 0, 'ths': 0}
     n = len(members)
     done = 0
-    # 【2027-01-01 修复】同花顺按 IP 突发限流：8 线程批量并发时 356/375 概念被拒/回旧数据，
-    #   改串行（单请求 ~0.2-0.3s，375概念×4年 ≈ 8-10 分钟，60分钟超时内安全）
-    _workers = int(os.environ.get('CONCEPT_REFRESH_WORKERS') or 1)
-    _pace = float(os.environ.get('CONCEPT_REFRESH_PACE') or 3.0)   # 同花顺配额限流实测: 3秒/次→45/45全200; 0.5秒→22次后被封
-    with cf.ThreadPoolExecutor(max_workers=max(1, _workers)) as ex:
-        for name, bars in ex.map(lambda nm: (nm, _fetch(nm)), sorted(members.keys())):
-            if _workers <= 1:
+    _pace = float(os.environ.get('CONCEPT_REFRESH_PACE') or 3.0)  # 同花顺节流(仅兜底路径用)
+    for name in sorted(members.keys()):
+        done += 1
+        old_bars = ((old.get(name) or {}).get('bars')) or []
+        bars, src = None, None
+        bk = em_map.get(_em_norm(name))
+        if bk and old_bars:
+            nb = em_extend(old_bars, bk)
+            if nb and len(nb) >= 30 and _last(nb) > _last(old_bars):
+                bars, src = nb, 'em'
+            time.sleep(0.05)
+        if bars is None:
+            ic = ic_map.get(name)
+            if ic:
+                tb = fetch_bars_merged(s, ic, old_bars)
+                if len(tb) >= 30:
+                    bars, src = tb, 'ths'
                 time.sleep(_pace)
-            done += 1
-            if len(bars) >= 30:
-                cache[name] = {'bars': bars}
-                fetched_last[name] = _last(bars)
-            elif name in old and len(old[name].get('bars', [])) >= 30:
-                cache[name] = _old_norm(name)      # 沿用旧缓存（不算真更新！）
-                stale_fb += 1
-            else:
-                fail.append(name)
-            if done % 50 == 0 or done == n:
-                print('  进度 %d/%d 抓取%d 沿用旧缓存%d 失败%d' % (done, n, len(fetched_last), stale_fb, len(fail)), flush=True)
+        if bars is not None:
+            cache[name] = {'bars': bars}
+            fetched_last[name] = _last(bars)
+            _src[src] += 1
+        elif len(old_bars) >= 30:
+            cache[name] = _old_norm(name)     # 沿用旧缓存（不算真更新！）
+            stale_fb += 1
+        else:
+            fail.append(name)
+        if done % 50 == 0 or done == n:
+            print('  进度 %d/%d 东财%d 同花顺%d 沿用旧缓存%d 失败%d' % (
+                done, n, _src['em'], _src['ths'], stale_fb, len(fail)), flush=True)
 
-    # 首轮拿到「陈旧快照」的概念（批量并发下同花顺限流会回旧数据）→ 串行重试补齐
+    # 拿到陈旧/未更新结果的，再统一用东财补一次
     if fetched_last:
         _max = max(fetched_last.values())
         _lag = [nm for nm, d in fetched_last.items() if d < _max]
         if _lag:
-            print('  ⚠️ 首轮 %d 个概念返回陈旧数据(<%s)，串行重试…' % (len(_lag), _max), flush=True)
+            print('  ⚠️ %d 个概念未达最新(%s)，东财二次补齐…' % (len(_lag), _max), flush=True)
             for nm in _lag:
-                try:
-                    bars = _fetch(nm)
-                except Exception:
-                    bars = []
-                if len(bars) >= 30 and _last(bars) >= fetched_last.get(nm, ''):
-                    cache[nm] = {'bars': bars}
-                    fetched_last[nm] = _last(bars)
-                time.sleep(0.15)
+                bk = em_map.get(_em_norm(nm))
+                if not bk:
+                    continue
+                nb = em_extend(cache[nm]['bars'], bk)
+                if nb and _last(nb) > fetched_last.get(nm, ''):
+                    cache[nm] = {'bars': nb}
+                    fetched_last[nm] = _last(nb)
     with gzip.open(CACHE, 'wt', encoding='utf-8') as f:
         json.dump(cache, f, ensure_ascii=False)
     print('指数缓存落盘: %s (%d概念)' % (CACHE, len(cache)), flush=True)
@@ -270,8 +360,8 @@ def main():
     if fetched_last:
         _mx = max(fetched_last.values())
         _lag_final = [nm for nm, d in fetched_last.items() if d < _mx]
-        print('刷新真相: 真更新至%s %d个 / 沿用旧缓存%d个 / 落后(<%s)%d个 / 失败%d个' % (
-            _mx, sum(1 for d in fetched_last.values() if d == _mx),
+        print('刷新真相: 真更新至%s %d个(东财%d/同花顺%d) / 沿用旧缓存%d个 / 落后(<%s)%d个 / 失败%d个' % (
+            _mx, sum(1 for d in fetched_last.values() if d == _mx), _src['em'], _src['ths'],
             stale_fb, _mx, len(_lag_final), len(fail)), flush=True)
         if _lag_final[:5]:
             print('  落后样例: %s' % _lag_final[:5], flush=True)
