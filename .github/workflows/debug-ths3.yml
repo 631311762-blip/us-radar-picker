@@ -21,7 +21,7 @@ jobs:
           import refresh_concept_cache as R
           s = R.sess()
           ic_map = json.load(open('concept_inner_codes.json', encoding='utf-8'))
-          codes = list(ic_map.values())[:40]
+          codes = list(ic_map.values())[40:85]
           def hit(ic, v):
               r = s.get('https://d.10jqka.com.cn/v4/line/bk_%s/01/2026.js'%ic,
                         headers={'Host':'d.10jqka.com.cn','Cookie':'v=%s'%v}, timeout=10)
@@ -35,11 +35,10 @@ jobs:
               else: bad += 1
               print(k, ic, st, ln, flush=True)
               if st in (403, 429):
-                  print(' -- refresh v and retry --', flush=True)
-                  R._V = None
-                  v = R._v_code()
+                  t0 = time.time()
+                  time.sleep(60)
                   st2, ln2 = hit(ic, v)
-                  print(' retry with new v:', st2, ln2, flush=True)
-              time.sleep(0.5)
+                  print(' after 60s wait retry:', st2, ln2, 'waited %.0fs'%(time.time()-t0), flush=True)
+              time.sleep(3.0)
           print('ok', ok, 'bad', bad, flush=True)
           PY
