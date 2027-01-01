@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""峨眉模型 · 每日选股（试盘日 + 放量突破提示日）
+"""峨眉模型（观察版）· 每日选股（试盘日 + 放量突破提示日）
 
 统一接入 common/kit.py：
   · 样本池：common/state/universe.json（已剔除 ST/立信/监管/次新）
@@ -69,9 +69,9 @@ def hs300_ret20_at(target):
 
 
 def build_push(target, picks, universe_n, hs_used, cfg):
-    title = "峨眉模型 %s 命中%d只" % (target, len(picks))
+    title = "峨眉模型(观察) %s 命中%d只" % (target, len(picks))
     lines = []
-    lines.append("📈【峨眉模型 %s】试盘日+放量突破提示日" % target)
+    lines.append("📈【峨眉模型(观察版) %s】试盘日+放量突破提示日" % target)
     lines.append("全市场样本池 %d 只｜今日命中 %d 只｜沪深300近20日 %s（基准日 %s）" % (
         universe_n, len(picks),
         ("%+.2f%%" % hs_used[0]) if hs_used[0] is not None else "N/A",
@@ -92,7 +92,7 @@ def build_push(target, picks, universe_n, hs_used, cfg):
     lines.append("")
     lines.append("口径：T+1开盘买、T+5收盘卖（扣费0.16%）；全样本2024-06~2026-12-18，"
                  + str(cfg.get("回测摘要", "")))
-    lines.append("历史形态统计，不构成投资建议。")
+    lines.append("⚠️ 本模型已降级为观察样本，仅供观察，不构成投资建议。")
     return title, "\n".join(lines)
 
 
@@ -157,7 +157,8 @@ def main():
             p["code"], p["name"], p["tip_date"], p["trial_date"], p["gap"],
             p["tip_vr"], p["tip_upper"]), flush=True)
 
-    ctx.record(picks, date=target, extra={"model_version": emei.VERSION})
+    ctx.record(picks, date=target, extra={"model_version": emei.VERSION,
+                                            "mode": "observation"})
 
     title, content = build_push(target, picks, len(universe), (hs20, hs_date), cfg)
     if not args.no_push:
