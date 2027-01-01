@@ -62,6 +62,9 @@ def get_inner_code(s, concept_code, retries=3):
     return None
 
 _ERRLOG = []
+_T0 = time.time()
+_YEAR_DEAD = set()      # 返回404的年份(如跨年初期2027.js尚不存在)，本次运行内不再请求
+_STAT = {}              # 状态码计数(排查限流用确证)
 
 
 def fetch_bars(s, inner_code):
@@ -102,11 +105,21 @@ def fetch_bars_merged(s, inner_code, old_bars):
     _old_max = max((_norm_date(b.get('d', '')) for b in old_bars), default='')
     got = {}
     for yr in yrs:
+        if yr in _YEAR_DEAD:
+            continue
         for i in range(2):
             try:
                 r = s.get('https://d.10jqka.com.cn/v4/line/bk_%s/01/%s.js' % (inner_code, yr),
                           headers={'Host': 'd.10jqka.com.cn', 'Cookie': 'v=%s' % _v_code()}, timeout=10)
                 t = r.text
+                _STAT[r.status_code] = _STAT.get(r.status_code, 0) + 1
+                if r.status_code == 404:
+                    _YEAR_DEAD.add(yr); break
+                if r.status_code in (403, 429):
+                    # 配额限流：退避后重试(实测单IP约10次连发后被封)；总时长>35分钟放弃重试走旧缓存
+                    if time.time() - _T0 > 2100:
+                        break
+                    time.sleep(12 + i * 8); continue
                 if r.status_code != 200 or '{' not in t:
                     break
                 from akshare.utils import jsonish
@@ -208,8 +221,11 @@ def main():
     # 【2027-01-01 修复】同花顺按 IP 突发限流：8 线程批量并发时 356/375 概念被拒/回旧数据，
     #   改串行（单请求 ~0.2-0.3s，375概念×4年 ≈ 8-10 分钟，60分钟超时内安全）
     _workers = int(os.environ.get('CONCEPT_REFRESH_WORKERS') or 1)
+    _pace = float(os.environ.get('CONCEPT_REFRESH_PACE') or 0.9)   # 同花顺配额限流: 约1秒1请求
     with cf.ThreadPoolExecutor(max_workers=max(1, _workers)) as ex:
         for name, bars in ex.map(lambda nm: (nm, _fetch(nm)), sorted(members.keys())):
+            if _workers <= 1:
+                time.sleep(_pace)
             done += 1
             if len(bars) >= 30:
                 cache[name] = {'bars': bars}
@@ -260,6 +276,7 @@ def main():
         if _lag_final[:5]:
             print('  落后样例: %s' % _lag_final[:5], flush=True)
     print('失败%d: %s' % (len(fail), fail[:20]), flush=True)
+    print('HTTP状态码计数: %s（404年份跳过: %s）' % (_STAT, sorted(_YEAR_DEAD)), flush=True)
     if _ERRLOG:
         print('抓取错误样例: %s' % _ERRLOG[:4], flush=True)
 
