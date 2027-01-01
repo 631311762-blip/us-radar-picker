@@ -6,12 +6,12 @@
    "desc": "入场日创业板 ≤ -1.5%（弱势不新开仓/顺延）"
   }
  ],
- "activated_at": "2026-12-25",
- "until": "2027-01-03",
- "reason": "回溯证据：该保护可避免 4 次失败、误伤 0 只幸存",
+ "activated_at": "2026-12-31",
+ "until": "2027-01-09",
+ "reason": "回溯证据：该保护可避免 6 次失败、误伤 0 只幸存",
  "evidence": {
-  "avoided": 4,
+  "avoided": 6,
   "lost": 0,
-  "failures_total": 4
+  "failures_total": 7
  }
 }

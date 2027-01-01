@@ -1,5 +1,5 @@
 {
- "date": "2026-12-25",
+ "date": "2026-12-31",
  "rows": [
   {
    "id": "tape_cyb",
@@ -9,25 +9,37 @@
      "model": "yida",
      "code": "603400",
      "name": "华之杰",
-     "cum": -18.99
+     "cum": -26.49
+    },
+    {
+     "model": "yida",
+     "code": "000546",
+     "name": "金圆股份",
+     "cum": -11.89
     },
     {
      "model": "yida",
      "code": "603069",
      "name": "海汽集团",
-     "cum": -11.61
+     "cum": -20.59
     },
     {
      "model": "yida",
      "code": "002682",
      "name": "龙洲股份",
-     "cum": -9.04
+     "cum": -10.14
+    },
+    {
+     "model": "lotus",
+     "code": "000546",
+     "name": "金圆股份",
+     "cum": -14.75
     },
     {
      "model": "lotus",
      "code": "603266",
      "name": "天龙股份",
-     "cum": -12.44
+     "cum": -14.29
     }
    ],
    "lost": [],
@@ -41,29 +53,68 @@
      "model": "yida",
      "code": "603400",
      "name": "华之杰",
-     "cum": -18.99
+     "cum": -26.49
+    },
+    {
+     "model": "yida",
+     "code": "000546",
+     "name": "金圆股份",
+     "cum": -11.89
     },
     {
      "model": "yida",
      "code": "603069",
      "name": "海汽集团",
-     "cum": -11.61
+     "cum": -20.59
     },
     {
      "model": "yida",
      "code": "002682",
      "name": "龙洲股份",
-     "cum": -9.04
+     "cum": -10.14
+    },
+    {
+     "model": "lotus",
+     "code": "000546",
+     "name": "金圆股份",
+     "cum": -14.75
     },
     {
      "model": "lotus",
      "code": "603266",
      "name": "天龙股份",
-     "cum": -12.44
+     "cum": -14.29
     }
    ],
    "lost": [],
    "verdict": "auto"
+  },
+  {
+   "id": "theme_weak",
+   "desc": "题材非龙头且题材当日下跌",
+   "avoided": [
+    {
+     "model": "yida",
+     "code": "000546",
+     "name": "金圆股份",
+     "cum": -11.89
+    }
+   ],
+   "lost": [
+    {
+     "model": "yida",
+     "code": "603122",
+     "name": "合富中国",
+     "cum": 1.75
+    },
+    {
+     "model": "yida",
+     "code": "001326",
+     "name": "联域股份",
+     "cum": 11.86
+    }
+   ],
+   "verdict": "proposal"
   },
   {
    "id": "gap_down",
@@ -82,13 +133,6 @@
   {
    "id": "near_high",
    "desc": "信号日收盘距20日最高 ≥ -2%（高位追入）",
-   "avoided": [],
-   "lost": [],
-   "verdict": "proposal"
-  },
-  {
-   "id": "theme_weak",
-   "desc": "题材非龙头且题材当日下跌",
    "avoided": [],
    "lost": [],
    "verdict": "proposal"
