@@ -95,10 +95,10 @@ def build_push(target, picks, universe_n, hs_used, cfg, observe_r4_picks=None):
     if observe_r4_picks:
         lines += ["", "【峨眉观察样本R4：压力线冲关未站稳（仅观察，非买入）】"]
         for g in observe_r4_picks:
-            lines.append("- %s %s ｜ 压力线%.2f(前20日最高收) → 高%.2f(+%.2f%%) 收%.2f(%.2f%%) ｜ 量比%.2f 上影%.2f%% 冲高%.2f%%" % (
+            lines.append("- %s %s ｜ 压力线%.2f(前20/30日自适应) → 高%.2f(+%.2f%%) 收%.2f(%.2f%%) ｜ 量比%.2f 上影%.2f%% 冲高%.2f%%" % (
                 g["code"], g["name"], g["pressure"], g["high"], g["high_pct"],
                 g["close"], g["close_pct"], g["vr"], g["upper"], g["h_pct"]))
-        lines.append("  规则：全市场；盘中破前20日最高收盘价、收盘未站上、量比≥2.5、上影≥3%、冲高≥9%；仅列观察，非买入。2026全市场约810条，牛股率约4.4%(基准2.2%)，亏>10% 14.4%。")
+        lines.append("  规则：全市场；近端20日有高于昨收的收盘压力取20日、否则回看30日，盘中破压力线而收盘未站上；量比≥2.5、上影≥3%、冲高≥9%；仅列观察，非买入。2026全市场897条，牛股率4.7%(基准2.2%)，亏>10% 14.7%。")
     else:
         lines += ["", "【峨眉观察样本R4：压力线冲关未站稳】今日无"]
     lines.append("")
