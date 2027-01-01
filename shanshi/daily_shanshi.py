@@ -3,7 +3,7 @@
 """山石模型 V2.0（观察版）· 每日选股与微信推送（今日 + 前五个交易日）
 
 统一接入 common/kit.py：
-  · 样本池：common/state/universe.json（已剔除 ST/立信/监管/次新）
+  · 样本池：common/state/universe.json（已剔除 ST/立信/监管/次新），仅保留双创板（30xxxx/688xxx）
   · K线：ctx.kline 共享行情库（严格离线，取数只在 ensure_market_fresh / prefilter）
   · 台账：ctx.record() 落入 common/state/recommendations/shasnhi/
   · 推送：与怡达一致 —— common/notify.py（PushPlus 主通道 + Server酱兜底），
@@ -34,6 +34,12 @@ import kit                         # noqa: E402
 import notify as common_notify     # noqa: E402
 import shanshi_obs_model as sm     # noqa: E402
 FEE_PCT = 0.16
+
+
+def is_double_innovation(code):
+    """双创板：创业板(30xxxx) + 科创板(688xxx)。"""
+    c = str(code).zfill(6)
+    return c.startswith(("30", "688"))
 
 
 def load_cfg():
@@ -110,7 +116,7 @@ def build_push(target, today_picks, prev_picks, universe_n, prev_dates, cfg):
     mmdd = target[5:]
     lines = []
     lines.append("📌【山石模型 %s · %s】今日 + 前五个交易日观察样本" % (sm.VERSION, target))
-    lines.append("全市场样本池 %d 只｜今日命中 **%d** 只｜前五日（%s~%s）**%d** 只" % (
+    lines.append("双创板样本池 %d 只｜今日命中 **%d** 只｜前五日（%s~%s）**%d** 只" % (
         universe_n, len(today_picks), prev_dates[0][5:] if prev_dates else "-",
         prev_dates[-1][5:] if prev_dates else "-", len(prev_picks)))
     lines.append("")
@@ -164,8 +170,10 @@ def main():
     print("[shanshi] 山石模型 %s 每日扫描启动，日期=%s，窗口=%s" % (
         sm.VERSION, target, ",".join(recent_dates)), flush=True)
 
-    universe = ctx.universe()
-    print("[shanshi] 共同样本池 %d 只" % len(universe), flush=True)
+    all_universe = ctx.universe()
+    universe = [x for x in all_universe if is_double_innovation(x.get("code", ""))]
+    print("[shanshi] 共同样本池 %d 只，仅双创板过滤后 %d 只" % (
+        len(all_universe), len(universe)), flush=True)
 
     today_picks, prev_picks = [], []
     for x in universe:
