@@ -136,7 +136,9 @@ def build_tracking_text(repo_root=None, asof=None, lookback=SHOW_BATCHES):
             continue   # 还没有T+1，不展示
         # 标注该批次是否满5日
         done = len(t_dates) >= TRACK_DAYS and t_dates[-1] <= cur
-        status = "已完成5日" if done else "进行中(%d/5日)" % len([x for x in t_dates if x <= cur])
+        if done:
+            continue   # 2027-01-01 用户定稿：跟踪已满5日不再推送
+        status = "进行中(%d/5日)" % len([x for x in t_dates if x <= cur])
         rows = []
         for e in entries:
             code = e.get("code", "")
@@ -168,7 +170,7 @@ def build_tracking_text(repo_root=None, asof=None, lookback=SHOW_BATCHES):
                     name, code, e.get("theme", ""), len(rets), chain))
         if rows:
             if shown == 0:
-                lines.append("📈【历史推荐跟踪·未来5日】")
+                lines.append("📈【持仓跟踪·进行中】")
             lines.append("  · %s推荐 %s：" % (date_key[5:], status))
             lines.extend(rows)
             shown += 1

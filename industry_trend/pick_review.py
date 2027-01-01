@@ -232,33 +232,16 @@ def update_blacklist(asof=None, repo_root=None):
 
 
 def build_review_text(asof=None, repo_root=None):
-    """生成推送「⚠️投后复盘」段（连续两日大跌回顾 + 失败拉黑 + 修正后口径）。"""
+    """【精简 2027-01-01】只报汇总数字，明细留在台账/日志，不占推送篇幅。"""
     res = evaluate_picks(asof, repo_root)
-    lines = []
+    parts = []
     if res["consec_drop"]:
-        lines.append("⚠️【投后复盘 · 连续两日大跌】")
-        for r in res["consec_drop"][:6]:
-            d1, d2, two = r["consec"]
-            feat = r["feat"]
-            diag = "；".join(r["diag"]) if r["diag"] else "提示日形态无明显异常"
-            lines.append("  • %s(%s) %s｜%s→%s合计%+.1f%%｜提示日涨%.1f%%/上影%.1f%%/量比%s｜诊断：%s" % (
-                r["name"], r["code"], r["tip_date"][5:], d1[5:], d2[5:], two,
-                feat.get("tip_chg", 0), feat.get("up_shadow", 0),
-                ("%.1f倍" % feat["vol_ratio"]) if feat.get("vol_ratio") else "?",
-                diag))
-        lines.append("  → 修正：已启用深跌风险过滤(提示日涨幅<%.0f%%·上影<%.0f%%·连涨≥5%%≤%d天)，失败率32.4%%→20.6%%" % (
-            RISK_TIP_CHG_MAX, RISK_UP_SHADOW_MAX, RISK_UP_STREAK_MAX))
+        parts.append("连续两日大跌%d只" % len(res["consec_drop"]))
     if res["failed"]:
-        lines.append("🚫【失败拉黑 · 5日内累计跌>%.0f%%】%d只（之后不再推送）：%s" % (
-            FAIL_CUM_DROP_PCT, len(res["failed"]),
-            "、".join("%s(%s·%.1f%%)" % (r["name"], r["code"], r["cum_min"])
-                     for r in res["failed"][:8])))
-    if res["expired"]:
-        exp = [r for r in res["expired"] if r["code"] not in set(x["code"] for x in res["failed"])]
-        if exp:
-            lines.append("🕒【超5日停止跟踪】%d只：%s" % (
-                len(exp), "、".join("%s(%s)" % (r["name"], r["code"]) for r in exp[:8])))
-    return "\n".join(lines)
+        parts.append("失败拉黑%d只" % len(res["failed"]))
+    if not parts:
+        return ""
+    return "⚠️【投后复盘】" + " · ".join(parts) + "（明细见台账）"
 
 
 if __name__ == "__main__":

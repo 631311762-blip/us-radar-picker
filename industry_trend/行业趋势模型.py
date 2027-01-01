@@ -1961,7 +1961,7 @@ def leader_pipeline(radar=None, radar_ok=False, radar_err="", repo_root=None, mo
     return blocks, meta
 
 
-def _progressive_themes(asof, max_n=6):
+def _progressive_themes(asof, max_n=1):
     """📈渐进启动题材（2027-01-01 用户定稿）：题材近5日涨3~10% 且 近5日上涨≥3/5天
     且 近20日涨幅<15%（不追高） 且 当日非放量大阳线（大阳线题材另列⭐）。"""
     try:
@@ -2009,12 +2009,14 @@ def _progressive_themes(asof, max_n=6):
 
 def _theme_board(asof, etf_set, etf_detail, cm, members, pool, excl_cache,
                  name_map, _PR, leader_codes, repo_root,
-                 max_board=10, prog_n=6):
+                 max_board=3, prog_n=1):
     """题材观察榜：每题材前二龙头（标识 + 前置层校验），纯展示不动推荐逻辑。"""
     import theme_attr as _TA
     board = []
     seen = set()
-    for t in sorted(etf_set):
+    # 大阳线题材最多 LEADER_THEMES_TOP 个（按实体降序）
+    _big = sorted(etf_set, key=lambda t: -(etf_detail.get(t) or {}).get("实体", 0))[:LEADER_THEMES_TOP]
+    for t in _big:
         d = etf_detail.get(t) or {}
         board.append({"theme": t, "tag": "⭐大阳线", "detail": d})
         seen.add(t)
@@ -2101,70 +2103,23 @@ def _theme_board(asof, etf_set, etf_detail, cm, members, pool, excl_cache,
 
 
 def build_leader_push(blocks, meta):
-    """【龙头/潜龙直选】推送文本：②主导选题材 → 龙头/潜龙(含加分项+前置池核对)。"""
+    """【精简推送 2027-01-01 用户定稿】大阳线≤2题材 + 渐进最优1题材，每题材前二龙头；
+    无策略长文、无剔除明细、无已到期跟踪。"""
     meta = meta or {}
-    lines = ["📊【行业趋势 · 龙头/潜龙直选播报】"]
-    lines.append("")
-    _sig_name = _sig_label()
-    lines.append("🎯【研判逻辑】②%s → 按预计未来收益分(收盘强/上影短/资金延续/广度，不追高)精选最佳%d题材、每题材≤%d只 → 龙头动态界定(题材内前%.0f%%分位&超额≥%.0f%%，市场自适应)；①历史强势·③雷达潜龙作加分标记(不豁免门槛；③蓄势预警已移除——与放量大阳线信号时间互斥永不触发)" % (
-        _sig_name, LEADER_THEMES_TOP, LEADER_PER_THEME, LEADER_REL_PCT * 100, LEADER_REL_MIN))
-    etf_th = meta.get("etf_themes", [])
-    # 数据新鲜度告警（2026-12-31）：题材缓存落后最新交易日≥3天时显式标出
+    lines = ["📊【行业趋势 · %s】" % meta.get("asof", "")]
+    lines.append("🎯②放量大阳线≤%d题材×≤%d只 · 龙头前%.0f%%分位&超额≥%.0f%% · 量比[%.1f,%.1f)" % (
+        LEADER_THEMES_TOP, LEADER_PER_THEME, LEADER_REL_PCT * 100, LEADER_REL_MIN,
+        LEADER_VOL_RATIO_MIN, LEADER_VOL_SPIKE_MAX))
     _stale = meta.get("cache_stale")
     if _stale:
-        lines.append("⚠️【数据新鲜度】题材指数缓存截至 %s，最新交易日 %s（落后%d天）——②信号与各闸可能基于旧行情，今日结论降权参考" % (
+        lines.append("⚠️【数据新鲜度】缓存截至%s，落后%s%d天——结论降权参考" % (
             _stale.get("cache_end"), _stale.get("asof"), _stale.get("lag_days", 0)))
-    # 题材「持续性 + 广度」优先（2026-12-31 用户定稿）：原指标(②主导)提示的题材里，
-    #   双达标（5日涨且≥3/5天上涨 + 提示日上涨占比≥50%）排在前面优先提出。
-    _ts = meta.get("theme_sust") or {}
-    _etf_disp = sorted(etf_th, key=lambda _t: (0 if (_ts.get(_t) or {}).get("dual") else 1))
-    lines.append("   · ②最佳题材 %d 个（最多%d只）：%s" % (
-        len(etf_th), LEADER_THEMES_TOP * LEADER_PER_THEME, "、".join(_etf_disp) if _etf_disp else "无"))
-    if _etf_disp and _ts:
-        _sparts = []
-        for _t in _etf_disp[:LEADER_THEMES_TOP]:
-            _s = _ts.get(_t) or {}
-            if not _s:
-                continue
-            _seg = []
-            if _s.get("r5") is not None:
-                _seg.append("5日%+.1f%%" % _s["r5"])
-            if _s.get("updays5") is not None:
-                _seg.append("%d/5天涨" % int(round(_s["updays5"] / 20.0)))
-            if _s.get("b1_up") is not None:
-                _seg.append("占比%.0f%%" % _s["b1_up"])
-            _tag = ("⭐持续+广度优先" if _s.get("dual")
-                    else ("⚠️" + ("持续性不足" if not _s.get("persist_ok") else "广度不足")))
-            _sparts.append("%s(%s·%s)" % (_t, "·".join(_seg), _tag))
-        if _sparts:
-            lines.append("   · 持续/广度量化（5日涨+≥3/5天涨·提示日上涨占比≥%.0f%%）：%s" % (
-                meta.get("theme_breadth_min", 50), "；".join(_sparts)))
-    # 题材叙事段（2026-12-31 用户提出）：每个主导选题材挂「阶段/持续性/起因/证伪」
-    # 区分"广泛性非一日游"题材 vs 龙头独撑，避免把高潮分化当启动期追高。
-    if etf_th:
-        try:
-            sys.path.insert(0, os.path.join(REPO_ROOT, "common"))
-            import theme_narrative as _tn
-            for _t in etf_th[:LEADER_THEMES_TOP]:
-                _pl = _tn.push_line(_t)
-                if _pl:
-                    lines.append("     · 叙事：%s" % _pl)
-        except Exception as _e:
-            lines.append("     · (题材叙事加载失败: %s)" % str(_e)[:60])
-    # 大阳线明细（新条件：展示实体与日期）
-    _bd = meta.get("etf_detail") or {}
-    _by = [t for t in etf_th if isinstance(_bd.get(t), dict) and "实体" in _bd[t]]
-    if _by:
-        _parts = []
-        for t in _by[:8]:
-            _it = _bd[t]
-            _v = ("·量比%.1f倍" % _it["量比"]) if _it.get("量比") else ""
-            _parts.append("%s(实体%+.1f%%%s@%s)" % (t, _it["实体"], _v, _it["大阳线日"][5:]))
-        lines.append("   · ②大阳线明细：" + "；".join(_parts[:LEADER_THEMES_TOP]))
-    # 题材观察榜（2027-01-01 用户定稿）：⭐大阳线+📈渐进题材 × 每题材前二龙头（标识+前置层）
+    etf_th = meta.get("etf_themes", [])
+
+    # 题材榜：⭐大阳线≤2 + 📈渐进最优1，每题材前二龙头（标识+前置层）
     _tb = meta.get("theme_board") or []
     if _tb:
-        lines.append("📋【题材榜】⭐大阳线启动/📈渐进启动 · 每题材前二龙头(标识+前置层校验)：")
+        lines.append("📋【题材榜】")
         for _it in _tb:
             _head = "   · %s %s" % (_it.get("tag", ""), _it["theme"])
             if _it.get("detail"):
@@ -2175,86 +2130,22 @@ def build_leader_push(blocks, meta):
             elif _it.get("r5") is not None:
                 _head += " 5日%+.1f%%·%d/5天涨" % (_it["r5"], int(round((_it.get("updays5") or 0) / 20.0)))
             lines.append(_head)
-            if not _it.get("leaders"):
-                lines.append("     (题材内暂无达标龙头)")
-                continue
-            for _i2, _L in enumerate(_it["leaders"], 1):
+            for _i2, _L in enumerate(_it.get("leaders") or [], 1):
                 _seg2 = "%s·超额%+.1f%%·%s" % (_L["us"], _L["up"], _L["ds"])
                 _pool2 = "前置池✓" if _L.get("inpool") else "⚠️非前置池(%s)" % (_L.get("pool_reason") or "待查")
-                _ext = []
-                if _L.get("qilong"):
-                    _ext.append("③雷达潜龙")
-                if _L.get("risk"):
-                    _ext.append("⚠️%s" % _L["risk"])
+                _ext = ([("③雷达潜龙" if _L.get("qilong") else "")] if _L.get("qilong") else []) +                        (["⚠️%s" % _L["risk"]] if _L.get("risk") else [])
                 lines.append("     %d. %s(%s) ｜ %s·%s ｜ %s%s" % (
                     _i2, _L["name"] or _L["code"], _L["code"], _seg2, _L["vtag"],
                     _pool2, (" ｜ " + "+".join(_ext)) if _ext else ""))
-        lines.append("")
-    season_th = meta.get("season_themes", [])
-    if season_th:
-        lines.append("   · ①历史强势(加分)：%s" % "、".join(season_th[:8]))
-    if meta.get("radar_ok"):
-        _rt = meta.get("radar_themes", []) or []
-        # 2026-12-31 用户定稿「放行」：③题材雷达命中题材全量展示（不再截断前6个，
-        #   否则像 12-30 网络安全排在12个的第9位，正文完全不显示、用户看不到）。
-        _rt_hit = [t for t in _rt if t in set(etf_th)]
-        lines.append("   · ③题材雷达：扫描%s，启动题材 %d 个%s%s" % (
-            meta.get("radar_asof", ""), meta.get("radar_count", 0),
-            ("：" + "、".join(_rt)) if _rt else "",
-            ("（其中与②重合：%s）" % "、".join(_rt_hit)) if _rt_hit else ""))
-    lines.append("")
-
-    _tvf = meta.get("theme_vol_filtered") or []
-    if _tvf:
-        lines.append("🧹【题材量能延续闸】剔除提示日题材量<启动日%.1f倍(资金大幅流出)题材 %d 个：%s" % (
-            meta.get("theme_vol_keep", 0.8) or 0.8, len(_tvf),
-            "、".join("%s(延续%.2f)" % (x.get("theme", ""), x.get("量能延续", 0)) for x in _tvf[:10])))
-        lines.append("")
-    _vf = meta.get("vol_filtered") or []
-    if _vf:
-        lines.append("🧹【量比闸】仅留提示日量/前日 ∈ [%.1f,%.1f) 的温和放量票，剔除 %d 只（缩量无人接力/爆量疑似出货）：%s" % (
-            meta.get("vol_ratio_min", 1.2) or 1.2, meta.get("vol_spike_max", 2.0) or 2.0, len(_vf),
-            "、".join("%s(%s·%.1f倍·%s)" % (x.get("name") or x["code"], x.get("theme", ""),
-                                           x.get("vol_ratio") or 0, x.get("reason", "")) for x in _vf[:10])))
-        lines.append("")
-    _cf = meta.get("cooldown_filtered") or []
-    if _cf:
-        lines.append("🔁【冷却去重】近%d个交易日已推、本次不重复 %d 只（不候补，剔除即空）：%s" % (
-            meta.get("cooldown_days", 3) or 3, len(_cf),
-            "、".join("%s(%s)" % (x.get("name") or x["code"], x.get("theme", ""))
-                     for x in _cf[:10])))
-        lines.append("")
-    _rf = meta.get("risk_filtered") or []
-    if _rf:
-        lines.append("🛡️【深跌风险过滤】剔除 %d 只（失败票黑名单/提示日追高·上影·连涨透支）：%s" % (
-            len(_rf),
-            "、".join("%s(%s·%s)" % (x.get("name") or x["code"], x.get("theme", ""), x.get("reason", ""))
-                     for x in _rf[:8])))
-        lines.append("")
-
     if blocks:
-        n_in = sum(1 for b in blocks if b.get("inpool"))
-        n_out = len(blocks) - n_in
-        lines.append("⭐【龙头】%d只（预计未来收益分降序·不追高；前置池 %d 只 / ⚠️非前置池 %d 只）：" % (
-            len(blocks), n_in, n_out))
+        lines.append("⭐【推荐】%d只（预计未来收益分·不追高）：" % len(blocks))
         for b in blocks:
-            tag = "%s·%s·%s·%s" % (
-                b["theme"], b["us"],
-                "超额%+.1f%%" % b["up"], b["ds"])
-            bonus = " ｜ 加分:" + "+".join(b["bonus"]) if b["bonus"] else ""
-            _sustag = " ｜ 题材⭐持续+广度" if (b.get("theme_sust") or {}).get("dual") else ""
-            poolflag = " ｜ 前置池✓" if b.get("inpool") else (
-                " ｜ ⚠️非前置池(%s)" % b.get("pool_reason", "原因待查"))
-            lines.append("  • %s(%s) ｜ %s%s%s%s" % (
-                b["name"] or b["code"], b["code"], tag, bonus, _sustag, poolflag))
+            _pool = "✓" if b.get("inpool") else "⚠️非前置池"
+            lines.append("  • %s(%s) %s·%s·超额%+.1f%%·%s" % (
+                b["name"] or b["code"], b["code"], b["theme"], b["us"], b["up"], _pool))
     else:
-        lines.append("今日②主导题材成分股中无 ✅龙头 标的，暂不推荐。")
-
-    lines.append("")
-    _cal = ("最佳2题材×每题材2只(最多4只)·龙头分位界定·全A等权超额回测T+1 +1.232%%/t2.53、T+3 +1.152%%/t1.85、T+5 +0.619%%(2025/2026两年全正)"
-            if LEADER_SIGNAL == "big_yang1"
-            else "准确率56.4%/净期望+1.33%/t6.47/正期望月64%")
-    lines.append("（新口径2026-12-26：不再用四模型二次确认——T+3确认版样本极少几乎不共振；②主导题材=%s(%s；2026全题材回测选龙头次日开盘买；**个股提示日量比闸[1.2,2.0)**：全A等权超额重估下温和放量健康接力独强，缩量无人接力与爆量出货均剔；**题材量能延续闸≥0.8**：提示日题材量≥启动日0.8倍(资金进题材后未大幅流出)；**预计未来收益分排序(不追高)**：收盘位置↑+提示日上影↓+题材资金延续↑+题材广度↑，替代旧「按已涨超额up排」避免高位接盘；近%d交易日已推票冷却去重(不用候补·剔除即空)；按预计未来收益分选最佳%d题材、每题材≤%d只；投后复盘闭环：连续2日合计跌≥8%%回顾提示日合理性并修正模型，5日内累计跌>10%%判失败永久拉黑、超5日不再推，当前深跌风险过滤=提示日涨幅<10%%·上影<3%%·连涨≤2天(失败率32.4%%→20.6%%))，**龙头界定动态化(2026-12-31定稿)：题材内相对超额前20%%分位且绝对≥3%%取严(强题材门槛自动抬高/弱题材自动降低，按市场自适应更新；全成分池6,664行回测2×2口径T+1 +1.232%%/t2.53·T+3 +1.152%%·T+5 +0.619%%两年全正，固定≥10%%同口径仅+0.403%%且2025全负)**，退潮跌多剔除；**雷达潜龙降级为加分标记(2026-12-26审计：近2日涨停组T+3 −0.45%%/T+5 −1.09%%全期为负，不再豁免准入/退潮门槛)**；①历史强势·③雷达潜龙作加分项提权(③蓄势预警已移除：与放量大阳线时间互斥·244题材日重建0命中·实盘0触发)；不在前置流水线样本池的票标⚠️非前置池；非投资建议）" % (_sig_label(), _cal, LEADER_REPEAT_COOLDOWN, LEADER_THEMES_TOP, LEADER_PER_THEME))
+        lines.append("②无达标龙头，暂不推荐。")
+    lines.append("（非投资建议）")
     return "\n".join(lines)
 
 

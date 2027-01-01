@@ -168,12 +168,12 @@ def build_exit_text(repo_root=None, asof=None, lookback=5):
         if not batch:
             continue
         sig = [x for x in batch if x["status"] == "🔴止盈"]
-        # 未满持仓期的批次才需要提示（已满5日且无止盈信号则不再播报）
-        active = [x for x in batch if x["days"] < EXIT_HOLD_DAYS or x["status"] == "🔴止盈"]
+        # 2027-01-01 用户定稿：与持仓跟踪段去重，仅在触发🔴离场时播报；未流出/已到期不重复列票
+        active = [x for x in batch if x["status"] == "🔴止盈" and x["days"] < EXIT_HOLD_DAYS]
         if not active:
             continue
         if shown == 0:
-            lines.append("💼【持仓资金流出止盈·5日】")
+            lines.append("💼【资金流出止盈】")
         lines.append("  · %s推荐（持仓T+1~T+%d）：" % (date_key[5:], min(EXIT_HOLD_DAYS, max(x["days"] for x in active))))
         for x in active:
             ret_s = ("%+.1f%%" % x["ret"]) if x["ret"] is not None else "--"
@@ -187,8 +187,6 @@ def build_exit_text(repo_root=None, asof=None, lookback=5):
         shown += 1
     if not lines:
         return ""
-    lines.append("  （规则：个股放量跌(量≥前日%.1f倍且收跌)或题材单日跌≤%.1f%% → 次日开盘离场；3日持有不加止盈、拿满更优）" % (
-        EXIT_STK_VR, EXIT_THEME_DROP))
     return "\n".join(lines)
 
 
