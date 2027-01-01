@@ -237,6 +237,67 @@ def detect_at(bars, code, name, hs_ret20, params=None):
     return None
 
 
+# ── 观察样本 R4（2027-01-01 用户确认落地，仅观察非买入，全市场含主板）────────
+# 不用试盘日，只用「压力线」：压力线 = 提示日前20日最高收盘价(不含当日，
+# 避免单根长上影抬高压力线，如英方软件12-04的30.89 vs 真实压力27.00=12-03收盘)。
+# 提示日盘中上破压力线、收盘尚未站上 + 放量冲高带长上影 = 「准备突破」。
+OBSERVE_R4_PARAMS = dict(
+    pressure_lookback=20,   # 压力线：前20日最高收盘价
+    vr_min=2.5,             # 量比下限（当日量/前5日均量）
+    upper_min=3.0,          # 上影线/前收下限(%)
+    high_pct_min=9.0,       # 盘中冲高/前收下限(%)
+)
+
+
+def detect_observe_r4(bars, code, name="", params=None):
+    """R4 压力线观察样本（仅观察、非买入，全市场含主板；严格因果无前视）。
+    条件：前20日最高收盘价P → 提示日量比≥2.5、上影≥3%、盘中冲高≥9%、
+    最高价>P 且 收盘价<P（盘中放量冲关、收盘未站稳）。
+    标定样本3/3命中：峨眉山000888(12-08, P=10.95, 主板原型)、
+    英方软件688435(12-18, P=27.00)、奥雅股份300949(10-21, P=24.84)。
+    2026全市场842条(主板390/创业352/科创103)，牛股率(10日内最高收盘≥30%)4.4%
+    vs 全市场基准2.2%，亏>10% 14.4% vs 基准9.2%。
+    """
+    p = dict(OBSERVE_R4_PARAMS)
+    if params:
+        p.update(params)
+    if not bars or len(bars) < p["pressure_lookback"] + 10:
+        return None
+    f = compute_features(bars)
+    if not f:
+        return None
+    t = f["n"] - 1
+    c = pd.Series(f["c"])
+    pressure = float(c.shift(1).rolling(p["pressure_lookback"]).max().values[t])
+    if not np.isfinite(pressure) or pressure <= 0:
+        return None
+    vr, upper, h_pct = f["vr"][t], f["upper"][t], f["h_pct"][t]
+    high, close = float(f["h"][t]), float(f["c"][t])
+    if not (np.isfinite(vr) and np.isfinite(upper) and np.isfinite(h_pct)):
+        return None
+    if vr < p["vr_min"] or upper < p["upper_min"] or h_pct < p["high_pct_min"]:
+        return None
+    if not (high > pressure and close < pressure):
+        return None
+    return dict(code=str(code).zfill(6), name=name, tip_date=f["dates"][t],
+                pressure=round(pressure, 2), high=round(high, 2), close=round(close, 2),
+                high_pct=round((high / pressure - 1) * 100, 2),
+                close_pct=round((close / pressure - 1) * 100, 2),
+                vr=round(float(vr), 2), upper=round(float(upper), 2),
+                h_pct=round(float(h_pct), 2), observe="R4-压力线观察(非买入)")
+
+
+def scan_observe_r4(ctx, code, name, target=None, params=None):
+    """生产入口：判定 target 日（默认最后一根）是否命中 R4 观察样本。"""
+    bars = ctx.kline(code, count=KLINE_COUNT)
+    if not bars:
+        return None
+    bars = sorted(bars, key=lambda b: b.get("date", ""))
+    if target and bars[-1].get("date") != target:
+        return None
+    return detect_observe_r4(bars, code, name, params=params)
+
+
 def scan_one(ctx, code, name, target=None, hs_ret20=None, params=None):
     """生产入口：从共享K线读该票，判定 target 日（默认最后一根）是否命中。"""
     bars = ctx.kline(code, count=KLINE_COUNT)
