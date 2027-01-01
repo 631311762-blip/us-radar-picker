@@ -221,7 +221,7 @@ def main():
     # 【2027-01-01 修复】同花顺按 IP 突发限流：8 线程批量并发时 356/375 概念被拒/回旧数据，
     #   改串行（单请求 ~0.2-0.3s，375概念×4年 ≈ 8-10 分钟，60分钟超时内安全）
     _workers = int(os.environ.get('CONCEPT_REFRESH_WORKERS') or 1)
-    _pace = float(os.environ.get('CONCEPT_REFRESH_PACE') or 0.9)   # 同花顺配额限流: 约1秒1请求
+    _pace = float(os.environ.get('CONCEPT_REFRESH_PACE') or 3.0)   # 同花顺配额限流实测: 3秒/次→45/45全200; 0.5秒→22次后被封
     with cf.ThreadPoolExecutor(max_workers=max(1, _workers)) as ex:
         for name, bars in ex.map(lambda nm: (nm, _fetch(nm)), sorted(members.keys())):
             if _workers <= 1:
