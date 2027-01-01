@@ -27,9 +27,10 @@
   "每日推送": {
     "内容": "今日命中 + 前五个交易日样本（含T+1开盘买至目标日收盘跟踪，扣费0.16%）",
     "时间": "交易日16:05由 daily-four.yml 统一 dispatch（独立 shanshi.yml）",
-    "通道": "Server酱（stock-v3/wechat_push.py，与奥雅一致；SERVERCHAN_SENDKEY）",
-    "去重": "push_guard tag=shanshi，工作日16:00-17:30时间窗+当日去重",
-    "台账": "仅今日新信号写入 common/state/recommendations/shasnhi/"
+    "通道": "common/notify.py（PushPlus 主通道 + Server酱兜底，与怡达模型一致）",
+    "去重": "push_guard 时间窗：工作日16:00-17:30（与怡达一致）",
+    "台账": "仅今日新信号写入 common/state/recommendations/shasnhi/",
+    "流水线": "daily-four.yml 每日16:05 dispatch shanshi.yml；registry enabled=true 纳入主流水线"
   },
   "V0.1研究版": {
     "模型名称": "山石模型",

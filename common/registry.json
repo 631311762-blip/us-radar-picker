@@ -97,8 +97,8 @@
       "name": "shanshi",
       "label": "山石模型 V2.0（观察版·每日推送今日+前五日）",
       "cmd": "python3 shanshi/daily_shanshi.py",
-      "enabled": false,
-      "_note": "2026-12-31 按用户描述建立V0.1五阶段研究版；2027-01-01 用户定稿V2观察版：放量至前高→回调止跌→8~12日突破→回调期间贴近10日线且跌破3日内收复，要求作为山石模型每日推送今日及前五个交易日样本。2025-2026全市场观察回测（去重1733条）：5日胜率40.3%/均-0.41%，10日41.2%/-0.25%，20日36.5%/-1.45%，未通过六条实盘评价标准，仅供观察。独立 shanshi.yml + daily-four 每日16:05 dispatch，Server酱与奥雅同通道；主流水线设false避免重复调度；代码/参数见 shanshi/shanshi_obs_model.py、shanshi/daily_shanshi.py、shanshi/config.json。"
+      "enabled": true,
+      "_note": "2026-12-31 按用户描述建立V0.1五阶段研究版；2027-01-01 用户定稿V2观察版：放量至前高→回调止跌→8~12日突破→回调期间贴近10日线且跌破3日内收复，要求作为山石模型每日推送今日及前五个交易日样本。2025-2026全市场观察回测（去重1733条）：5日胜率40.3%/均-0.41%，10日41.2%/-0.25%，20日36.5%/-1.45%，未通过六条实盘评价标准，仅供观察。已纳入 daily-four 每日16:05 dispatch 与主流水线注册表(enabled=true)；推送与怡达一致：common/notify.py（PushPlus主+Server酱兜底）；代码/参数见 shanshi/shanshi_obs_model.py、shanshi/daily_shanshi.py、shanshi/config.json。"
     },
     {
       "name": "high_shadow",

@@ -5,8 +5,8 @@ name: 山石模型每日流程
 # 结构对齐 emei.yml / xinghuan.yml：
 #   · 由 workflow_dispatch 手动/cron-job.org 定时触发，并由 daily-four.yml
 #     每日 16:05 一起 dispatch；
-#   · 推送与奥雅一致：stock-v3/wechat_push.py（Server酱 SERVERCHAN_SENDKEY）
-#     + push_guard 时间窗(工作日16:00-17:30) + 当日去重；
+#   · 推送与怡达一致：common/notify.py（PushPlus 主通道 PUSHPLUS_TOKEN +
+#     Server酱兜底），走 push_guard 时间窗(工作日16:00-17:30)；
 #   · 每日内容：今日命中 + 前五个交易日样本（含跟踪表现）；
 #   · common/registry.json 中 shanshi 设 enabled=false，避免主流水线重复调度。
 #   · 回写带 [skip ci] + pull --rebase，不产生循环/冲突。
@@ -46,7 +46,8 @@ jobs:
 
       - name: 运行山石模型（只读行情库）
         env:
-          SERVERCHAN_SENDKEY: ${{ secrets.SERVERCHAN_SENDKEY }}   # 微信推送凭证（与奥雅同通道）
+          PUSHPLUS_TOKEN: ${{ secrets.PUSHPLUS_TOKEN }}           # 微信推送主通道（与怡达一致）
+          SERVERCHAN_SENDKEY: ${{ secrets.SERVERCHAN_SENDKEY }}   # Server酱兜底
           COMMON_OFFLINE: "1"
           PUSH_FORCE: ${{ inputs.force == 'true' && '1' || '0' }}
           TZ: Asia/Shanghai

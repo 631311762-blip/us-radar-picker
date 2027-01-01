@@ -6,8 +6,8 @@
   · 样本池：common/state/universe.json（已剔除 ST/立信/监管/次新）
   · K线：ctx.kline 共享行情库（严格离线，取数只在 ensure_market_fresh / prefilter）
   · 台账：ctx.record() 落入 common/state/recommendations/shasnhi/
-  · 推送：与奥雅一致 —— stock-v3/wechat_push.py（Server酱，SERVERCHAN_SENDKEY），
-          走 common/push_guard.py 的 16:00–17:30 时间窗 + shanshi 当日去重
+  · 推送：与怡达一致 —— common/notify.py（PushPlus 主通道 + Server酱兜底），
+          走 common/push_guard.py 的 16:00–17:30 时间窗
 
 推送内容：
   一、今日命中（提示日 T = 最新交易日）
@@ -21,7 +21,6 @@
 import argparse
 import datetime
 import glob
-import importlib.util
 import json
 import os
 import sys
@@ -32,9 +31,8 @@ sys.path.insert(0, os.path.join(REPO_ROOT, "common"))
 sys.path.insert(0, os.path.dirname(__file__))
 
 import kit                         # noqa: E402
+import notify as common_notify     # noqa: E402
 import shanshi_obs_model as sm     # noqa: E402
-
-WECHAT_PUSH_PATH = os.path.join(REPO_ROOT, "stock-v3", "wechat_push.py")
 FEE_PCT = 0.16
 
 
@@ -140,21 +138,6 @@ def build_push(target, today_picks, prev_picks, universe_n, prev_dates, cfg):
     return title, "\n".join(lines)
 
 
-def send_wechat(title, content):
-    """与奥雅同一推送通道：stock-v3/wechat_push.py（Server酱）+ push_guard(tag=shanshi)。"""
-    spec = importlib.util.spec_from_file_location("wechat_push", WECHAT_PUSH_PATH)
-    m = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(m)
-    ok, detail = m.push(title, content, tag=sm.MODEL_KEY)
-    if ok and "跳过" not in str(detail):
-        try:
-            import push_guard as _pg
-            _pg.mark_pushed(sm.MODEL_KEY, note=title)
-        except Exception as e:
-            print("[shanshi] 推送去重标记写入失败(不影响): %s" % e, flush=True)
-    return ok, detail
-
-
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--no-push", action="store_true", help="只选股落台账，不推送")
@@ -230,8 +213,8 @@ def main():
     if args.no_push:
         print("[shanshi] --no-push，跳过推送。", flush=True)
         return
-    ok, detail = send_wechat(title, content)
-    print("[shanshi] 推送结果: %s (%s)" % (ok, detail), flush=True)
+    ok, detail = common_notify.send_alert(title, content)
+    print("[shanshi] 推送：%s %s" % ("成功" if ok else "失败", detail), flush=True)
     print("[shanshi] 完成", flush=True)
 
 
