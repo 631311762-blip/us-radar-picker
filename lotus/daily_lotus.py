@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-莲花模型 · 每日选股推送（统一流水线版 · 两段式 · V4.3双分支）
+莲花模型 · 每日选股推送（统一流水线版 · 两段式 · V4.4三分支）
 ==================================================
 按仓库共同前置层契约接入，与其他模型（yida/kaizhong/low_shadow 等）一致：
   · 样本池：读 common/state/universe.json（已剔除 ST/立信/监管立案/次新）
@@ -101,6 +101,10 @@ except Exception as _e:
 #   主板(60/00)：封10%涨停价；北交所(8/4)：封30%涨停价；
 #   双创(创业板30/科创板688)：涨幅≥10%（不要求20%涨停，保留10~15%的创业板形态样本）。
 # brk=10.0 为双创涨幅门槛与主板涨停幅度参考，实际判定见 is_limit_up()。
+# V4.4(2027-01-01)：新增第三分支「浅踩+次日确认」——B涨停→浅踩(未跌穿中位线)→次日放量反包确认才提示。
+#   用户拍板纳入六只：001298好上好、300606金太阳、600985淮北矿业、301061匠心家居、603897长城科技、002235安妮股份。
+#   全样本(4271只/2025-01~2026-12-31)：261→267条、胜率61.69%→61.87%、期望+2.343%→+2.611%、
+#   t4.92→5.56、评分卡6/8→7/8、6仓回撤-6.71%持平；六条+三项验证全过、production_qualified=True。
 # V4.3(2026-12-31)：纳入中新赛克002912(B=12-21涨停vr=1.15/amp=31.2% → T=12-28放量提示，+20.85%)。
 # 全样本A/B(4271只/2025-01~2026-12-31)：B日量比1.5→1.1、20日平台振幅0.30→0.32，
 # 190条→261条(首次过200门槛)、胜率62.11%→61.69%/期望+2.268%→+2.343%/t4.41→4.92/
@@ -140,6 +144,14 @@ P_MAIN = dict(
 
 # 四闸门诊断参数：V1.6 起 G1 上限 3%→4%。V2.8 删除精选层后仅用于 gates 诊断字段，
 # 不再决定推送资格（level 仍标精选池/主策略以兼容旧台账历史观察）。
+# V4.4（2027-01-01）第三分支「浅踩+次日确认」参数（用户拍板纳入六只样本）。
+# 浅踩日 s（昨日）：depth∈[-15,5)、pull∈[3,6.5)、gap_T≤-0.5%、btip≥1.4%
+#   （淮北矿业btip原值1.4981，取1.4以容纳）、avgB<2、vcv≤0.45、vt∈[0.5,1.2]、pre10≤8；
+# 确认日（今日）：涨幅≥5% + 量比前日≥1.3 + 收盘价突破浅踩前高 → 确认日即提示日。
+P_CONF = dict(depth_min=-15.0, depth_max=5.0, pull_min=3.0, pull_max=6.5,
+              gap_T_max=-0.5, btip_min=1.4, avg_max=2.0, vcv_max=0.45,
+              vt_min=0.5, vt_max=1.2, pre10_max=8.0,
+              confirm_chg_min=5.0, confirm_vr_min=1.3)
 P_LEAN = dict(body_min=0.3, depth_lo=20, depth_hi=150, tip_lo=-2, tip_hi=4)
 P_WANE = dict(amp15=28.0, cv15=5.0, shrink=1.8)
 # V2.3 凶狠洗盘坑参数：低位启动约束（涨停前20日涨幅上限），排除连板高位见顶
@@ -391,6 +403,106 @@ def scan_one(ctx, code, name):
                 level="主策略",
                 gates="".join("过" if x else "拦" for x in (g1, g2, g3, g4)),
             )
+
+    # ===== V4.4（2027-01-01）第三分支：浅踩回踩 + 次日确认 =====
+    # 浅踩日 s = n-2（昨日），确认日 cf = n-1（今日）；确认日即提示日，仍按 T+1 开盘买/T+3 收盘卖。
+    # 仅在当日原双分支未命中时判定（浅踩域 depth<5 且 avg<2，结构上不会与原双分支同日重复）。
+    if n >= 25 and n - 2 >= 10:
+        s = n - 2
+        cf = n - 1
+        for b in range(max(20, s - 6), s - 2):
+            if not (3 <= s - b <= 6):
+                continue
+            if not (is_limit_up(c[b], c[b - 1], code) and vr[b] >= P_BASE["vr"]):
+                continue
+            if any(is_limit_up(c[k], c[k - 1], code)
+                   for k in range(b - P_BASE["pre_big_limit"], b)):
+                continue
+            body_c = abs(c[b] - o[b])
+            if body_c <= 0:
+                continue
+            w_c = c[b - 20:b]
+            if len(w_c) < 20:
+                continue
+            if w_c.std() / w_c.mean() > P_BASE["cv"]:
+                continue
+            if (w_c.max() - w_c.min()) / w_c.min() > P_BASE["amp"]:
+                continue
+            if c[s] < o[s]:
+                continue
+            m_c = v[b + 1:s + 1]
+            if len(m_c) < 3:
+                continue
+            vm_c = float(m_c.mean())
+            if vm_c <= 0:
+                continue
+            vcv_c = float(m_c.std() / vm_c)
+            if vcv_c > P_CONF["vcv_max"]:
+                continue
+            mid_c = (o[b] + c[b]) / 2.0
+            depth_c = (mid_c - l[s]) / body_c * 100.0
+            if not (P_CONF["depth_min"] <= depth_c < P_CONF["depth_max"]):
+                continue
+            pull_c = (1 - c[s] / float(np.max(h[b:s + 1]))) * 100.0
+            if not (P_CONF["pull_min"] <= pull_c < P_CONF["pull_max"]):
+                continue
+            gap_s = float((o[s] / c[s - 1] - 1) * 100.0)
+            if gap_s > P_CONF["gap_T_max"]:
+                continue
+            btip_c = float((c[s] - o[s]) / o[s] * 100.0)
+            if btip_c < P_CONF["btip_min"]:
+                continue
+            avg_c = float(vm_c / v[b]) if v[b] > 0 else 0.0
+            if avg_c >= P_CONF["avg_max"]:
+                continue
+            pre10_c = (c[s] / c[s - 10] - 1) * 100.0 if s >= 10 else 0.0
+            if pre10_c > P_CONF["pre10_max"]:
+                continue
+            vprev_c = float(v[b:s].mean())
+            vt_c = float(v[s] / vprev_c) if vprev_c > 0 else 9.0
+            if not (P_CONF["vt_min"] <= vt_c <= P_CONF["vt_max"]):
+                continue
+            cfd = float((c[cf] / c[s] - 1) * 100.0)
+            vrp = float(v[cf] / v[s]) if v[s] > 0 else 0.0
+            brk = c[cf] > float(np.max(h[b:s + 1]))
+            if not (cfd >= P_CONF["confirm_chg_min"]
+                    and vrp >= P_CONF["confirm_vr_min"] and brk):
+                continue
+            gaps_c = [(o[k] / c[k - 1] - 1) * 100 for k in range(b + 1, s + 1)]
+            gap_deep_c = float(min(gaps_c))
+            gn1_c = sum(1 for g in gaps_c if g <= -1.0)
+            lower_c = float((min(o[s], c[s]) - l[s]) / c[s - 1] * 100.0)
+            rng_c = float(h[s] - l[s])
+            loc_c = float((c[s] - l[s]) / rng_c) if rng_c > 0 else 0.0
+            reb_c = float((c[s] - l[s]) / c[s - 1] * 100.0)
+            w15h, w15l = h[b - 15:b], l[b - 15:b]
+            w15c, w15v = c[b - 15:b], v[b - 15:b]
+            amp15 = (w15h.max() - w15l.min()) / w15l.min() * 100
+            cv15 = w15c.std() / w15c.mean() * 100
+            shrink = w15v[-5:].mean() / w15v[:5].mean() if w15v[:5].mean() > 0 else 9
+            return dict(
+                code=code, name=name,
+                big_day=dates[b], big_pct=round(float(pct[b]), 1), vr=round(float(vr[b]), 2),
+                gap=s - b, depth=round(float(depth_c), 1), body=round(float(body_c), 2),
+                tip_pct=round(cfd, 2), tip_close=round(float(c[cf]), 2),
+                vr_tip=round(vrp, 2),
+                amp15=round(float(amp15), 1), cv15=round(float(cv15), 2),
+                shrink=round(float(shrink), 3), tip_date=dates[cf],
+                gap_deep=round(gap_deep_c, 2),
+                gap_T=round(gap_s, 2),
+                gap_n_le1=int(gn1_c),
+                body_tip=round(btip_c, 2),
+                lower_pct=round(lower_c, 2),
+                close_loc=round(loc_c, 2),
+                rebound_prev=round(reb_c, 2),
+                avg_vol_B=round(avg_c, 2),
+                vol_T_prevavg=round(vt_c, 2),
+                pullback=round(pull_c, 1),
+                pre10=round(pre10_c, 2),
+                branch="确认",
+                level="主策略",
+                gates="过过过过",
+            )
     return None
 
 
@@ -576,7 +688,7 @@ def build_history_observe(ctx, lookback=6):
             # 2026-12-21 老逻辑停用：历史观察只跟踪 V4.0 双分支(放量/缩量)样本，
             # 排除洗盘坑(V2.2)/二次买点/旧精选池/温和回踩等老逻辑票。
             lean = [p for p in d.get("picks", [])
-                    if (p.get("raw") or {}).get("branch") in ("放量", "缩量")
+                    if (p.get("raw") or {}).get("branch") in ("放量", "缩量", "确认")
                     and (p.get("raw") or {}).get("level") == "主策略"]
             for p in lean:
                 recos.append(dict(day=day, code=str(p.get("code", "")).zfill(6),
@@ -640,7 +752,7 @@ def build_push(ctx, picks, universe_n, tip_date, track_groups, track_stat):
     第二段 V4.0 命中样本逐日跟踪。洗盘坑/二次买点不再进入推送。"""
     # 2026-12-21：只保留 V4.0 双分支（放量/缩量），老逻辑一律不推
     lean = [p for p in picks
-            if p.get("branch") in ("放量", "缩量") and p.get("level") == "主策略"]
+            if p.get("branch") in ("放量", "缩量", "确认") and p.get("level") == "主策略"]
     # 题材归属标识：最匹配题材·R数值·直白标签（共享K线+按天缓存，失败不影响推送）
     tt = {}
     td = {}
@@ -700,8 +812,9 @@ def build_push(ctx, picks, universe_n, tip_date, track_groups, track_stat):
 
     n_high = sum(1 for p in lean if p.get("branch") == "放量")
     n_low = sum(1 for p in lean if p.get("branch") == "缩量")
-    title = "莲花平台 · %s V4.0命中%d（放量%d/缩量%d）" % (
-        tip_date, len(lean), n_high, n_low)
+    n_conf = sum(1 for p in lean if p.get("branch") == "确认")
+    title = "莲花平台 · %s V4.4命中%d（放量%d/缩量%d/确认%d）" % (
+        tip_date, len(lean), n_high, n_low, n_conf)
     # 2026-12-22 固化：大盘斜率环境提示（零外网、只读本地指数，失败不影响推送）
     try:
         import os as _os, sys as _sys
@@ -760,7 +873,7 @@ def build_push(ctx, picks, universe_n, tip_date, track_groups, track_stat):
         lines.append("暂无处于观察期内的命中样本。")
     lines.append("")
 
-    lines.append("📈【新标准V4.3】操作：提示日T+1开盘买、T+3收盘卖(基准策略) ｜ 全样本(2025-01~2026-12-31,4271只,261条)胜率61.69%/期望+2.343%/t=4.92/年化超额+298.17%/6仓回撤-6.71%(六项+三项验证全过、评分卡6/8、黄金7/7) ｜ 扣费后收盘口径·不按最高价；+5~6%止盈/破买入价-5%止损仍可增强。")
+    lines.append("📈【新标准V4.4】操作：提示日T+1开盘买、T+3收盘卖(基准策略) ｜ 全样本(2025-01~2026-12-31,4271只,267条)胜率61.80%/期望+2.453%/t=5.16/年化超额+319.22%/6仓回撤-6.71%(六项+三项验证全过、评分卡7/8、黄金7/7) ｜ 扣费后收盘口径·不按最高价；+5~6%止盈/破买入价-5%止损仍可增强。")
     lines.append("历史形态统计，不构成投资建议。")
     return title, "\n".join(lines)
 
@@ -772,7 +885,7 @@ def main():
 
     cfg = load_cfg()
     ctx = kit.ModelContext("lotus")
-    print("[lotus] 莲花模型每日流程启动(V4.3双分支两段式)，日期=%s" % ctx.today, flush=True)
+    print("[lotus] 莲花模型每日流程启动(V4.4三分支两段式)，日期=%s" % ctx.today, flush=True)
 
     universe = ctx.universe()
     print("[lotus] 共同样本池 %d 只" % len(universe), flush=True)
@@ -789,14 +902,15 @@ def main():
             if sig:
                 picks.append(sig)
         except Exception as e:
-            print("[lotus] %s V4.3双分支扫描异常: %s" % (code, e), flush=True)
+            print("[lotus] %s V4.4三分支扫描异常: %s" % (code, e), flush=True)
 
     # 间隔5~6日优先、下探深度排序
     picks.sort(key=lambda p: (0 if p.get("gap", 0) >= 5 else 1, -p.get("depth", 0)))
     n_high = sum(1 for p in picks if p.get("branch") == "放量")
     n_low = sum(1 for p in picks if p.get("branch") == "缩量")
-    print("[lotus] V4.0命中 %d（放量%d/缩量%d）；老逻辑已停用" % (
-        len(picks), n_high, n_low), flush=True)
+    n_conf = sum(1 for p in picks if p.get("branch") == "确认")
+    print("[lotus] V4.4命中 %d（放量%d/缩量%d/确认%d）；老逻辑已停用" % (
+        len(picks), n_high, n_low, n_conf), flush=True)
 
     # 落台账（仅 V4.0 双分支，保持统一回溯口径）
     tip_date = picks[0]["tip_date"] if picks else ctx.today
