@@ -1,0 +1,82 @@
+name: 题材库刷新（成员 + 每日行情）
+
+# 2027-01-01 新增：题材成员库（同花顺）重建的独立轻量入口。
+# 背景：a-share-pipeline 的周刷新把题材重建排在立信全量之后，容易被慢任务拖住；
+#       且 prefilter 的超期补建逻辑曾因 datetime 解析 bug 长期不触发（已修）。
+# 本 workflow 只做一件事：rebuild 成员库 + compute_daily，约 5~8 分钟。
+
+on:
+  workflow_dispatch:
+    inputs:
+      workers:
+        description: "并发数（同花顺限流时调小）"
+        required: false
+        default: "8"
+  # 每周六 09:30（北京）兜底：即使主干周刷新没跑到，也能独立刷新题材库
+  schedule:
+    - cron: "30 1 * * 6"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: theme-refresh
+  cancel-in-progress: false
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: 安装依赖
+        run: |
+          python3 -m pip install --quiet --upgrade pip
+          python3 -m pip install --quiet requests
+
+      - name: 重建题材成员库 + 计算当日题材行情
+        env:
+          THEME_WORKERS: ${{ github.event.inputs.workers || '8' }}
+        run: |
+          cd common
+          python3 -u -c "
+          import json, theme_store as ts
+          print('[theme] rebuild start', flush=True)
+          r = ts.rebuild(workers=int(__import__('os').environ.get('THEME_WORKERS','8')), verbose=True)
+          print('[theme] rebuild done', json.dumps(r, ensure_ascii=False)[:400], flush=True)
+          d = ts.compute_daily(verbose=True)
+          print('[theme] daily done', json.dumps(d, ensure_ascii=False)[:300], flush=True)
+          "
+
+      - name: 校验结果
+        run: |
+          python3 - <<'PY'
+          import gzip, json, os
+          r = json.load(open("common/state/themes/registry.json"))
+          m = json.load(gzip.open("common/state/themes/membership.json.gz", "rt"))
+          d = json.load(gzip.open("common/state/themes/daily.json.gz", "rt"))
+          print("registry.generated_at =", r.get("generated_at"))
+          print("themes =", len(r.get("themes") or {}))
+          print("stocks =", len(m.get("stock_themes") or {}))
+          print("daily.date =", d.get("date"), "themes =", len(d.get("themes") or {}))
+          PY
+
+      - name: 回写状态
+        run: |
+          git config user.name "theme-refresh-bot"
+          git config user.email "bot@users.noreply.github.com"
+          git add common/state/themes
+          if git diff --cached --quiet; then
+            echo "无变化，跳过提交"
+          else
+            git commit -m "chore(themes): 题材成员库重建 $(TZ=Asia/Shanghai date +%Y-%m-%d)"
+            git pull --rebase --autostash origin main || true
+            git push origin main
+          fi
