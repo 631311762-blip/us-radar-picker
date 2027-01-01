@@ -171,12 +171,12 @@ def main():
         sm.VERSION, target, ",".join(recent_dates)), flush=True)
 
     all_universe = ctx.universe()
-    universe = [x for x in all_universe if is_double_innovation(x.get("code", ""))]
-    print("[shanshi] 共同样本池 %d 只，仅双创板过滤后 %d 只" % (
-        len(all_universe), len(universe)), flush=True)
+    double_n = sum(1 for x in all_universe if is_double_innovation(x.get("code", "")))
+    print("[shanshi] 共同样本池 %d 只（双创板 %d 只），先全市场扫描、后筛选双创板" % (
+        len(all_universe), double_n), flush=True)
 
-    today_picks, prev_picks = [], []
-    for x in universe:
+    today_all, prev_all = [], []
+    for x in all_universe:
         code = str(x.get("code", "")).zfill(6)
         name = x.get("name", "")
         if not code or code == "000000":
@@ -189,14 +189,19 @@ def main():
             for s in sigs:
                 if s["tip_date"] == target:
                     s["board"] = x.get("board", "")
-                    today_picks.append(s)
+                    today_all.append(s)
                 elif s["tip_date"] in prev_dates:
                     s["board"] = x.get("board", "")
                     s["track"] = _track(s, bars, target)
-                    prev_picks.append(s)
+                    prev_all.append(s)
         except Exception as e:
             print("[shanshi] %s 扫描异常: %s" % (code, e), flush=True)
 
+    # 流水线要求：先全市场扫描，再按双创板（创业板30xxxx + 科创板688xxx）后筛选
+    today_picks = [p for p in today_all if is_double_innovation(p["code"])]
+    prev_picks = [p for p in prev_all if is_double_innovation(p["code"])]
+    print("[shanshi] 全市场命中 今日%d/前五%d → 双创板后筛选 今日%d/前五%d" % (
+        len(today_all), len(prev_all), len(today_picks), len(prev_picks)), flush=True)
     today_picks.sort(key=lambda p: (-float(p.get("tip_vr") or 0), p.get("code", "")))
     prev_picks.sort(key=lambda p: (p["tip_date"], p["code"]), reverse=True)
     print("[shanshi] 今日命中 %d 只，前五日样本 %d 只" % (len(today_picks), len(prev_picks)), flush=True)
@@ -215,7 +220,7 @@ def main():
     ctx.record(today_picks, date=target, extra={"model_version": sm.VERSION,
                                                 "mode": "observation"})
 
-    title, content = build_push(target, today_picks, prev_picks, len(universe), prev_dates, cfg)
+    title, content = build_push(target, today_picks, prev_picks, double_n, prev_dates, cfg)
     print("[shanshi] ===PUSH_TITLE=== %s" % title, flush=True)
     print("[shanshi] ===PUSH_BODY_START===\n%s\n===PUSH_BODY_END===" % content, flush=True)
     if args.no_push:

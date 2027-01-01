@@ -31,7 +31,7 @@
     "去重": "push_guard 时间窗：工作日16:00-17:30（与怡达一致）",
     "台账": "仅今日新信号写入 common/state/recommendations/shasnhi/",
     "流水线": "daily-four.yml 每日16:05 dispatch shanshi.yml；registry enabled=true 纳入主流水线",
-    "板块范围": "仅双创板（创业板30xxxx + 科创板688xxx），主板/北交所不推送"
+    "板块范围": "先全市场扫描，再按双创板（创业板30xxxx + 科创板688xxx）后筛选，其他板块不推送"
   },
   "V0.1研究版": {
     "模型名称": "山石模型",
