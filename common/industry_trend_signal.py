@@ -137,8 +137,8 @@ def check(code, date, lookback=3, trade_dates=None, refresh=False):
             _cal = _trade_dates(None) or []
             if d in _cal:
                 ri = _cal.index(d)
-                out["buy_date"] = _cal[ri + 1] if ri + 1 < len(_cal) else "T+1（日历未到）"
-                out["sell_date"] = _cal[ri + 3] if ri + 3 < len(_cal) else "T+3（日历未到）"
+                out["buy_date"] = _cal[ri + 1] if ri + 1 < len(_cal) else _roll_workday(d, 1) + "（推算）"
+                out["sell_date"] = _cal[ri + 3] if ri + 3 < len(_cal) else _roll_workday(d, 3) + "（推算）"
             else:
                 ri = trade_dates.index(d)
                 out["buy_date"] = trade_dates[ri + 1] if ri + 1 < len(trade_dates) else "T+1（行情未到）"
@@ -151,22 +151,53 @@ def check(code, date, lookback=3, trade_dates=None, refresh=False):
     return out
 
 
+# 已知休市日（仅列可确定的；其余法定节假日待交易所日历公布后补充）
+_KNOWN_HOLIDAYS = {"2027-01-01"}
+
+
+def _roll_workday(d, n):
+    """日历未收录未来交易日时的兜底：跳过周末与已知休市日推算第 n 个交易日。"""
+    import datetime
+    dt = datetime.date.fromisoformat(str(d)[:10])
+    step = 0
+    while step < n:
+        dt += datetime.timedelta(days=1)
+        if dt.weekday() < 5 and dt.isoformat() not in _KNOWN_HOLIDAYS:
+            step += 1
+    return dt.isoformat()
+
+
 def _trade_dates(date=None):
-    """交易日列表：取概念指数缓存日期（行业趋势同源行情）；date=None 返回全量日历。"""
+    """交易日列表：优先全市场日线库（最新），并合并概念指数缓存与已生成正文缓存的日期。
+
+    概念指数缓存会停更（见 2026-12-31 缓存停更修复），若只用它会缺最新交易日，
+    导致「交易日历缺少当日」误判不命中（2027-01-01 修复）。"""
+    ds = set()
+    try:
+        import market_store as _ms
+        for d in _ms.MarketStore()._dates():
+            ds.add(str(d)[:10])
+    except Exception:
+        pass
     try:
         import gzip
         with gzip.open(os.path.join(IT_DIR, "concept_index_cache.json.gz"), "rt", encoding="utf-8") as f:
             cache = json.load(f)
-        ds = set()
         for v in cache.values():
             for b in (v.get("bars") or []):
                 s = str(b.get("d", ""))[:10]
                 if len(s) >= 8 and s[:8].isdigit():
                     ds.add(s[:4] + "-" + s[4:6] + "-" + s[6:8] if "-" not in s[:8] else s)
-        ds = sorted(ds if date is None else (d for d in ds if d <= str(date)))
-        return ds
     except Exception:
-        return []
+        pass
+    try:
+        for fn in os.listdir(CACHE_DIR):
+            if fn.endswith(".json") and len(fn) == 15:
+                ds.add(fn[:10])
+    except Exception:
+        pass
+    ds = sorted(ds if date is None else (d for d in ds if d <= str(date)))
+    return ds
 
 
 def main():
