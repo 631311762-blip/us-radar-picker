@@ -514,13 +514,27 @@ def main():
             rebuild_days = int(os.environ.get("THEME_REBUILD_DAYS", "7"))
             age_days = None
             try:
-                born = reg.get("generated_at") or ""
+                born = str(reg.get("generated_at") or "")
                 if born:
-                    age_days = (datetime.datetime.now(BJT)
+                    # 2027-01-01 修：registry 写的是 ISO8601（2026-12-12T11:05:39+08:00），
+                    # 原先只认空格分隔格式，遇 T 直接抛异常 → age_days=None → 补建永不触发。
+                    # 现统一兼容 T/空格两种分隔，并剥离时区后缀。
+                    # 另：now(BJT) 是 aware、strptime 是 naive，直接相减会 TypeError，
+                    # 这也是原先 age 恒为 None 的原因之一；这里统一降到 naive 北京时间。
+                    b2 = born.replace("T", " ")[:19]
+                    age_days = (datetime.datetime.now(BJT).replace(tzinfo=None)
                                 - datetime.datetime.strptime(
-                                    born[:19], "%Y-%m-%d %H:%M:%S")).days
+                                    b2, "%Y-%m-%d %H:%M:%S")).days
             except Exception:
                 age_days = None
+            if age_days is None:
+                # 兜底：用 registry.json 文件 mtime 估算库龄，避免元数据异常时彻底失效
+                try:
+                    mt = os.path.getmtime(os.path.join(
+                        os.path.dirname(os.path.abspath(ts.__file__)), "state", "themes", "registry.json"))
+                    age_days = int((datetime.datetime.now().timestamp() - mt) / 86400)
+                except Exception:
+                    age_days = None
             need_rebuild = bool(
                 weekly_refresh or not reg.get("themes")
                 or (age_days is not None and age_days >= rebuild_days))
