@@ -103,7 +103,8 @@ jobs:
           # 2026-12-18：low_shadow2 重新上线，与其他四大模型同流程（各自 runner/各自推送）
           # 2026-12-31：emei（峨眉模型）纳入，与奥雅同为 Server酱 推送通道
           # 2026-12-31：xinghuan（星环模型 V3）纳入，与怡达同走 common/notify.py(PushPlus主)
-          for wf in yida.yml lotus.yml powei.yml stock-v3-daily.yml low_shadow2.yml emei.yml xinghuan.yml; do
+          # 2027-01-01：shanshi（山石模型 V2 观察版）纳入，与奥雅同为 Server酱 推送通道
+          for wf in yida.yml lotus.yml powei.yml stock-v3-daily.yml low_shadow2.yml emei.yml xinghuan.yml shanshi.yml; do
             if [ "$FORCE" = "true" ]; then
               gh api -X POST "repos/$REPO/actions/workflows/$wf/dispatches" \
                 -f ref=main -f 'inputs[force]=true' \
