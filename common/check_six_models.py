@@ -1,19 +1,24 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-check_six_models.py —— 六大生产模型统一核查（2026-12-31 定稿，E11 修订）
+check_six_models.py —— 五模型 + 两观察 + 行业趋势 统一核查（2027-01-02 口径）
 ================================================================================
-【铁律】每次个股诊断/买前备查/持仓复核，必须跑全六模型，缺一不可：
-  1. 怡达 V3.1-3日确认      daily_yida.detect_confirmed              S+1开盘买→S+3收盘卖
-  2. 破位 V3-3日确认        run.detect + 3个 detect_*（共4函数）      S+1开盘买→S+3收盘卖
-  3. 奥雅 V2.1-3日确认含强势延续 oya_model.detect_confirmed          S+1开盘买→S+3收盘卖
-  4. 莲花 V4.3 双分支       daily_lotus.scan_one（含墓碑线/跌停拦截/B日量比≥1.1） T+1开盘买→T+3收盘卖
-  5. 峨眉 V1.1             emei_model.detect_at                     T+1开盘买→T+5收盘卖
-  6. 星环 V4a              xinghuan_model.detect_at                 T+1开盘买→T+3收盘卖
-  7. 行业趋势（第七通道）   industry_trend_signal.check              R+1开盘买→R+3收盘卖
+【2027-01-02 用户定稿】买点判断 = 五模型确认 或 行业趋势推荐；峨眉/山石为观察模型，只看不买。
+  【买点·五模型】
+    1. 怡达 V3.1-3日确认      daily_yida.detect_confirmed              S+1开盘买→S+3收盘卖
+    2. 破位 V3-3日确认        run.detect + 3个 detect_*（共4函数）      S+1开盘买→S+3收盘卖
+    3. 奥雅 V2.1-3日确认含强势延续 oya_model.detect_confirmed          S+1开盘买→S+3收盘卖
+    4. 莲花 V4.4 三分支       daily_lotus.scan_one（含墓碑线/跌停拦截/B日量比≥1.1/浅踩+次日确认） T+1开盘买→T+3收盘卖
+    5. 星环 V4a              xinghuan_model.detect_at                 T+1开盘买→T+3收盘卖
+  【买点·第七通道】
+    6. 行业趋势推荐           industry_trend_signal.check              R+1开盘买→R+3收盘卖
+  【观察·不构成买点（2027-01-02 起）】
+    👁 峨眉 V1.1             emei_model.detect_at（2027-01-02 降级为观察样本）   T+1开盘买→T+5收盘卖
+    👁 山石 V2.0-观察版       shanshi_obs_model.detect_at（未过六条实盘标准）    T+1开盘买→T+5收盘卖
 
-口径：全按扣费 0.16% 收盘口径；任一模型**确认命中**即「有信号」；六模型全无时，**行业趋势推荐**
+口径：全按扣费 0.16% 收盘口径；五模型**确认命中**即「有信号」；五模型全无时，**行业趋势推荐**
 （2027-01-01 用户定第七通道：推送正文展示段出现即算，剔除段/历史跟踪段不算）命中同样算「有信号」。
+观察模型（峨眉/山石）只展示、**不计入 any_signal、不得作为买入依据**。
 严禁只跑其中 1~4 个就下「无模型信号」结论（防错 E6/E9）。
 
 【第七通道 · 行业趋势（2027-01-01）】
@@ -42,7 +47,7 @@ import os
 import sys
 
 REPO = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
-for _d in ["", "common", "yida", "powei", "stock-v3", "lotus", "emei", "xinghuan"]:
+for _d in ["", "common", "yida", "powei", "stock-v3", "lotus", "emei", "xinghuan", "shanshi"]:
     sys.path.insert(0, os.path.join(REPO, _d))
 
 from common.kit import ModelContext  # noqa: E402
@@ -54,17 +59,22 @@ import emei_model as emei            # noqa: E402
 import xinghuan_model as xinghuan    # noqa: E402
 import daily_emei as emei_daily      # noqa: E402
 import industry_trend_signal as its  # noqa: E402 第七通道：行业趋势推荐（2027-01-01 用户定）
+import shanshi_obs_model as shanshi   # noqa: E402 观察模型·山石V2.0（2027-01-02 起，只看不买）
 
+PROD_MODELS = ["怡达", "破位", "奥雅", "莲花", "星环"]   # 五模型（生产·买点）
+OBS_MODELS = ["峨眉", "山石"]                            # 两观察模型（只看不买，2027-01-02 起）
 WINDOWS = {
     "怡达": "S+1开盘买→S+3收盘卖",
     "破位": "S+1开盘买→S+3收盘卖",
     "奥雅": "S+1开盘买→S+3收盘卖",
     "莲花": "T+1开盘买→T+3收盘卖",
-    "峨眉": "T+1开盘买→T+5收盘卖",
     "星环": "T+1开盘买→T+3收盘卖",
+    "峨眉": "T+1开盘买→T+5收盘卖（观察）",
+    "山石": "T+1开盘买→T+5收盘卖（观察）",
     "行业趋势": "R+1开盘买→R+3收盘卖",
 }
-HOLD_DAYS = {"怡达": 3, "破位": 3, "奥雅": 3, "莲花": 3, "峨眉": 5, "星环": 3}
+# 持有窗口只统计生产五模型（观察模型不构成买点，不参与 E11 窗口回溯）
+HOLD_DAYS = {"怡达": 3, "破位": 3, "奥雅": 3, "莲花": 3, "星环": 3}
 ACTIVE_LOOKBACK = 5   # 严格回看前 N 个交易日，捕捉仍在持有窗口内的已确认信号
 IT_WINDOW = 3         # 行业趋势：R 日推荐 → T+1 开盘买 / T+3 收盘卖（2027-01-01 用户定）
 
@@ -140,7 +150,7 @@ def _eval_models(bars, code, name, target, ctx=None):
     # 5 峨眉 V1.1（沪深300近20日基准严格按 target 截断）
     hs, hs_date = emei_daily.hs300_ret20_at(target)
     r = emei.detect_at(bars, code, name, hs)
-    models["峨眉"] = {"version": "V1.1", "hit": bool(r),
+    models["峨眉"] = {"version": "V1.1（观察·非买点）", "hit": bool(r), "role": "observe",
                      "hs300_ret20": round(hs, 2) if hs is not None else None,
                      "hs300_date": hs_date,
                      "detail": _brief(r, ["B", "T", "gap", "hs_ret20"])}
@@ -150,6 +160,14 @@ def _eval_models(bars, code, name, target, ctx=None):
     models["星环"] = {"version": "V4a", "hit": bool(r),
                      "detail": _brief(r, ["A", "T", "vol3_min", "anchor_date", "anchor", "signal",
                                           "min_vol_ratio30", "period_high"])}
+
+    # 7 观察模型·山石 V2.0（2027-01-02 起只看不买；未过六条实盘标准）
+    try:
+        r = shanshi.detect_at(bars, code=code, name=name, target=target)
+    except Exception as _e:
+        r = None
+    models["山石"] = {"version": "V2.0-观察版（非买点）", "hit": bool(r), "role": "observe",
+                     "detail": _brief(r, ["A", "B", "T", "anchor_date", "tip_date", "close", "score"])}
     return models
 
 
@@ -231,7 +249,8 @@ def check(code, name="", target=None, intraday=None, with_trend=True):
     except Exception as _e:
         out["theme_tag"] = {"error": str(_e)}
 
-    out["any_hit"] = [k for k, v in out["models"].items() if v["hit"]]
+    out["any_hit"] = [k for k in PROD_MODELS if out["models"].get(k, {}).get("hit")]
+    out["obs_hit"] = [k for k in OBS_MODELS if out["models"].get(k, {}).get("hit")]
     out["pending_events"] = [k for k, v in out["models"].items() if v.get("pending_event")]
 
     # 8 第七通道：行业趋势推荐（推送正文出现即算；R+1 开盘买 → R+3 收盘卖）
@@ -244,13 +263,15 @@ def check(code, name="", target=None, intraday=None, with_trend=True):
     else:
         out["industry_trend"] = {"hit": False, "skipped": True, "note": "本次跳过行业趋势核查"}
 
-    out["conclusion"] = ("有信号：" + "/".join(out["any_hit"])) if out["any_hit"] else "六模型全无信号"
+    out["conclusion"] = ("有信号：" + "/".join(out["any_hit"])) if out["any_hit"] else "五模型全无信号"
     if out["active_signals"]:
         out["conclusion"] += "；持有窗口内已确认：" + "/".join(
             "%s(%s确认)" % (x["model"], x["signal"][5:]) for x in out["active_signals"])
     _it = out.get("industry_trend") or {}
     if _it.get("hit"):
         out["conclusion"] += "；行业趋势推荐（%s·T+%d）" % (_it.get("signal"), _it.get("offset"))
+    if out["obs_hit"]:
+        out["conclusion"] += "；👁观察模型命中(非买点)：" + "/".join(out["obs_hit"])
     out["any_signal"] = bool(out["any_hit"] or out["active_signals"] or _it.get("hit"))
     return out
 
@@ -275,7 +296,7 @@ def main():
         print(json.dumps(r, ensure_ascii=False, indent=2))
         return 0
     print("=" * 72)
-    print("六大模型统一核查 | %s %s | 目标日 %s | 收 %s" % (r.get("code"), r.get("name", ""), r.get("target"), r.get("close")))
+    print("五模型+两观察+行业趋势 统一核查 | %s %s | 目标日 %s | 收 %s" % (r.get("code"), r.get("name", ""), r.get("target"), r.get("close")))
     if not r.get("ok"):
         print("❌", r.get("error"))
         return 1
@@ -285,8 +306,10 @@ def main():
             pe = v["pending_event"]
             extra = "  ⚠️待确认基础事件(%s %s，%s，非生产信号)" % (
                 pe.get("sig_day"), pe.get("trigger") or "-", pe.get("note") or "-")
-        print("  %-4s %-28s %s  %s%s" % (k, v["version"], "🟢命中" if v["hit"] else "⚪无信号",
-                                         json.dumps(v["detail"], ensure_ascii=False)[:220], extra))
+        mark = "👁观察" if v.get("role") == "observe" else "生产"
+        flag = ("🟢命中" if v.get("role") != "observe" else "👁命中(非买点)") if v["hit"] else "⚪无信号"
+        print("  %-4s[%s] %-24s %s  %s%s" % (k, mark, v["version"], flag,
+                                           json.dumps(v["detail"], ensure_ascii=False)[:220], extra))
     if r["active_signals"]:
         print("⏳ 持有窗口内已确认信号（E11 回溯前5交易日）：")
         for x in r["active_signals"]:

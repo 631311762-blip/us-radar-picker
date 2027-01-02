@@ -127,10 +127,15 @@ def check(code, date, lookback=3, trade_dates=None, refresh=False):
             out["checked"].append({"date": d, "err": str(e)[:120]})
             continue
         lines = (r.get("codes") or {}).get(code)
-        out["checked"].append({"date": d, "in": bool(lines)})
+        src = "推送正文" if lines else None
+        if not lines:
+            _lg = _ledger_lines(d, code)
+            if _lg:
+                lines, src = _lg, "推荐台账"
+        out["checked"].append({"date": d, "in": bool(lines), "src": src})
         if lines and hit_date is None:
             hit_date, off = d, k
-            out.update({"hit": True, "signal": d, "offset": k,
+            out.update({"hit": True, "signal": d, "offset": k, "source": src,
                         "where": lines[:3], "themes": r.get("themes"),
                         "picks": [p for p in (r.get("picks") or []) if str(p.get("code")) == code],
                         "cache_stale": r.get("cache_stale")})
@@ -165,6 +170,25 @@ def _roll_workday(d, n):
         if dt.weekday() < 5 and dt.isoformat() not in _KNOWN_HOLIDAYS:
             step += 1
     return dt.isoformat()
+
+
+def _ledger_lines(date, code):
+    """兜底：推送正文缓存缺失/为空时，读行业趋势真实推送台账 picks_ledger.json。
+
+    （2027-01-02 补：12-25 等日期正文缓存重建后为空，但台账与 last_push 均确证当日推荐过。）"""
+    try:
+        with open(os.path.join(IT_DIR, "state", "picks_ledger.json"), encoding="utf-8") as fh:
+            led = json.load(fh)
+        rows = led.get(str(date)) or []
+        out = []
+        for p in rows:
+            if str(p.get("code")) == str(code):
+                out.append("台账：%s(%s) %s 推荐日 %s · 基准收盘 %s" % (
+                    p.get("name", ""), p.get("code", ""), p.get("theme", ""),
+                    p.get("base_date", date), p.get("base_close", "")))
+        return out
+    except Exception:
+        return []
 
 
 def _trade_dates(date=None):
