@@ -15,6 +15,8 @@
 运行: python3 shanshi/backtest_shanshi.py
 输出: shanshi/backtest_result.json
 """
+# 🗄️ 已归档（2027-01-02 用户拍板）：仅历史回测复现，不参与对外买点/诊断/推送。
+
 import glob
 import gzip
 import json

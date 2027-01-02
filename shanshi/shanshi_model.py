@@ -19,6 +19,9 @@
 
 回测口径：T+1 开盘买入、T+5 收盘卖出、扣费 0.16% 往返；基准沪深300同窗口。
 """
+# 🗄️ 已归档（2027-01-02 用户拍板）：本五阶段研究版仅保留用于历史回测复现，
+#    不参与任何对外诊断卡/推送/台账；山石唯一对外口径为 shanshi_obs_model V2.2。
+
 import os
 import sys
 
@@ -31,6 +34,7 @@ import level_lines as _ll  # noqa: E402 全系统统一压力线口径
 MODEL_NAME = "山石模型"
 MODEL_KEY = "shanshi"
 VERSION = "V0.2-研究版"
+ARCHIVED = True   # 2027-01-02 用户拍板归档，仅历史回测复现
 
 GOLDEN_SAMPLES = [
     {"code": "688030", "name": "山石网科", "anchor_date": "2026-12-03",
