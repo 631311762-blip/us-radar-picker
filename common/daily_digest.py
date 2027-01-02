@@ -117,6 +117,30 @@ def market_section(today):
 
 
 # ---------------------------------------------------------------- 四模型
+def _theme_block(picks, today, full_first=True):
+    """题材决策栏：每只推荐股附题材行，首只给完整三行（含龙头/季节性）。
+
+    用户 2027-01-02 定稿：行业趋势不再作为选股入口，改为买卖决策的关键一栏。
+    """
+    out = []
+    try:
+        import theme_card as tc
+    except Exception:
+        return out
+    for i, p in enumerate(picks):
+        code = _digits(p.get("code") or p.get("symbol") or p.get("代码") or "")
+        if not code:
+            continue
+        try:
+            card = tc.build(code, date=today)
+            lines = tc.render_lines(card, brief=not (full_first and i == 0))
+        except Exception:
+            continue
+        for ln in lines:
+            out.append("  " + ln)
+    return out
+
+
 def _rec_model(model, today, label):
     f = os.path.join(RECO, model, "%s.json" % today)
     d = _load(f)
@@ -134,7 +158,8 @@ def _rec_model(model, today, label):
         return ["- **%s**：今日无信号（0 只）" % label]
     shown = "、".join(_pick_line(p, today) for p in picks[:TOP_N])
     more = "（另有 %d 只）" % (len(picks) - TOP_N) if len(picks) > TOP_N else ""
-    return ["- **%s**：%d 只｜%s%s" % (label, count, shown, more)]
+    return (["- **%s**：%d 只｜%s%s" % (label, count, shown, more)]
+            + _theme_block(picks[:TOP_N], today))
 
 
 def _powei(today, label):
@@ -158,7 +183,8 @@ def _powei(today, label):
         return ["- **%s**：今日无信号（0 只）" % label]
     shown = "、".join(_pick_line(p, today) for p in top[:TOP_N])
     more = "（另有 %d 只）" % (len(top) - TOP_N) if len(top) > TOP_N else ""
-    return ["- **%s**：%d 只｜%s%s" % (label, len(top), shown, more)]
+    return (["- **%s**：%d 只｜%s%s" % (label, len(top), shown, more)]
+            + _theme_block(top[:TOP_N], today))
 
 
 def _oya(today, label):
@@ -171,7 +197,8 @@ def _oya(today, label):
         return ["- **%s**：今日无主推（0 只）" % label]
     shown = "、".join(_pick_line(p, today) for p in picks[:TOP_N])
     more = "（另有 %d 只）" % (len(picks) - TOP_N) if len(picks) > TOP_N else ""
-    return ["- **%s**：%d 只｜%s%s" % (label, len(picks), shown, more)]
+    return (["- **%s**：%d 只｜%s%s" % (label, len(picks), shown, more)]
+            + _theme_block(picks[:TOP_N], today))
 
 
 def model_section(today, group="wx"):
