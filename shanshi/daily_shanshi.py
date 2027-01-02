@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""山石模型 V2.0（观察版）· 每日选股与微信推送（今日 + 前五个交易日）
+"""山石模型 V2.1（观察版）· 每日选股与微信推送（今日 + 前五个交易日）
 
 统一接入 common/kit.py：
   · 样本池：common/state/universe.json（已剔除 ST/立信/监管/次新），仅保留双创板（30xxxx/688xxx）
@@ -134,11 +134,11 @@ def build_push(target, today_picks, prev_picks, universe_n, prev_dates, cfg):
     else:
         lines.append("前五个交易日无样本。")
     lines.append("")
-    lines.append("口径：A放量至前高 → 回调止跌 → 8~12日后放量突破（T）→ "
-                 "回调期间贴近10日线且跌破3日内收复。")
-    lines.append("跟踪：T+1开盘买、目标日收盘卖（扣费0.16%）；"
-                 "2025-2026全市场观察回测：5日胜率40.3%/均-0.41%，"
-                 "10日41.2%/-0.25%，20日36.5%/-1.45%，未通过六条实盘标准。")
+    lines.append("口径：A放量(量比≥1.5/涨≥5%) → A或A+1触及0.97×前30日压力线 → "
+                 "缩量稳定 → 8~12日后放量突破（T）→ 贴10日线且跌破3日内收复。")
+    lines.append("跟踪：T+1开盘买、T+3收盘卖（扣费0.16%）；"
+                 "2025-2026全市场观察回测1469条：胜率44.79%/净期望+0.166%/t0.77/"
+                 "6仓回撤-28.5%，未通过六条实盘标准（V2.0同口径1236条/-0.258%）。")
     lines.append("⚠️ 本模型为观察版，仅供观察，不构成投资建议。")
     title = "山石模型 %s 今日%d只·前五日%d只" % (mmdd, len(today_picks), len(prev_picks))
     return title, "\n".join(lines)

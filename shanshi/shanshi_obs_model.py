@@ -1,41 +1,44 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""山石模型 V2.0（观察版）· 放量至前高 → 回调止跌 → 10日突破 + 10日线支撑
+"""山石模型 V2.1（观察版）· A放量 → A+1内触及0.97压力线 → 缩量稳定 → 放量突破
 
-用户 2027-01-01 定稿的观察口径（用于每日推荐“今日 + 前五个交易日”样本）：
-  1) A 放量至前高：A 日量比≥2、涨幅≥5%，最高价触及前高 R
-     （R=A 前 15~60 个交易日最高价；A 最高≥0.97R、收盘≥0.92R）；
-  2) 回调止跌：A 后最低价自 A 最高回撤≥5%，最低点后至少 2 个交易日
-     不再创新低；
-  3) T 提示日：A 后 8~12 个交易日，涨幅≥3%、收盘站上 R、最高突破 A 日最高、
+用户 2027-01-02 定稿的观察口径（A+1 放宽版；用于每日推荐“今日 + 前五个交易日”样本）：
+  1) A 放量：A 日量比≥1.5、涨幅≥5%；
+  2) 触及压力线：压力线 P = A 日前 30 个交易日最高价；
+     A 或 A+1 两日内最高价 ≥ 0.97P 即算「到压力线」（允许 A 日未到、次日补到）；
+  3) 缩量稳定（回调窗口 A+1 ~ T-1）：自 A 日最高回撤≥5%，最低点后至少 2 个交易日
+     不再创新低，回调中位量比≤0.9；
+  4) T 提示日：A 后 8~12 个交易日，涨幅≥3%、收盘站上 P、最高突破 A 日最高、
      成交量≥前日 1.2 倍且量比≥1.0、收盘站上 MA5/MA10/MA20 且高于 A 日收盘；
-  4) 10 日线支撑：回调期间（A+1~T-1）至少一日收盘距 MA10≤3%；
+  5) 10 日线支撑：回调期间（A+1~T-1）至少一日收盘距 MA10≤3%；
      若收盘跌破 MA10，则跌破后 3 个交易日内（含 T 日）收盘重新站上 MA10。
 
-说明：本版为观察版，2025-2026 全市场回溯（5日/10日/20日）均未达到
-common/BACKTEST_SPEC_v3.md 的六条实盘标准，仅用于观察推送，不构成投资建议。
+说明：本版为观察版，2025-2026 全市场回溯（T+1 开盘买→T+3 收盘卖，扣 0.16%）：
+  367 条｜胜率 49.05%｜净期望 +1.294%｜t 2.69｜年化超额 +218.2%｜6仓回撤 -13.1%
+  2025 年 206 条（+1.233%）、2026 年 161 条（+1.371%）；正期望月 18/24。
+  六条标准仅胜率<55% 未过，仍不作为实盘买点，仅用于观察推送，不构成投资建议。
 """
 import numpy as np
 import pandas as pd
 
 MODEL_NAME = "山石模型"
 MODEL_KEY = "shanshi"
-VERSION = "V2.0-观察版"
+VERSION = "V2.1-观察版"
 
 KLINE_COUNT = 260
 MIN_BARS = 120
 
 PARAMS = dict(
-    res_lookback=60,
-    res_min_age=15,
-    a_vr_min=2.0,
+    pres_win=30,
+    a_vr_min=1.5,
     a_pct_min=5.0,
-    a_high_res_min=0.97,
-    a_close_res_min=0.92,
+    touch_high_min=0.97,
+    touch_lag_max=1,
     gap_min=8,
     gap_max=12,
     pullback_min=5.0,
     after_days_min=2,
+    shrink_vr_max=0.9,
     t_pct_min=3.0,
     t_vprev_min=1.2,
     t_vr_min=1.0,
@@ -78,11 +81,11 @@ def compute_features(bars):
 
 
 def _anchor_res(f, a, P):
-    if a < P["res_lookback"]:
+    """压力线 P = A 日前 pres_win 个交易日最高价（严格因果）。"""
+    W = P["pres_win"]
+    if a < W:
         return None
-    L = P["res_lookback"]
-    AGE = P["res_min_age"]
-    res = float(np.max(f["h"][a - L:a - AGE]))
+    res = float(np.max(f["h"][a - W:a]))
     return res if res > 0 else None
 
 
@@ -100,10 +103,18 @@ def _check_signal(f, a, t, P):
         return None
     if not (np.isfinite(vr[a]) and vr[a] >= P["a_vr_min"] and pct[a] >= P["a_pct_min"]):
         return None
-    if h[a] < res * P["a_high_res_min"] or c[a] < res * P["a_close_res_min"]:
-        return None
 
-    # 回调窗口 A+1 .. T-1
+    # A 日或 A+1 日内触及 0.97P（允许 A 日未到、次日补到）
+    tend = min(a + P["touch_lag_max"], f["n"] - 1)
+    if tend >= t:
+        return None
+    hs = h[a:tend + 1]
+    if float(np.max(hs)) < res * P["touch_high_min"]:
+        return None
+    touch_lag = int(np.argmax(hs))
+    H_touch = float(np.max(hs))
+
+    # 回调窗口 A+1 .. T-1（缩量稳定 + 止跌 + 10 日线支撑）
     lo, hi = a + 1, t - 1
     if hi < lo:
         return None
@@ -117,8 +128,11 @@ def _check_signal(f, a, t, P):
         return None
     if float(np.min(l[low_idx + 1:t + 1])) < lowmin * 0.999:
         return None
+    mid_vr = vr[lo:hi + 1]
+    mid_vr = mid_vr[np.isfinite(mid_vr)]
+    if len(mid_vr) == 0 or float(np.median(mid_vr)) > P["shrink_vr_max"]:
+        return None
 
-    # 10 日线支撑条件（只用 T 日及之前数据）
     near_close = float(np.min(np.abs(c[lo:hi + 1] / ma10[lo:hi + 1] - 1.0)) * 100.0)
     if near_close > P["ma10_near_pct"]:
         return None
@@ -128,7 +142,7 @@ def _check_signal(f, a, t, P):
         if not any(np.isfinite(ma10[j]) and c[j] > ma10[j] for j in range(k + 1, end + 1)):
             return None
 
-    # T 提示日条件
+    # T 提示日：放量站上压力线并突破 A 日最高
     if not (pct[t] >= P["t_pct_min"] and c[t] > res and c[t] > c[a] and h[t] > h[a]):
         return None
     if not (v[t] >= v[t - 1] * P["t_vprev_min"]):
@@ -141,8 +155,12 @@ def _check_signal(f, a, t, P):
     return dict(
         gap=t - a,
         resistance=round(res, 3),
+        touch_date=f["dates"][a + touch_lag],
+        touch_lag=touch_lag,
+        touch_high=round(H_touch, 3),
         pullback_depth=round(depth, 2),
         after_days=int(after_days),
+        shrink_vr=round(float(np.median(mid_vr)), 2),
         anchor_vr=round(float(vr[a]), 2),
         anchor_pct=round(float(pct[a]), 2),
         tip_pct=round(float(pct[t]), 2),
@@ -189,7 +207,7 @@ def scan_recent(bars, code, name, recent_dates, params=None):
     if not idx:
         return []
     min_t, max_t = min(idx), max(idx)
-    a_start = max(P["res_lookback"], min_t - P["gap_max"])
+    a_start = max(P["pres_win"], min_t - P["gap_max"])
     a_end = min(max_t - P["gap_min"], f["n"] - 1 - P["gap_min"])
     out, seen_t = [], set()
     for a in range(a_start, a_end + 1):
@@ -199,7 +217,8 @@ def scan_recent(bars, code, name, recent_dates, params=None):
         if not (np.isfinite(f["vr"][a]) and f["vr"][a] >= P["a_vr_min"]
                 and f["pct"][a] >= P["a_pct_min"]):
             continue
-        if f["h"][a] < res * P["a_high_res_min"] or f["c"][a] < res * P["a_close_res_min"]:
+        tend = min(a + P["touch_lag_max"], f["n"] - 1)
+        if float(np.max(f["h"][a:tend + 1])) < res * P["touch_high_min"]:
             continue
         # 同一 A 只取最早满足条件的 T；若最早 T 不在窗口内则跳过该 A
         for t in range(a + P["gap_min"], min(a + P["gap_max"], f["n"] - 1) + 1):
