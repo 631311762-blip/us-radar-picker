@@ -15,7 +15,7 @@ check_six_models.py —— 六模型（实盘，含峨眉 R4.2） + 观察(山�
   【实盘·峨眉（2027-01-02 起升为实盘）】
     🟢 峨眉 R4.2             emei_model.detect_r42（A9+B2_9 404条方案）        T+1开盘买→T+5收盘卖
   【观察·不构成买点（2027-01-02 起）】
-    👁 山石 V2.0-观察版       shanshi_obs_model.detect_at（未过六条实盘标准）    T+1开盘买→T+5收盘卖
+    👁 山石 V2.2-观察版       shanshi_obs_model.detect_at（未过六条实盘标准）    T+1开盘买→T+3收盘卖
 
 口径：全按扣费 0.16% 收盘口径；五模型**确认命中**即「有信号」；五模型全无时，**行业趋势推荐**
 （2027-01-01 用户定第七通道：推送正文展示段出现即算，剔除段/历史跟踪段不算）命中同样算「有信号」。
@@ -61,7 +61,7 @@ import xinghuan_model as xinghuan    # noqa: E402
 import daily_emei as emei_daily      # noqa: E402
 import industry_trend_signal as its  # noqa: E402 第七通道：行业趋势推荐（2027-01-01 用户定）
 import level_lines as ll          # noqa: E402 支撑/压力线与缩量回踩（2027-01-02 用户定，辅助）
-import shanshi_obs_model as shanshi   # noqa: E402 观察模型·山石V2.0（2027-01-02 起，只看不买）
+import shanshi_obs_model as shanshi   # noqa: E402 观察模型·山石V2.2（2027-01-02 起，只看不买）
 
 PROD_MODELS = ["怡达", "破位", "奥雅", "莲花", "星环", "峨眉"]   # 六模型（生产·买点，2027-01-02 起含峨眉R4.2）
 OBS_MODELS = ["山石"]                                    # 观察模型（只看不买，2027-01-02 起）
@@ -72,7 +72,7 @@ WINDOWS = {
     "莲花": "T+1开盘买→T+3收盘卖",
     "星环": "T+1开盘买→T+3收盘卖",
     "峨眉": "T+1开盘买→T+5收盘卖",
-    "山石": "T+1开盘买→T+5收盘卖（观察）",
+    "山石": "T+1开盘买→T+3收盘卖（观察）",
     "行业趋势": "R+1开盘买→R+3收盘卖",
 }
 # 持有窗口只统计生产六模型（观察模型不构成买点，不参与 E11 窗口回溯）
