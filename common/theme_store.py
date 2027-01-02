@@ -45,6 +45,10 @@ THEME_DIR = os.path.join(STATE_DIR, "themes")
 REGISTRY_JSON = os.path.join(THEME_DIR, "registry.json")
 MEMBERSHIP_GZ = os.path.join(THEME_DIR, "membership.json.gz")
 DAILY_JSON = os.path.join(THEME_DIR, "daily.json.gz")
+# 同花顺题材补充源：东财 F10 核心题材粒度较粗（如峨眉山只归到旅游/景区，
+# 没有"啤酒概念"），用同花顺概念库补齐东财缺失的题材归属。
+# 由 rebuild(source=merge) 与东财结果合并；单独留文件便于追溯补充时间。
+SUPPLEMENT_GZ = os.path.join(THEME_DIR, "ths_supplement.json.gz")
 
 sys.path.insert(0, BASE_DIR)
 try:
@@ -359,12 +363,65 @@ def fetch_themes_em(verbose=True):
     return out
 
 
-def rebuild_em(verbose=True):
+def _norm_theme_name(name):
+    """题材名归一化（仅用于两库去重，不改变落盘名字）。"""
+    text = str(name or "").strip().lower()
+    for ch in (" ", "\u3000", "（", "）", "(", ")"):
+        text = text.replace(ch, "")
+    for suf in ("概念", "板块", "指数", "Ⅲ", "Ⅱ"):
+        s = suf.lower()
+        if text.endswith(s) and len(text) > len(s) + 1:
+            text = text[: -len(s)]
+    return text
+
+
+def load_supplement():
+    """同花顺题材补充源 {stock_themes:{code:[题材]}}，缺失返回空。"""
+    data = _load_gzip_json(SUPPLEMENT_GZ)
+    return data if isinstance(data, dict) else {}
+
+
+def _merge_supplement(stock_themes, verbose=True):
+    """把同花顺独有题材并入东财结果（同名题材按归一化去重，东财优先）。"""
+    sup = (load_supplement().get("stock_themes") or {})
+    if not sup:
+        return stock_themes, {"added_pairs": 0, "added_codes": 0}
+    added_pairs, added_codes, added_themes = 0, 0, set()
+    for code, names in sup.items():
+        cur = stock_themes.get(code)
+        if cur is None:
+            cur = []
+            stock_themes[code] = cur
+        known = {_norm_theme_name(x) for x in cur}
+        for name in names or []:
+            key = _norm_theme_name(name)
+            if not key or key in known:
+                continue
+            known.add(key)
+            cur.append(name)
+            added_pairs += 1
+            added_themes.add(name)
+            if len(cur) == 1:
+                added_codes += 1
+    for code in stock_themes:
+        stock_themes[code] = sorted(stock_themes[code])
+    if verbose:
+        print("[theme_store] 同花顺补缺：新增 %d 个 个股-题材 对 / %d 个题材 / 新股票 %d 只"
+              % (added_pairs, len(added_themes), added_codes), flush=True)
+    return stock_themes, {"added_pairs": added_pairs,
+                          "added_themes": len(added_themes),
+                          "added_codes": added_codes}
+
+
+def rebuild_em(verbose=True, merge_supplement=True):
     """用东财核心题材重建成员库；失败安全，异常时不动旧库。"""
     started = time.time()
     stock_themes = fetch_themes_em(verbose=verbose)
     if not stock_themes:
         raise RuntimeError("东财题材库为空，保留旧库")
+    sup_stats = {}
+    if merge_supplement:
+        stock_themes, sup_stats = _merge_supplement(stock_themes, verbose=verbose)
     counts = {}
     for names in stock_themes.values():
         for name in names:
@@ -373,29 +430,35 @@ def rebuild_em(verbose=True):
                      "board_code": ""}
               for name, cnt in counts.items()}
     generated_at = _now()
+    source = "em_core_theme+ths_supplement" if sup_stats else "em_core_theme"
     registry = {
         "generated_at": generated_at,
-        "source": "em_core_theme",
+        "source": source,
         "theme_count": len(themes),
         "stock_count": len(stock_themes),
+        "supplement_at": (load_supplement().get("generated_at")
+                          if sup_stats else None),
         "themes": themes,
     }
     membership = {
         "generated_at": generated_at,
-        "source": "em_core_theme",
+        "source": source,
         "stock_count": len(stock_themes),
         "stock_themes": stock_themes,
     }
     _write_json(REGISTRY_JSON, registry)
     _write_gzip_json(MEMBERSHIP_GZ, membership)
     stats = {
-        "source": "em_core_theme", "themes": len(themes),
+        "source": source, "themes": len(themes),
         "stocks": len(stock_themes), "elapsed": round(time.time() - started, 1),
         "generated_at": generated_at,
     }
+    if sup_stats:
+        stats["supplement"] = sup_stats
     if verbose:
-        print("[theme_store] 东财题材库刷新完成：%d 个题材 / %d 只股票 / %.0fs"
-              % (stats["themes"], stats["stocks"], stats["elapsed"]), flush=True)
+        print("[theme_store] 题材库刷新完成：%d 个题材 / %d 只股票 / %.0fs（%s）"
+              % (stats["themes"], stats["stocks"], stats["elapsed"], source),
+              flush=True)
     return stats
 
 
