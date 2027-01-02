@@ -3,7 +3,8 @@
 """山石模型（研究版）· 压力位回踩缩量 + 小量放量提示（T+5 口径）
 
 用户 2026-12-31 定义，源自山石网科(688030) 2026-12 形态：
-  1) A 放量触压力位：前期压力位 R 由 A 前 15~60 个交易日形成；A 日放量上涨
+  1) A 放量触压力位：压力位 R 采用全系统统一口径（common/level_lines.py：A 前 60 日内
+     「非冲高回落日」最高价，收盘/最高>0.95；2027-01-02 用户定替换，回测改善）；A 日放量上涨
      （量比≥2、涨幅≥5%），最高价触及压力位 R（0.95R~1.08R）且收盘不远离 R；
   2) 回调后 B 企稳突破：A 后 4~25 个交易日出现回调（自 A 收盘最大回撤≥3%），
      B 日放量上涨（涨幅≥3%、量比≥1.0），收盘站上 R，最高突破 A~B 区间高点；
@@ -18,12 +19,18 @@
 
 回测口径：T+1 开盘买入、T+5 收盘卖出、扣费 0.16% 往返；基准沪深300同窗口。
 """
+import os
+import sys
+
 import numpy as np
 import pandas as pd
 
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "common"))
+import level_lines as _ll  # noqa: E402 全系统统一压力线口径
+
 MODEL_NAME = "山石模型"
 MODEL_KEY = "shanshi"
-VERSION = "V0.1-研究版"
+VERSION = "V0.2-研究版"
 
 GOLDEN_SAMPLES = [
     {"code": "688030", "name": "山石网科", "anchor_date": "2026-12-03",
@@ -61,8 +68,8 @@ def merge_params(overrides=None):
 
 
 # 📏 支撑/压力线对外统一口径（2027-01-02）：common/level_lines.py::analyze / levels
-#    本文件内的压力线窗口仅为本模型信号触发的特征参数，个股诊断与「压力是否转支撑」
-#    一律以 common/level_lines.py 的统一判断为准（山石型A / 奇安信型B）。
+#    本模型内部压力线已于 2027-01-02 切换为 common/level_lines.py::_pressure
+#    （前60日非冲高回落最高价），与个股诊断、买卖策略、奇安信型B完全同源。
 
 def compute_features(bars):
     if not bars or len(bars) < MIN_BARS:
@@ -110,7 +117,7 @@ def _scan_pairs(f, P):
                        and vr[a] >= P.get("a_spike_vr_min", 1.2))
         if not (up_touch or spike_touch):
             continue
-        res = float(np.max(h[a - L:a - AGE]))
+        res = float(_ll._pressure(h, c, a, 60))  # 统一口径：前60日非冲高回落最高价
         if res <= 0:
             continue
         if spike_touch and not up_touch:

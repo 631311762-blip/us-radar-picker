@@ -4,7 +4,8 @@
 
 用户 2027-01-02 定稿的观察口径（A+1 放宽版；用于每日推荐“今日 + 前五个交易日”样本）：
   1) A 放量：A 日量比≥1.5、涨幅≥5%；
-  2) 触及压力线：压力线 P = A 日前 30 个交易日最高价；
+  2) 触及压力线：压力线 P = A 日前 60 日「非冲高回落日」最高价（收盘/最高>0.95，
+     全系统统一口径 common/level_lines.py；2027-01-02 用户定替换，对照小幅改善）；
      A 或 A+1 两日内最高价 ≥ 0.97P 即算「到压力线」（允许 A 日未到、次日补到）；
   3) 缩量稳定（回调窗口 A+1 ~ T-1）：自 A 日最高回撤≥5%，最低点后至少 2 个交易日
      不再创新低，回调中位量比≤0.9；
@@ -18,12 +19,18 @@
   2025 年 206 条（+1.233%）、2026 年 161 条（+1.371%）；正期望月 18/24。
   六条标准仅胜率<55% 未过，仍不作为实盘买点，仅用于观察推送，不构成投资建议。
 """
+import os
+import sys
+
 import numpy as np
 import pandas as pd
 
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "common"))
+import level_lines as _ll  # noqa: E402 全系统统一压力线口径
+
 MODEL_NAME = "山石模型"
 MODEL_KEY = "shanshi"
-VERSION = "V2.1-观察版"
+VERSION = "V2.2-观察版"
 
 KLINE_COUNT = 260
 MIN_BARS = 120
@@ -56,8 +63,8 @@ def merge_params(overrides=None):
 
 
 # 📏 支撑/压力线对外统一口径（2027-01-02）：common/level_lines.py::analyze / levels
-#    本文件内的压力线窗口仅为本模型信号触发的特征参数，个股诊断与「压力是否转支撑」
-#    一律以 common/level_lines.py 的统一判断为准（山石型A / 奇安信型B）。
+#    本模型内部压力线已于 2027-01-02 切换为 common/level_lines.py::_pressure
+#    （前60日非冲高回落最高价），与山石研究版、个股诊断、买卖策略同源。
 
 def compute_features(bars):
     if not bars or len(bars) < MIN_BARS:
@@ -85,11 +92,10 @@ def compute_features(bars):
 
 
 def _anchor_res(f, a, P):
-    """压力线 P = A 日前 pres_win 个交易日最高价（严格因果）。"""
-    W = P["pres_win"]
-    if a < W:
+    """压力线 P = A 日前 60 日非冲高回落最高价（严格因果·全系统统一口径）。"""
+    if a < 60:
         return None
-    res = float(np.max(f["h"][a - W:a]))
+    res = float(_ll._pressure(f["h"], f["c"], a, 60))
     return res if res > 0 else None
 
 
