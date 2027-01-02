@@ -68,7 +68,8 @@ def hs300_ret20_at(target):
     return (c_now / c_prev - 1) * 100, d_now
 
 
-def build_push(target, picks, universe_n, hs_used, cfg, observe_r4_picks=None, observe_pool_picks=None):
+def build_push(target, picks, universe_n, hs_used, cfg, observe_r42_picks=None,
+               observe_pool_picks=None, r4_total=0):
     title = "峨眉模型(观察) %s 命中%d只" % (target, len(picks))
     lines = []
     lines.append("📈【峨眉模型(观察版) %s】试盘日+放量突破提示日" % target)
@@ -90,17 +91,22 @@ def build_push(target, picks, universe_n, hs_used, cfg, observe_r4_picks=None, o
     else:
         lines.append("今日无命中。")
     lines.append("")
-    # 观察样本 R4（压力线冲关未站稳，仅观察非买入，不进主榜/台账）
-    observe_r4_picks = observe_r4_picks or []
-    if observe_r4_picks:
-        lines += ["", "【峨眉观察样本R4.1：压力线冲关未站稳（仅观察，非买入）】"]
-        for g in observe_r4_picks:
-            lines.append("- %s %s ｜ [L0 待确认] ｜ 压力线%.2f(前20/30日自适应) → 高%.2f(+%.2f%%) 收%.2f(%.2f%%) ｜ 量比%.2f 上影%.2f%% 冲高%.2f%% ｜ LT=%.2f" % (
-                g["code"], g["name"], g["pressure"], g["high"], g["high_pct"],
-                g["close"], g["close_pct"], g["vr"], g["upper"], g["h_pct"], g["LT"]))
-        lines.append("  规则：全市场；近端20日有高于昨收的收盘压力取20日、否则回看30日，盘中破压力线而收盘未站上；量比≥2.5、上影≥3%、冲高≥9%；仅列观察，非买入。2026全市场897条，牛股率4.7%(基准2.2%)，亏>10% 14.7%。")
+    # 观察池 R4.2 分支（A9/B2_9 404条方案，仅观察非买入，不进主榜/台账）
+    observe_r42_picks = observe_r42_picks or []
+    lines += ["", "【峨眉观察池 R4.2 分支（A9/B2_9 404条方案，仅观察，非买入）】"]
+    if observe_r42_picks:
+        for g in observe_r42_picks:
+            lines.append("- %s %s ｜ [%s] ｜ 压力线%.2f(前20/30日自适应) → 高%.2f(+%.2f%%) 收%.2f(%.2f%%) ｜ 量比%.2f 量/前日%.2f 上影%.2f%% ｜ MA20斜率%.2f%% 距MA5%.2f%% 距MA20%.2f%% ｜ 5日涨%.2f%% 10日涨%.2f%% ｜ LT=%.2f" % (
+                g["code"], g["name"], g.get("r42_branch_label", "未入主分支"),
+                g["pressure"], g["high"], g["high_pct"], g["close"], g["close_pct"],
+                g["vr"], g.get("v_vs_prev", 0.0), g["upper"],
+                g.get("ma20_slope5", 0.0), g.get("c_vs_ma5", 0.0), g.get("c_vs_ma20", 0.0),
+                g.get("ret5_pre", 0.0), g.get("ret10_pre", 0.0), g["LT"]))
     else:
-        lines += ["", "【峨眉观察样本R4.1：压力线冲关未站稳】今日无"]
+        lines.append("今日无分支命中。")
+    lines.append("  R4.1全量观察今日 %d 只：分支命中 %d 只，未入分支 %d 只（仅计数，不推送）。" % (
+        r4_total, len(observe_r42_picks), max(0, r4_total - len(observe_r42_picks))))
+    lines.append("  分支规则：量/前日2~5倍为有效放量；A9均线刚拐头·贴线突破（MA20斜率0~2%、上影≤7%、距MA5≤9%、5日涨≤10%、10日涨≤20%、距MA20≤15%）；B2中继整理·标准放量（剔除A9，5日涨5~10%、MA10斜率0~5%、量比2.5~5、上影≤9%、距MA5≤9%、10日涨≤20%、距MA20≤15%）。404条回测：胜率55.7%、净期望+3.11%、t5.29、6仓回撤-11.26%，六条+三项全过、评分卡7/8；仅观察非买入。")
     # 观察池动态分层（S/L1 逐条，L2 仅计数，避免刷屏；破 LT 自动移出）
     observe_pool_picks = observe_pool_picks or []
     if observe_pool_picks:
@@ -168,7 +174,7 @@ def main():
     print("[emei] 共同样本池 %d 只" % len(universe), flush=True)
 
     picks = []
-    observe_r4_picks = []
+    observe_r4_all = []
     observe_pool_picks = []
     for x in universe:
         code = str(x.get("code", "")).zfill(6)
@@ -181,13 +187,13 @@ def main():
                 picks.append(sig)
         except Exception as e:
             print("[emei] %s 扫描异常: %s" % (code, e), flush=True)
-        # 2027-01-01: R4压力线观察样本（全市场、仅观察非买入，不进主榜/台账）
+        # 2027-01-02: R4.2 分支观察（R4.1压力线观察池 + A9/B2_9 404条方案，仅观察非买入）
         try:
             obs = emei.scan_observe_r4(ctx, code, name, target=target)
             if obs:
-                observe_r4_picks.append(obs)
+                observe_r4_all.append(obs)
         except Exception as e:
-            print("[emei] %s R4观察扫描异常: %s" % (code, e), flush=True)
+            print("[emei] %s R4.2观察扫描异常: %s" % (code, e), flush=True)
         # 2027-01-02: 观察池动态分层（存续中、非当日新入池，破LT自动移出）
         try:
             pool = emei.scan_observe_pool(ctx, code, name, target=target)
@@ -196,17 +202,28 @@ def main():
         except Exception as e:
             print("[emei] %s 观察池分层异常: %s" % (code, e), flush=True)
 
+    observe_r42_picks = [g for g in observe_r4_all if g.get("r42_branch")]
+    observe_r42_picks.sort(key=lambda g: (0 if g.get("r42_branch") == "A9" else 1,
+                                          -g.get("vr", 0), g.get("code", "")))
     picks.sort(key=lambda p: (-p.get("tip_vr", 0), p.get("code", "")))
-    print("[emei] 命中 %d 只；R4观察样本 %d 只；观察池存续 %d 只" % (len(picks), len(observe_r4_picks), len(observe_pool_picks)), flush=True)
+    print("[emei] 旧V1.1试盘命中 %d 只；R4.1全量观察 %d 只 → R4.2分支命中 %d 只；观察池存续 %d 只" % (
+        len(picks), len(observe_r4_all), len(observe_r42_picks), len(observe_pool_picks)), flush=True)
     for p in picks:
         print("[emei] %s %s 提示=%s 试盘=%s 间隔%d 量比%.2f 上影%.2f%%" % (
             p["code"], p["name"], p["tip_date"], p["trial_date"], p["gap"],
             p["tip_vr"], p["tip_upper"]), flush=True)
+    for g in observe_r42_picks:
+        print("[emei] R4.2 %s %s [%s] 提示=%s 量比%.2f 量/前日%.2f 上影%.2f%%" % (
+            g["code"], g["name"], g.get("r42_branch_label", ""), g["tip_date"],
+            g.get("vr", 0), g.get("v_vs_prev", 0), g.get("upper", 0)), flush=True)
 
     ctx.record(picks, date=target, extra={"model_version": emei.VERSION,
                                             "mode": "observation"})
 
-    title, content = build_push(target, picks, len(universe), (hs20, hs_date), cfg, observe_r4_picks=observe_r4_picks, observe_pool_picks=observe_pool_picks)
+    title, content = build_push(target, picks, len(universe), (hs20, hs_date), cfg,
+                                observe_r42_picks=observe_r42_picks,
+                                observe_pool_picks=observe_pool_picks,
+                                r4_total=len(observe_r4_all))
     if not args.no_push:
         ok, detail = send_wechat(title, content)
         print("[emei] 推送结果: %s (%s)" % (ok, detail), flush=True)

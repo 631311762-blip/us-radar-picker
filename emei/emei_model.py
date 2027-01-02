@@ -250,6 +250,95 @@ OBSERVE_R4_PARAMS = dict(
 )
 
 
+# ── 观察池 R4.2 分支（2027-01-02 用户选定 404 条方案落地）──────────────
+# 在 R4.1 压力线观察池基础上，只用提示日 T 及之前数据，按「走势 + 量比」分两支：
+#   A9 均线刚拐头·贴线突破：
+#      v_vs_prev 2~5、ma20_slope5 0~2%、upper≤7%、c_vs_ma5≤9%、
+#      ret5_pre≤10%、ret10_pre≤20%、c_vs_ma20≤15%
+#   B2 中继整理·标准放量（剔除A9后）：
+#      v_vs_prev 2~5、ret5_pre 5~10%、ma10_slope5 0~5%、vr 2.5~5、
+#      upper≤9%、c_vs_ma5≤9%、ret10_pre≤20%、c_vs_ma20≤15%
+# 回测：2024-06-01~2026-12-18，A9+B2 共 404 条；扣费后胜率 55.7%、
+# 净期望 +3.11%、t=5.29、6仓回撤 -11.26%，六条+三项验证全过、评分卡7/8。
+# 仅观察非买入；与旧 V1.1 试盘模型独立并存。
+R42_VERSION = "R4.2"
+OBSERVE_R42_PARAMS = dict(
+    v_vs_prev_min=2.0,
+    v_vs_prev_max=5.0,
+    a9_ma20_slope_min=0.0,
+    a9_ma20_slope_max=2.0,
+    a9_upper_max=7.0,
+    a9_c_vs_ma5_max=9.0,
+    a9_ret5_pre_max=10.0,
+    a9_ret10_pre_max=20.0,
+    a9_c_vs_ma20_max=15.0,
+    b2_ret5_pre_min=5.0,
+    b2_ret5_pre_max=10.0,
+    b2_ma10_slope_min=0.0,
+    b2_ma10_slope_max=5.0,
+    b2_vr_min=2.5,
+    b2_vr_max=5.0,
+    b2_upper_max=9.0,
+    b2_c_vs_ma5_max=9.0,
+    b2_ret10_pre_max=20.0,
+    b2_c_vs_ma20_max=15.0,
+)
+R42_BRANCH_LABELS = {
+    "A9": "A9均线刚拐头·贴线突破",
+    "B2": "B2中继整理·标准放量",
+}
+
+
+def _r42_features(f, t):
+    """由 compute_features 结果计算 R4.2 分支特征（严格 T 日及之前）。"""
+    c, v = f["c"], f["v"]
+    ma5, ma10, ma20 = f["ma5"], f["ma10"], f["ma20"]
+    def _pct(a, b):
+        if not (np.isfinite(a) and np.isfinite(b) and b > 0):
+            return np.nan
+        return (a / b - 1) * 100
+    out = dict(
+        v_vs_prev=(v[t] / v[t - 1]) if t >= 1 and np.isfinite(v[t - 1]) and v[t - 1] > 0 else np.nan,
+        vr=f["vr"][t],
+        upper=f["upper"][t],
+        ret5_pre=_pct(c[t], c[t - 5]) if t >= 5 else np.nan,
+        ret10_pre=_pct(c[t], c[t - 10]) if t >= 10 else np.nan,
+        c_vs_ma5=_pct(c[t], ma5[t]),
+        c_vs_ma20=_pct(c[t], ma20[t]),
+        ma20_slope5=_pct(ma20[t], ma20[t - 5]) if t >= 5 else np.nan,
+        ma10_slope5=_pct(ma10[t], ma10[t - 5]) if t >= 5 else np.nan,
+    )
+    return out
+
+
+def _classify_r42_branch(bf, p):
+    """返回 'A9' / 'B2' / None（None=未入主分支，仅留 R4.1 观察池）。"""
+    vals = [bf.get(k) for k in ("v_vs_prev", "vr", "upper", "ret5_pre", "ret10_pre",
+                                "c_vs_ma5", "c_vs_ma20", "ma20_slope5", "ma10_slope5")]
+    if any(x is None or not np.isfinite(x) for x in vals):
+        return None
+    if not (p["v_vs_prev_min"] <= bf["v_vs_prev"] <= p["v_vs_prev_max"]):
+        return None
+    # A9：优先判定
+    if (p["a9_ma20_slope_min"] <= bf["ma20_slope5"] <= p["a9_ma20_slope_max"]
+            and bf["upper"] <= p["a9_upper_max"]
+            and bf["c_vs_ma5"] <= p["a9_c_vs_ma5_max"]
+            and bf["ret5_pre"] <= p["a9_ret5_pre_max"]
+            and bf["ret10_pre"] <= p["a9_ret10_pre_max"]
+            and bf["c_vs_ma20"] <= p["a9_c_vs_ma20_max"]):
+        return "A9"
+    # B2：剔除 A9 后
+    if (p["b2_ret5_pre_min"] <= bf["ret5_pre"] <= p["b2_ret5_pre_max"]
+            and p["b2_ma10_slope_min"] <= bf["ma10_slope5"] <= p["b2_ma10_slope_max"]
+            and p["b2_vr_min"] <= bf["vr"] <= p["b2_vr_max"]
+            and bf["upper"] <= p["b2_upper_max"]
+            and bf["c_vs_ma5"] <= p["b2_c_vs_ma5_max"]
+            and bf["ret10_pre"] <= p["b2_ret10_pre_max"]
+            and bf["c_vs_ma20"] <= p["b2_c_vs_ma20_max"]):
+        return "B2"
+    return None
+
+
 def detect_observe_r4(bars, code, name="", params=None):
     """R4.1 自适应压力线观察样本（仅观察、非买入，全市场含主板；严格因果无前视）。
     压力线P：近端20日最高收盘价若高于昨收则取之；否则（近端无压力、刚从底部反弹）
@@ -289,13 +378,41 @@ def detect_observe_r4(bars, code, name="", params=None):
         return None
     if not (high > pressure and close < pressure):
         return None
+    bf = _r42_features(f, t)
+    # 与回测特征表口径一致：分支判定使用保留2位小数的特征值（避免浮点边界抖动）
+    bf = {k: (round(float(v), 2) if isinstance(v, (int, float, np.floating)) and np.isfinite(v) else v)
+          for k, v in bf.items()}
+    p42 = dict(OBSERVE_R42_PARAMS)
+    if params:
+        p42.update({k: v for k, v in params.items() if k in p42})
+    branch = _classify_r42_branch(bf, p42)
     return dict(code=str(code).zfill(6), name=name, tip_date=f["dates"][t],
                 pressure=round(pressure, 2), high=round(high, 2), close=round(close, 2),
                 high_pct=round((high / pressure - 1) * 100, 2),
                 close_pct=round((close / pressure - 1) * 100, 2),
                 vr=round(float(vr), 2), upper=round(float(upper), 2),
                 h_pct=round(float(h_pct), 2), pressure_window=pressure_window,
-                LT=round(float(f["l"][t]), 2), observe="R4.1-压力线观察(非买入)")
+                LT=round(float(f["l"][t]), 2),
+                v_vs_prev=round(float(bf["v_vs_prev"]), 2),
+                ma20_slope5=round(float(bf["ma20_slope5"]), 2),
+                ma10_slope5=round(float(bf["ma10_slope5"]), 2),
+                ret5_pre=round(float(bf["ret5_pre"]), 2),
+                ret10_pre=round(float(bf["ret10_pre"]), 2),
+                c_vs_ma5=round(float(bf["c_vs_ma5"]), 2),
+                c_vs_ma20=round(float(bf["c_vs_ma20"]), 2),
+                r42_branch=branch,
+                r42_branch_label=R42_BRANCH_LABELS.get(branch, "未入主分支"),
+                observe="R4.1-压力线观察(非买入)")
+
+
+def detect_observe_r42(bars, code, name="", params=None):
+    """R4.2 分支观察样本：仅返回通过 A9/B2 分支的 R4.1 信号（仅观察非买入）。"""
+    sig = detect_observe_r4(bars, code, name, params=params)
+    if not sig or not sig.get("r42_branch"):
+        return None
+    sig = dict(sig)
+    sig["observe"] = "R4.2-分支观察(A9/B2 404方案,非买入)"
+    return sig
 
 
 def scan_observe_r4(ctx, code, name, target=None, params=None):
@@ -307,6 +424,17 @@ def scan_observe_r4(ctx, code, name, target=None, params=None):
     if target and bars[-1].get("date") != target:
         return None
     return detect_observe_r4(bars, code, name, params=params)
+
+
+def scan_observe_r42(ctx, code, name, target=None, params=None):
+    """生产入口：R4.2 分支观察样本（仅 A9/B2，命中才返回）。"""
+    bars = ctx.kline(code, count=KLINE_COUNT)
+    if not bars:
+        return None
+    bars = sorted(bars, key=lambda b: b.get("date", ""))
+    if target and bars[-1].get("date") != target:
+        return None
+    return detect_observe_r42(bars, code, name, params=params)
 
 
 def scan_one(ctx, code, name, target=None, hs_ret20=None, params=None):
