@@ -612,6 +612,36 @@ def _load_reco_signals(ctx):
     return sigs
 
 
+def _recent_confirm_map(ctx):
+    """{code: [历史确认日signal,...]}（升序去重），用于同一波只提示一次去重。"""
+    out = {}
+    try:
+        for (code, sig_date), _ in _load_reco_signals(ctx).items():
+            c = str(code).zfill(6)
+            d = str(sig_date)
+            if c and d:
+                out.setdefault(c, []).append(d)
+        for c in out:
+            out[c] = sorted(set(out[c]))
+    except Exception:
+        pass
+    return out
+
+
+def _dup_recent_confirm(prev_dates, s_date, bars, window=3):
+    """同票前 window 个交易日内若已有确认信号 S，则本次不再确认（同一波只提示一次）。"""
+    if not prev_dates or window <= 0:
+        return False
+    dates = [str(b["date"]) for b in bars]
+    if s_date not in dates:
+        return False
+    idx = dates.index(s_date)
+    for d in prev_dates:
+        if d in dates and 0 < idx - dates.index(d) <= window:
+            return True
+    return False
+
+
 def _track_signal(sig, bars, cfg, latest_date, latest_trading_day=None):
     """把单条历史信号跟踪到最新交易日（v6.4 跟踪规则）。
     ★ 跟踪三日：D2提示后 D3/D4/D5 三个交易日，期满满自然结束（不再推送）。
@@ -1046,6 +1076,10 @@ def main():
     universe = ctx.universe()
     print(f"[yida] 样本池 {len(universe)} 只", flush=True)
 
+    # v3.3 同一波只提示一次：从台账加载同票历史确认日，防连续交易日重复出「新推荐首日」
+    dedup_days = int(cfg.get("confirm_dedup_days", 3))
+    recent_confirm = _recent_confirm_map(ctx) if dedup_days > 0 else {}
+    dup_blocked = []
     picks = []
     _raw_cnt = 0
     for x in universe:
@@ -1057,6 +1091,12 @@ def main():
         sig = detect_confirmed(bars, cfg, code=code)
         if not sig:
             continue
+        # v3.3：同票前 confirm_dedup_days 个交易日内已有确认S → 属同一波，不再作新推荐首日
+        _sdate = str(sig.get("signal", ""))
+        if dedup_days > 0 and _dup_recent_confirm(recent_confirm.get(code, []), _sdate, bars, dedup_days):
+            dup_blocked.append(f"{code} {x.get('name', '')} S={_sdate}")
+            continue
+        recent_confirm.setdefault(code, []).append(_sdate)
         sig["code"] = code
         sig["name"] = x.get("name", "")
         sig["score"] = sig["vol_mult"]
@@ -1104,6 +1144,9 @@ def main():
             print(f"   {p['rank_in_day']:>2} {p['code']} {p['name']} p={p['score_p']:.3f} "
                   f"{'★入选' if p['code'] in top6codes else ''}", flush=True)
 
+    if dup_blocked:
+        print(f"[yida-V3] 同波去重拦截 {len(dup_blocked)} 只（近{dedup_days}个交易日已确认）: "
+              + ", ".join(dup_blocked[:10]), flush=True)
     n_t1 = sum(1 for p in picks if int(p.get("tier") or 2) == 1)
     print(f"[yida-V3] 3日确认信号 {len(picks)} 个（老逻辑已停用；"
           f"平台{sum(1 for p in picks if p.get('pattern')=='platform')} "
