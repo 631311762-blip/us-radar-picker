@@ -121,12 +121,13 @@ class ModelContext:
         return out
 
     # ---- 条件①：共享全市场行情 K 线 ----
-    def kline(self, code, count=None, fallback=False):
+    def kline(self, code, count=None, fallback=False, end=None):
         """读共享 K 线缓存；默认严格离线，缺失返回 None 并跳过该标的。
 
         fallback 仅供独立调试显式开启；统一流水线 COMMON_OFFLINE=1 时强制忽略。
+        end 仅用于历史日期回放（2027-01-02）：不传=最新，传则截断到该日。
         """
-        bars = cm.load_kline(code, count=count)
+        bars = cm.load_kline(code, count=count, end=end)
         if not bars and fallback and os.environ.get("COMMON_OFFLINE") != "1":
             raw = cm._fetch_one_kline(code, count=count or cm.KLINE_CACHE_COUNT)
             if raw:

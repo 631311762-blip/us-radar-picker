@@ -1,0 +1,23 @@
+{
+  "date": "2026-12-25",
+  "model": "shanshi",
+  "universe_n": 1524,
+  "today": [],
+  "prev5": [
+    {
+      "code": "300386",
+      "name": "飞天诚信",
+      "tip_date": "2026-12-21"
+    },
+    {
+      "code": "301398",
+      "name": "星源卓镁",
+      "tip_date": "2026-12-18"
+    }
+  ],
+  "counts": {
+    "today": 0,
+    "prev5": 2
+  },
+  "written_at": "2027-01-02T13:28:18"
+}

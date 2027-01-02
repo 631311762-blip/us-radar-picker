@@ -1,0 +1,23 @@
+{
+  "date": "2026-12-29",
+  "model": "shanshi",
+  "universe_n": 1524,
+  "today": [
+    {
+      "code": "300258",
+      "name": "精锻科技",
+      "tip_date": "2026-12-29"
+    },
+    {
+      "code": "301398",
+      "name": "星源卓镁",
+      "tip_date": "2026-12-29"
+    }
+  ],
+  "prev5": [],
+  "counts": {
+    "today": 2,
+    "prev5": 0
+  },
+  "written_at": "2027-01-02T13:00:54"
+}

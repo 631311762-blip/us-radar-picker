@@ -112,7 +112,13 @@ def load_pool(days=POOL_DAYS):
             fdate = str(d.get("date") or fn[len(model) + 1:-5])
             rows = []
             for k in POOL_KEYS:
-                rows += d.get(k) or []
+                v = d.get(k)
+                if isinstance(v, dict):      # 峨眉 pool 是分层 dict：{S:[], L1:[], L2:[], L0:[]}
+                    for sub in v.values():
+                        if isinstance(sub, list):
+                            rows += [x for x in sub if isinstance(x, dict)]
+                elif isinstance(v, list):
+                    rows += [x for x in v if isinstance(x, dict)]
             for r in rows:
                 if not isinstance(r, dict):   # 个别池子是纯代码字符串列表
                     continue

@@ -417,7 +417,9 @@ def detect_observe_r42(bars, code, name="", params=None):
 
 def scan_observe_r4(ctx, code, name, target=None, params=None):
     """生产入口：判定 target 日（默认最后一根）是否命中 R4 观察样本。"""
-    bars = ctx.kline(code, count=KLINE_COUNT)
+    # 2027-01-02 修复：历史回放必须按 target 截断 K 线。原实现读最新 K 线后
+    #   用 bars[-1] != target 直接 return None，导致除最新交易日外全部空池。
+    bars = ctx.kline(code, count=KLINE_COUNT, end=target)
     if not bars:
         return None
     bars = sorted(bars, key=lambda b: b.get("date", ""))
@@ -428,7 +430,9 @@ def scan_observe_r4(ctx, code, name, target=None, params=None):
 
 def scan_observe_r42(ctx, code, name, target=None, params=None):
     """生产入口：R4.2 分支观察样本（仅 A9/B2，命中才返回）。"""
-    bars = ctx.kline(code, count=KLINE_COUNT)
+    # 2027-01-02 修复：历史回放必须按 target 截断 K 线。原实现读最新 K 线后
+    #   用 bars[-1] != target 直接 return None，导致除最新交易日外全部空池。
+    bars = ctx.kline(code, count=KLINE_COUNT, end=target)
     if not bars:
         return None
     bars = sorted(bars, key=lambda b: b.get("date", ""))
@@ -439,7 +443,9 @@ def scan_observe_r42(ctx, code, name, target=None, params=None):
 
 def scan_one(ctx, code, name, target=None, hs_ret20=None, params=None):
     """生产入口：从共享K线读该票，判定 target 日（默认最后一根）是否命中。"""
-    bars = ctx.kline(code, count=KLINE_COUNT)
+    # 2027-01-02 修复：历史回放必须按 target 截断 K 线。原实现读最新 K 线后
+    #   用 bars[-1] != target 直接 return None，导致除最新交易日外全部空池。
+    bars = ctx.kline(code, count=KLINE_COUNT, end=target)
     if not bars:
         return None
     bars = sorted(bars, key=lambda b: b.get("date", ""))
@@ -552,7 +558,9 @@ def classify_observe_pool(bars, code, name="", target=None, params=None):
 
 def scan_observe_pool(ctx, code, name, target=None, params=None):
     """生产入口：判定 target 日该股是否仍在 R4.1 观察池及其层级。"""
-    bars = ctx.kline(code, count=KLINE_COUNT)
+    # 2027-01-02 修复：历史回放必须按 target 截断 K 线。原实现读最新 K 线后
+    #   用 bars[-1] != target 直接 return None，导致除最新交易日外全部空池。
+    bars = ctx.kline(code, count=KLINE_COUNT, end=target)
     if not bars:
         return None
     bars = sorted(bars, key=lambda b: b.get("date", ""))
@@ -578,7 +586,9 @@ def detect_r42(bars, code, name="", params=None):
 
 def scan_r42(ctx, code, name, target=None, params=None):
     """生产入口：从共享K线读该票，判定 target 日是否命中 R4.2 实盘信号。"""
-    bars = ctx.kline(code, count=KLINE_COUNT)
+    # 2027-01-02 修复：历史回放必须按 target 截断 K 线。原实现读最新 K 线后
+    #   用 bars[-1] != target 直接 return None，导致除最新交易日外全部空池。
+    bars = ctx.kline(code, count=KLINE_COUNT, end=target)
     if not bars:
         return None
     bars = sorted(bars, key=lambda b: b.get("date", ""))
