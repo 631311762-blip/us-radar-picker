@@ -556,3 +556,4 @@
 - **分组名**：默认用模型名（怡达/莲花/破位/星环/奥雅/峨眉），在 `common/ths_import.py` 的 `GROUP_NAMES` 改一处即全局生效。
 - **落盘**：当日分组代码写入 `common/state/ths_import/<date>/<model>.txt` 与 `_all.txt`（workflow 回写入库）。
 - **注意**：同花顺「批量添加」只增不删，分组会累积历史样本；只看当日可在分组内多选删除旧票。若某组当日无命中，则推送不含该分组。
+- **固定数据源（2027-01-02 增）**：`common/state/ths_import/latest.txt`（每行「分组@代码 代码」）与 `latest.json`，每个交易日随摘要推送写入并入库；iPhone 快捷指令 5 步配置见根目录 `THS_SHORTCUT.md`（获取 URL → 按行拆分 → 从列表选择 → 按 @ 拆分取第 2 项 → 拷贝并打开同花顺）。

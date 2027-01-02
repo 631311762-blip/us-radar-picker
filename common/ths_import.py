@@ -12,6 +12,7 @@
     ③ 粘贴对应分组那一行代码 → 确认
 PC 端：自选股页面 Ctrl+F11 粘贴代码，登录同一账号后手机自动同步。
 """
+import json
 import os
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -97,4 +98,21 @@ def write_files(today, picks_by_model, models):
         all_lines.append("")
     with open(os.path.join(outdir, "_all.txt"), "w", encoding="utf-8") as fh:
         fh.write("\n".join(all_lines) + "\n")
+
+    # 固定路径「今日分组」——iPhone 快捷指令读取（每行「分组@代码 代码」，无信号时不写该行）
+    latest_lines, latest_groups = [], []
+    for m, label in models:
+        codes = codes_of((picks_by_model or {}).get(m))
+        if not codes:
+            continue
+        group = GROUP_NAMES.get(m, label)
+        latest_lines.append("%s@%s" % (group, " ".join(codes)))
+        latest_groups.append({"model": m, "group": group, "codes": codes,
+                              "line": " ".join(codes)})
+    root = os.path.join(STATE, "ths_import")
+    with open(os.path.join(root, "latest.txt"), "w", encoding="utf-8") as fh:
+        fh.write("\n".join(latest_lines) + ("\n" if latest_lines else ""))
+    with open(os.path.join(root, "latest.json"), "w", encoding="utf-8") as fh:
+        json.dump({"date": str(today), "groups": latest_groups}, fh,
+                  ensure_ascii=False, indent=2)
     return outdir
