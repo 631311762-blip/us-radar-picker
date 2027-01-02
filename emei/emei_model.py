@@ -559,3 +559,29 @@ def scan_observe_pool(ctx, code, name, target=None, params=None):
     if target and bars[-1].get("date") != target:
         return None
     return classify_observe_pool(bars, code, name, params=params)
+
+# ── 实盘生产入口（2027-01-02 用户定：R4.2 升为峨眉实盘模型，与五模型一致）────
+PROD_VERSION = "R4.2"
+
+
+def detect_r42(bars, code, name="", params=None):
+    """峨眉实盘生产函数（R4.2，A9+B2_9 404 条方案）：命中返回信号，否则 None。
+    严格因果（只用提示日 T 及之前数据）。买卖口径：T+1 开盘买、T+5 收盘卖。
+    """
+    sig = detect_observe_r42(bars, code, name, params=params)
+    if not sig:
+        return None
+    sig = dict(sig)
+    sig["observe"] = "R4.2-实盘(A9/B2 404方案)"
+    return sig
+
+
+def scan_r42(ctx, code, name, target=None, params=None):
+    """生产入口：从共享K线读该票，判定 target 日是否命中 R4.2 实盘信号。"""
+    bars = ctx.kline(code, count=KLINE_COUNT)
+    if not bars:
+        return None
+    bars = sorted(bars, key=lambda b: b.get("date", ""))
+    if target and bars[-1].get("date") != target:
+        return None
+    return detect_r42(bars, code, name, params=params)
