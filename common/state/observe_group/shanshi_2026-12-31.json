@@ -1,34 +1,61 @@
 {
   "date": "2026-12-31",
   "model": "shanshi",
-  "universe_n": 4261,
+  "universe_n": 1524,
   "today": [
     {
-      "code": "300348",
-      "name": "长亮科技",
-      "tip_date": "2026-12-31"
+      "code": "688114",
+      "name": "华大智造",
+      "anchor_date": "2026-12-21",
+      "touch_date": "2026-12-21",
+      "touch_lag": 0,
+      "tip_date": "2026-12-31",
+      "resistance": 60.89,
+      "tip_pct": 8.59,
+      "tip_vr": 1.39,
+      "tip_vprev": 1.63,
+      "shrink_vr": 0.9,
+      "pullback_depth": 12.4,
+      "near_close": 0.72,
+      "gap": 8
     },
     {
-      "code": "688027",
-      "name": "国盾量子",
-      "tip_date": "2026-12-31"
+      "code": "688215",
+      "name": "瑞晟智能",
+      "anchor_date": "2026-12-15",
+      "touch_date": "2026-12-15",
+      "touch_lag": 0,
+      "tip_date": "2026-12-31",
+      "resistance": 41.3,
+      "tip_pct": 7.07,
+      "tip_vr": 1.09,
+      "tip_vprev": 1.65,
+      "shrink_vr": 0.75,
+      "pullback_depth": 11.48,
+      "near_close": 1.37,
+      "gap": 12
     }
   ],
   "prev5": [
     {
-      "code": "301398",
-      "name": "星源卓镁",
-      "tip_date": "2026-12-29"
-    },
-    {
-      "code": "300258",
-      "name": "精锻科技",
-      "tip_date": "2026-12-29"
+      "code": "300991",
+      "name": "创益通",
+      "anchor_date": "2026-12-10",
+      "touch_date": "2026-12-10",
+      "touch_lag": 0,
+      "tip_date": "2026-12-28",
+      "resistance": 26.38,
+      "tip_pct": 5.6,
+      "tip_vr": 1.41,
+      "tip_vprev": 1.27,
+      "shrink_vr": 0.9,
+      "pullback_depth": 16.4,
+      "near_close": 0.02,
+      "gap": 12
     }
   ],
   "counts": {
     "today": 2,
-    "prev5": 2
-  },
-  "written_at": "2027-01-02T11:50:10"
+    "prev5": 1
+  }
 }
