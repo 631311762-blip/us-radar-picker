@@ -142,10 +142,10 @@ def _eval_models(bars, code, name, target, ctx=None):
     models["奥雅"] = {"version": "V2.1-3日确认含强势延续", "hit": bool(r),
                      "detail": _brief(r, ["signal", "conf_T_date", "conf_S_date", "conf_branch"])}
 
-    # 4 莲花 V4.3（含墓碑线出货 + V4.2 跌停精准拦截 + V4.3 B日量比≥1.1/振幅≤32%）
+    # 4 莲花 V4.4 三分支（放量/缩量回踩/浅踩+次日确认；含墓碑线、跌停拦截、B日量比≥1.1）
     pctx = _BarsCtx(ctx, bars) if ctx is not None else None
     r = lotus.scan_one(pctx, code, name) if pctx is not None else None
-    models["莲花"] = {"version": "V4.3双分支(含墓碑线/跌停拦截/B日量比≥1.1)", "hit": bool(r),
+    models["莲花"] = {"version": "V4.4三分支(含墓碑线/跌停拦截/B日量比≥1.1/浅踩确认)", "hit": bool(r),
                      "detail": _brief(r, ["B", "T", "branch", "body_tip", "vol_avg_B"])}
 
     # 5 峨眉 R4.2（实盘·A9/B2 404方案；2027-01-02 用户定升为实盘）
