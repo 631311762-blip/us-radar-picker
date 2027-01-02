@@ -2878,6 +2878,17 @@ def run_daily(do_push=True, repo_root=None, use_radar=None, mode="leader"):
         if _track:
             # 2026-12-17 用户要求：历史跟踪单独一栏，与今日新增明确分开
             text = text.rstrip() + "\n\n─────────────\n\n" + _track
+        # 观察池 × 行业趋势 共振（2027-01-02 用户定）：
+        #   近10日「峨眉」「山石」观察池里的票，若当日所属题材出现在行业趋势题材榜、
+        #   且自身是龙头或领涨 → 以行业趋势名义推荐；跟踪5个交易日，破位或满5日推送退出。
+        try:
+            import observe_resonance as _OR
+            _obs_text = _OR.build_text(asof=_base_date or None, repo_root=repo_root)
+            if _obs_text:
+                text = text.rstrip() + "\n\n" + _obs_text
+        except Exception as _e:
+            print("[observe] 观察池共振模块异常(不影响主推送): %s" % str(_e)[:80],
+                  file=sys.stderr)
         # 持仓5日资金流出止盈（2026-12-26 用户定稿，独立模块，只标注不改选股）
         try:
             import hold_exit as _HE
