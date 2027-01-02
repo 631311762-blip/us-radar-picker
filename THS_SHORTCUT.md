@@ -10,8 +10,10 @@ https://raw.githubusercontent.com/631311762-blip/us-radar-picker/main/common/sta
 > 内容每行形如 `推荐组@603221 688435`、`观察组@300893 …`（两组各一行；某组无代码则该行不出现）。
 > 推荐组 = 六大实盘模型（怡达/莲花/破位/星环/奥雅/峨眉）当日推荐合并；
 > 观察组 = 当日新增观察（峨眉 R4.1 + 山石今日）+ 峨眉存续池近5日（S/L1/L2，收盘破LT已剔除）合并（仅观察、非买入）。
-> 备用地址（raw 打不开时替换第 1 步 URL）：`https://cdn.jsdelivr.net/gh/631311762-blip/us-radar-picker@main/common/state/ths_import/latest.txt`
-> ⚠️ jsDelivr 对 @main 有缓存（可能滞后数分钟~数小时，流水线每次 purge 刷新）；raw 实时，优先用 raw。
+> 备用地址（raw 打不开时任选一个替换第 1 步 URL；都实时）：
+> - `https://gh-proxy.com/https://raw.githubusercontent.com/631311762-blip/us-radar-picker/main/common/state/ths_import/latest.txt`
+> - `https://ghproxy.net/https://raw.githubusercontent.com/631311762-blip/us-radar-picker/main/common/state/ths_import/latest.txt`
+> ⚠️ jsDelivr（`cdn.jsdelivr.net/gh/...@main/...`）对 @main 有缓存，实测可能滞后数小时，**不要作为主地址**。
 
 ---
 
