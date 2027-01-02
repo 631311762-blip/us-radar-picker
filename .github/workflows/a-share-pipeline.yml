@@ -411,3 +411,10 @@ jobs:
           git commit -m "digest dedup: $(date -u +%F) [skip ci]" || true
           git pull --rebase origin main || true
           git push || echo "推送标记失败（最多导致 16:40 兜底重复一次）"
+
+      # 2027-01-02：把当日同花顺分组代码同步刷到 jsDelivr（iPhone 快捷指令数据源，国内访问更快）；失败不影响主流程
+      - name: 刷新同花顺数据源 CDN 缓存（jsDelivr）
+        if: always()
+        run: |
+          curl -s -m 10 "https://purge.jsdelivr.net/gh/631311762-blip/us-radar-picker@main/common/state/ths_import/latest.txt" > /dev/null || true
+          curl -s -m 10 "https://purge.jsdelivr.net/gh/631311762-blip/us-radar-picker@main/common/state/ths_import/latest.json" > /dev/null || true

@@ -3,13 +3,13 @@
 **用途**：点一下快捷指令 → 自动拉取当日分组代码 → 选分组 → 代码进剪贴板 → 自动跳到同花顺。
 之后你只做：在对应分组里点右上角「+ → 批量添加 → 粘贴 → 确认」。
 
-**数据源（固定地址，每个交易日 16:30 后自动更新）**
+**数据源（固定地址，每个交易日 16:30 后自动更新；流水线收盘后自动刷新 CDN 缓存）**
 ```
-https://raw.githubusercontent.com/631311762-blip/us-radar-picker/main/common/state/ths_import/latest.txt
+https://cdn.jsdelivr.net/gh/631311762-blip/us-radar-picker@main/common/state/ths_import/latest.txt
 ```
 > 内容每行形如 `怡达@603221`、`破位@600123 600124`；当日无信号的模型不出现该行。
-> 备用地址（GitHub 慢时替换第 1 步的 URL）：
-> `https://cdn.jsdelivr.net/gh/631311762-blip/us-radar-picker@main/common/state/ths_import/latest.txt`
+> 备用地址（jsDelivr 打不开时替换第 1 步的 URL，GitHub 直连）：
+> `https://raw.githubusercontent.com/631311762-blip/us-radar-picker/main/common/state/ths_import/latest.txt`
 
 ---
 
