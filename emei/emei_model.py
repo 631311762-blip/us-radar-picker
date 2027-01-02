@@ -295,7 +295,7 @@ def detect_observe_r4(bars, code, name="", params=None):
                 close_pct=round((close / pressure - 1) * 100, 2),
                 vr=round(float(vr), 2), upper=round(float(upper), 2),
                 h_pct=round(float(h_pct), 2), pressure_window=pressure_window,
-                observe="R4.1-压力线观察(非买入)")
+                LT=round(float(f["l"][t]), 2), observe="R4.1-压力线观察(非买入)")
 
 
 def scan_observe_r4(ctx, code, name, target=None, params=None):
@@ -320,3 +320,114 @@ def scan_one(ctx, code, name, target=None, hs_ret20=None, params=None):
     if target and bars[-1].get("date") != target:
         return None
     return detect_at(bars, code, name, hs_ret20, params=params)
+
+
+# ── 观察池动态分层（2027-01-02 用户确认上线，仅标注非买入，不进主榜/台账）────
+# 无状态确定性重算：在给定K线中找最近一次 R4.1 命中日 T，T 后任一收盘跌破
+# 提示日最低价 LT 即视为 L3 破位剔除（已移出观察池）；否则按 T+3 量能 vx3、
+# 满10日未破 P×0.97 等实时可判条件定级 S / L1 / L2 / L0。
+OBSERVE_POOL_PARAMS = dict(
+    confirm_days=3,         # T+3 初次定级
+    vx3_min=0.7,            # L1 强势承接：V(T+3)/V(T) 下限
+    p_floor_ratio=0.97,     # S 级压力线参照线 P×0.97
+    s_min_days=10,          # S 级：存续满 10 个交易日
+    weak_vol_ratio=0.7,     # L1→L2：连续缩量阈值（相对 VT）
+    weak_days=3,            # L1→L2：连续缩量天数
+    strong_vol_ratio=1.2,   # L2→L1：近3日单日放量升级阈值
+)
+TIER_LABELS = {
+    "S": "S 蓄势升级", "L1": "L1 强势承接", "L2": "L2 缩量守位",
+    "L0": "L0 待确认", "L3": "L3 破位剔除",
+}
+TIER_ORDER = {"S": 0, "L1": 1, "L2": 2, "L0": 3}
+
+
+def classify_observe_pool(bars, code, name="", target=None, params=None):
+    """R4.1 观察池分层（严格无前视、仅观察非买入）。
+    返回 None 表示已破 LT 移出观察池（L3），否则返回含 tier/tier_label/LT/vx3 的字典。
+    历史验证：全样本2620条，L1(vx3>0.7) 549条 B+C 39.2% 牛≥30% 34.4%；
+    L3(3日内破LT) 953条 A 63.9%；2026存续满10日未破LT且未破P×0.97的48条 A 0%、牛68.8%。
+    """
+    pp = dict(OBSERVE_POOL_PARAMS)
+    rp = dict(OBSERVE_R4_PARAMS)
+    if params:
+        for k, v in params.items():
+            if k in pp:
+                pp[k] = v
+            if k in rp:
+                rp[k] = v
+    if not bars or len(bars) < 35:
+        return None
+    bars = sorted(bars, key=lambda b: b.get("date", ""))
+    if target and bars[-1].get("date") != target:
+        return None
+    f = compute_features(bars)
+    if not f:
+        return None
+    n = f["n"]
+    c, l, v = f["c"], f["l"], f["v"]
+    vr, upper, h_pct = f["vr"], f["upper"], f["h_pct"]
+    dates = f["dates"]
+    # 从最近往前找最近一次 R4.1 命中日 T（预筛 + 生产函数确认，避免全量重算）
+    T = None
+    sig = None
+    for i in range(n - 1, 29, -1):
+        if not (np.isfinite(vr[i]) and vr[i] >= rp["vr_min"]):
+            continue
+        if not (np.isfinite(upper[i]) and upper[i] >= rp["upper_min"]):
+            continue
+        if not (np.isfinite(h_pct[i]) and h_pct[i] >= rp["high_pct_min"]):
+            continue
+        cand = detect_observe_r4(bars[:i + 1], code, name, params=rp)
+        if cand:
+            T, sig = i, cand
+            break
+    if T is None:
+        return None
+    LT = float(l[T])
+    VT = float(v[T])
+    P = float(sig["pressure"])
+    # 存续硬剔除线：T+1 起任一收盘 < LT → L3 破位剔除
+    for j in range(T + 1, n):
+        if c[j] < LT:
+            return None
+    after = n - 1 - T
+    vx = [(v[T + k] / VT if VT > 0 and T + k < n else 0.0) for k in (1, 2, 3)]
+    vx3 = vx[2]
+    p_floor = P * pp["p_floor_ratio"]
+    broke_pfloor = any(c[j] < p_floor for j in range(T + 1, n))
+    if after < pp["confirm_days"]:
+        tier = "L0"
+    elif after >= pp["s_min_days"] and not broke_pfloor:
+        tier = "S"
+    else:
+        tier = "L1" if vx3 > pp["vx3_min"] else "L2"
+        if after > pp["confirm_days"]:
+            # 存续期升降级：L1 连续3日缩量降 L2；L2 近3日单日放量升 L1
+            if tier == "L1":
+                w0 = max(T + pp["confirm_days"] + 1, n - pp["weak_days"])
+                if n - w0 >= pp["weak_days"] and all(v[j] < VT * pp["weak_vol_ratio"] for j in range(w0, n)):
+                    tier = "L2"
+            elif tier == "L2":
+                s0 = max(T + pp["confirm_days"] + 1, n - 3)
+                if any(v[j] >= VT * pp["strong_vol_ratio"] for j in range(s0, n)):
+                    tier = "L1"
+    return dict(code=str(code).zfill(6), name=name, tier=tier, tier_label=TIER_LABELS[tier],
+                tip_date=dates[T], pool_days=after, pressure=round(P, 2),
+                pressure_window=sig["pressure_window"], LT=round(LT, 2),
+                vx1=round(vx[0], 2), vx2=round(vx[1], 2), vx3=round(vx3, 2),
+                vr=sig["vr"], upper=sig["upper"], h_pct=sig["h_pct"],
+                high=sig["high"], close=sig["close"], high_pct=sig["high_pct"],
+                close_pct=sig["close_pct"], broke_pfloor=bool(broke_pfloor),
+                observe="R4.1观察池分层(非买入)")
+
+
+def scan_observe_pool(ctx, code, name, target=None, params=None):
+    """生产入口：判定 target 日该股是否仍在 R4.1 观察池及其层级。"""
+    bars = ctx.kline(code, count=KLINE_COUNT)
+    if not bars:
+        return None
+    bars = sorted(bars, key=lambda b: b.get("date", ""))
+    if target and bars[-1].get("date") != target:
+        return None
+    return classify_observe_pool(bars, code, name, params=params)
