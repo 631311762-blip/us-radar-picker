@@ -8,7 +8,7 @@
 https://cdn.jsdelivr.net/gh/631311762-blip/us-radar-picker@main/common/state/ths_import/latest.txt
 ```
 > 内容每行形如 `推荐组@603221 688435`、`观察组@300777 300888`（两组各一行；某组无代码则该行不出现）。
-> 推荐组 = 六大实盘模型（怡达/莲花/破位/星环/奥雅/峨眉）当日推荐合并；观察组 = 当日新增观察（峨眉 R4.1 + 山石今日）+ 峨眉存续池近10日（S/L1/L2）合并（仅观察、非买入）。
+> 推荐组 = 六大实盘模型（怡达/莲花/破位/星环/奥雅/峨眉）当日推荐合并；观察组 = 当日新增观察（峨眉 R4.1 + 山石今日）+ 峨眉存续池近5日（S/L1/L2，收盘破LT已剔除）合并（仅观察、非买入）。
 > 备用地址（jsDelivr 打不开时替换第 1 步的 URL，GitHub 直连）：
 > `https://raw.githubusercontent.com/631311762-blip/us-radar-picker/main/common/state/ths_import/latest.txt`
 

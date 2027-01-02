@@ -337,13 +337,13 @@ def _universe_allowed():
         return None
 
 
-OBS_POOL_MAX_DAYS = 10   # 存续池进观察组的最长存续交易日（2027-01-02 用户定：只取≤10日）
+OBS_POOL_MAX_DAYS = 5    # 存续池进观察组的最长存续交易日（2027-01-02 用户定：只取≤5日；破位LT已被模型剔除）
 
 
 def _obs_codes(today):
-    """观察组代码 = 当日新增（峨眉 R4.1 全部 + 山石今日）+ 峨眉存续池≤10日（S/L1/L2）。
-    2027-01-02 用户定：存续无期限会把 200 天前的老信号一直留在 S 层（如九阳股份
-    2026-09-10 入选、存续 74 日仍为 S），故只取 pool_days ≤ OBS_POOL_MAX_DAYS；
+    """观察组代码 = 当日新增（峨眉 R4.1 全部 + 山石今日）+ 峨眉存续池≤5日（S/L1/L2）。
+    2027-01-02 用户定（二次收紧）：存续只看 5 日（pool_days ≤ 5）；且**收盘跌破 LT
+    即破位、模型 classify_observe_pool 已返回 None 直接移出**（L3），破位票不再给。
     山石只取今日（前五日仅推送明细展示、不进观察组代码）。"""
     em = _obs_file("emei", today) or {}
     sh = _obs_file("shanshi", today) or {}
@@ -423,7 +423,7 @@ def observe_section(today):
         r41 = em.get("r41") or []
         n_r41 = int(c.get("r41") or len(r41))
         n_branch = len([g for g in r41 if g.get("branch")])
-        out.append("- **峨眉观察**：R4.1 %d只（未入主榜分支 %d只）｜动态分层存续 S %d / L1 %d / L2 %d（进观察组仅取存续≤%d日）" % (
+        out.append("- **峨眉观察**：R4.1 %d只（未入主榜分支 %d只）｜动态分层存续 S %d / L1 %d / L2 %d（进观察组仅取存续≤%d日；收盘破LT已移出）" % (
             n_r41, max(0, n_r41 - n_branch),
             int(c.get("S") or len(pool.get("S") or [])),
             int(c.get("L1") or len(pool.get("L1") or [])),
