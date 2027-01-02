@@ -60,6 +60,7 @@ import emei_model as emei            # noqa: E402
 import xinghuan_model as xinghuan    # noqa: E402
 import daily_emei as emei_daily      # noqa: E402
 import industry_trend_signal as its  # noqa: E402 第七通道：行业趋势推荐（2027-01-01 用户定）
+import level_lines as ll          # noqa: E402 支撑/压力线与缩量回踩（2027-01-02 用户定，辅助）
 import shanshi_obs_model as shanshi   # noqa: E402 观察模型·山石V2.0（2027-01-02 起，只看不买）
 
 PROD_MODELS = ["怡达", "破位", "奥雅", "莲花", "星环", "峨眉"]   # 六模型（生产·买点，2027-01-02 起含峨眉R4.2）
@@ -251,6 +252,12 @@ def check(code, name="", target=None, intraday=None, with_trend=True):
     except Exception as _e:
         out["theme_tag"] = {"error": str(_e)}
 
+    # 支撑/压力线 + 显著缩量回踩确认（2027-01-02 用户定；辅助展示，不替代准入判定）
+    try:
+        out["level_lines"] = ll.analyze(bars, out.get("target"))
+    except Exception as _e:
+        out["level_lines"] = {"ok": False, "note": "支撑/压力线计算异常:%s" % str(_e)[:120]}
+
     out["any_hit"] = [k for k in PROD_MODELS if out["models"].get(k, {}).get("hit")]
     out["obs_hit"] = [k for k in OBS_MODELS if out["models"].get(k, {}).get("hit")]
     out["pending_events"] = [k for k, v in out["models"].items() if v.get("pending_event")]
@@ -331,6 +338,7 @@ def main():
             print("     正文：%s" % ln)
     else:
         print("🏭 行业趋势：⚪ %s%s" % (_it.get("note") or "", ("（异常:%s）" % _it.get("error")) if _it.get("error") else ""))
+    print(ll.format_line(r.get("level_lines") or {"ok": False, "note": "无"}))
     print("→ 结论：%s" % r["conclusion"])
     print("口径：%s" % " / ".join("%s %s" % (k, v) for k, v in WINDOWS.items()))
     return 0
