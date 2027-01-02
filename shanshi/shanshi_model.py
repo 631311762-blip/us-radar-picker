@@ -95,13 +95,26 @@ def _scan_pairs(f, P):
     L = P["res_lookback"]
     AGE = P["res_min_age"]
     for a in range(L, n - 1):
-        if not (np.isfinite(vr[a]) and vr[a] >= P["a_vr_min"] and pct[a] >= P["a_pct_min"]):
+        # A 段两种形态（2027-01-02 用户提出：奇安信与山石网科走势接近但未命中）
+        #   up   ：放量长阳直接打到压力位并收在高位（山石网科 12-03 +20% 收=R）
+        #   spike：盘中冲高触及压力后回落（奇安信 12-04 高 31.10≈R、收 28.26=0.886R），
+        #          当日可以是阴线；用 a_mode="both" 才启用，默认 "up" 保持生产不变
+        if not np.isfinite(vr[a]):
+            continue
+        up_touch = (vr[a] >= P["a_vr_min"] and pct[a] >= P["a_pct_min"])
+        spike_touch = (P.get("a_mode", "up") == "both"
+                       and vr[a] >= P.get("a_spike_vr_min", 1.2))
+        if not (up_touch or spike_touch):
             continue
         res = float(np.max(h[a - L:a - AGE]))
         if res <= 0:
             continue
-        if not (P["a_high_res_lo"] <= h[a] / res <= P["a_high_res_hi"]
-                and c[a] >= res * P["a_close_res_min"]):
+        if spike_touch and not up_touch:
+            if not (P["a_high_res_lo"] <= h[a] / res <= P["a_high_res_hi"]
+                    and c[a] >= res * P.get("a_spike_close_res_min", 0.86)):
+                continue
+        elif not (P["a_high_res_lo"] <= h[a] / res <= P["a_high_res_hi"]
+                  and c[a] >= res * P["a_close_res_min"]):
             continue
         for b in range(a + P["gap_ab_min"], min(a + P["gap_ab_max"] + 1, n - 2)):
             if not (pct[b] >= P["b_pct_min"] and np.isfinite(vr[b]) and vr[b] >= P["b_vr_min"]):

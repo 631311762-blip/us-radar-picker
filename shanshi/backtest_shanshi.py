@@ -35,10 +35,18 @@ import shanshi_model as shanshi       # noqa: E402
 import backtest_spec_v3 as spec       # noqa: E402
 
 LOAD_START = "2024-01-02"
-START = "2025-01-02"
+START = os.environ.get("SHANSHI_START", "2025-01-02")
 END = "2026-12-18"
 LOAD_END = "2026-12-31"
-YEARS = 2.0
+YEARS = float(os.environ.get("SHANSHI_YEARS", "2.0"))
+# 参数对比入口（2027-01-02）：默认等价于 shanshi.PARAMS，生产不受影响
+BT_PARAMS = dict(shanshi.PARAMS)
+if os.environ.get("SHANSHI_A_MODE"):
+    BT_PARAMS["a_mode"] = os.environ["SHANSHI_A_MODE"]
+if os.environ.get("SHANSHI_BC_MAX"):
+    BT_PARAMS["gap_bc_max"] = int(os.environ["SHANSHI_BC_MAX"])
+if os.environ.get("SHANSHI_SPIKE_CLOSE"):
+    BT_PARAMS["a_spike_close_res_min"] = float(os.environ["SHANSHI_SPIKE_CLOSE"])
 SLOTS = 6
 FEE = spec.FEE
 N_TRIALS = 30
@@ -92,7 +100,7 @@ def _work(item):
     f = shanshi.compute_features(bars)
     if not f:
         return []
-    sigs = shanshi.find_signals(f, code, name, shanshi.PARAMS, start=START, end=END)
+    sigs = shanshi.find_signals(f, code, name, BT_PARAMS, start=START, end=END)
     d2i = {d: i for i, d in enumerate(f["dates"])}
     out = []
     for sig in sigs:
