@@ -75,7 +75,7 @@ def _support(l, b, start=0, window=10):
     至少2次触及(±1.5%)不破的最低低点簇中位；无双触则取该区间最低价。
     ★ 取 B 前最后一段蓄势/回踩平台（山石12-17前10日→17.25；奇安信12-21前10日→27.30），
       避免把更早的底部（如奇安信11-26的21.00、山石11-23的11.34）误当当前支撑。"""
-    lo = max(0, start, b - window)
+    lo = max(0, start or 0, b - window)
     lows = sorted(l[lo:b]) if b > lo else sorted(l[max(0, b - 20):b])
     if not lows:
         return min(l[max(0, b - 20):b]) if b > 0 else l[0]

@@ -169,7 +169,7 @@ def _eval_models(bars, code, name, target, ctx=None):
         r = shanshi.detect_at(bars, code=code, name=name, target=target)
     except Exception as _e:
         r = None
-    models["山石"] = {"version": "V2.0-观察版（非买点）", "hit": bool(r), "role": "observe",
+    models["山石"] = {"version": "V2.2-观察版（非买点）", "hit": bool(r), "role": "observe",
                      "detail": _brief(r, ["A", "B", "T", "anchor_date", "tip_date", "close", "score"])}
     return models
 
