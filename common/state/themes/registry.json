@@ -1,9 +1,9 @@
 {
- "generated_at": "2027-01-02T10:44:37+08:00",
+ "generated_at": "2027-01-02T11:37:23+08:00",
  "source": "em_core_theme+ths_supplement",
  "stock_count": 5670,
  "supplement_at": "2026-12-12T11:05:39+08:00",
- "theme_count": 934,
+ "theme_count": 933,
  "themes": {
   "2026三季报预增": {
    "board_code": "",
@@ -57,7 +57,7 @@
    "board_code": "",
    "clid": "",
    "leaders": [],
-   "stock_count": 24
+   "stock_count": 25
   },
   "AIGC概念": {
    "board_code": "",
@@ -81,7 +81,7 @@
    "board_code": "",
    "clid": "",
    "leaders": [],
-   "stock_count": 579
+   "stock_count": 581
   },
   "AI手机": {
    "board_code": "",
@@ -93,7 +93,7 @@
    "board_code": "",
    "clid": "",
    "leaders": [],
-   "stock_count": 492
+   "stock_count": 493
   },
   "AI眼镜": {
    "board_code": "",
@@ -171,7 +171,7 @@
    "board_code": "",
    "clid": "",
    "leaders": [],
-   "stock_count": 781
+   "stock_count": 780
   },
   "EDA概念": {
    "board_code": "",
@@ -225,7 +225,7 @@
    "board_code": "",
    "clid": "",
    "leaders": [],
-   "stock_count": 198
+   "stock_count": 197
   },
   "Kimi概念": {
    "board_code": "",
@@ -357,7 +357,7 @@
    "board_code": "",
    "clid": "",
    "leaders": [],
-   "stock_count": 28
+   "stock_count": 27
   },
   "PPP概念": {
    "board_code": "",
@@ -447,7 +447,7 @@
    "board_code": "",
    "clid": "",
    "leaders": [],
-   "stock_count": 947
+   "stock_count": 948
   },
   "一般零售": {
    "board_code": "",
@@ -459,7 +459,7 @@
    "board_code": "",
    "clid": "",
    "leaders": [],
-   "stock_count": 211
+   "stock_count": 209
   },
   "上海国企改革": {
    "board_code": "",
@@ -495,7 +495,7 @@
    "board_code": "",
    "clid": "",
    "leaders": [],
-   "stock_count": 1261
+   "stock_count": 1262
   },
   "丙烯酸": {
    "board_code": "",
@@ -519,7 +519,7 @@
    "board_code": "",
    "clid": "",
    "leaders": [],
-   "stock_count": 83
+   "stock_count": 85
   },
   "个护小家电": {
    "board_code": "",
@@ -585,7 +585,7 @@
    "board_code": "",
    "clid": "",
    "leaders": [],
-   "stock_count": 26
+   "stock_count": 33
   },
   "乘用车": {
    "board_code": "",
@@ -597,7 +597,7 @@
    "board_code": "",
    "clid": "",
    "leaders": [],
-   "stock_count": 438
+   "stock_count": 439
   },
   "乳业": {
    "board_code": "",
@@ -683,12 +683,6 @@
    "leaders": [],
    "stock_count": 291
   },
-  "人力资源": {
-   "board_code": "",
-   "clid": "",
-   "leaders": [],
-   "stock_count": 1
-  },
   "人力资源服务": {
    "board_code": "",
    "clid": "",
@@ -711,7 +705,7 @@
    "board_code": "",
    "clid": "",
    "leaders": [],
-   "stock_count": 522
+   "stock_count": 524
   },
   "人民币贬值受益": {
    "board_code": "",
@@ -861,7 +855,7 @@
    "board_code": "",
    "clid": "",
    "leaders": [],
-   "stock_count": 436
+   "stock_count": 437
   },
   "储能概念": {
    "board_code": "",
@@ -993,7 +987,7 @@
    "board_code": "",
    "clid": "",
    "leaders": [],
-   "stock_count": 27
+   "stock_count": 26
   },
   "免税概念": {
    "board_code": "",
@@ -1047,7 +1041,7 @@
    "board_code": "",
    "clid": "",
    "leaders": [],
-   "stock_count": 239
+   "stock_count": 242
   },
   "兵装重组概念": {
    "board_code": "",
@@ -1515,7 +1509,7 @@
    "board_code": "",
    "clid": "",
    "leaders": [],
-   "stock_count": 1065
+   "stock_count": 1064
   },
   "华为欧拉": {
    "board_code": "",
@@ -1551,7 +1545,7 @@
    "board_code": "",
    "clid": "",
    "leaders": [],
-   "stock_count": 182
+   "stock_count": 183
   },
   "单抗概念": {
    "board_code": "",
@@ -1569,7 +1563,7 @@
    "board_code": "",
    "clid": "",
    "leaders": [],
-   "stock_count": 291
+   "stock_count": 290
   },
   "卫浴制品": {
    "board_code": "",
@@ -1857,7 +1851,7 @@
    "board_code": "",
    "clid": "",
    "leaders": [],
-   "stock_count": 1466
+   "stock_count": 1464
   },
   "国家大基金持股": {
    "board_code": "",
@@ -2055,7 +2049,7 @@
    "board_code": "",
    "clid": "",
    "leaders": [],
-   "stock_count": 153
+   "stock_count": 154
   },
   "天津自贸区": {
    "board_code": "",
@@ -2079,7 +2073,7 @@
    "board_code": "",
    "clid": "",
    "leaders": [],
-   "stock_count": 390
+   "stock_count": 391
   },
   "娱乐用品": {
    "board_code": "",
@@ -2109,7 +2103,7 @@
    "board_code": "",
    "clid": "",
    "leaders": [],
-   "stock_count": 305
+   "stock_count": 306
   },
   "安防": {
    "board_code": "",
@@ -2235,7 +2229,7 @@
    "board_code": "",
    "clid": "",
    "leaders": [],
-   "stock_count": 40
+   "stock_count": 41
   },
   "工业母机": {
    "board_code": "",
@@ -2295,7 +2289,7 @@
    "board_code": "",
    "clid": "",
    "leaders": [],
-   "stock_count": 81
+   "stock_count": 82
   },
   "广东自贸区": {
    "board_code": "",
@@ -2439,7 +2433,7 @@
    "board_code": "",
    "clid": "",
    "leaders": [],
-   "stock_count": 16
+   "stock_count": 15
   },
   "抖音概念(字节概念)": {
    "board_code": "",
@@ -2565,13 +2559,13 @@
    "board_code": "",
    "clid": "",
    "leaders": [],
-   "stock_count": 667
+   "stock_count": 669
   },
   "数据安全": {
    "board_code": "",
    "clid": "",
    "leaders": [],
-   "stock_count": 178
+   "stock_count": 180
   },
   "数据确权": {
    "board_code": "",
@@ -2649,7 +2643,7 @@
    "board_code": "",
    "clid": "",
    "leaders": [],
-   "stock_count": 152
+   "stock_count": 140
   },
   "新能源": {
    "board_code": "",
@@ -2661,7 +2655,7 @@
    "board_code": "",
    "clid": "",
    "leaders": [],
-   "stock_count": 1067
+   "stock_count": 1068
   },
   "新能源车": {
    "board_code": "",
@@ -2715,7 +2709,7 @@
    "board_code": "",
    "clid": "",
    "leaders": [],
-   "stock_count": 408
+   "stock_count": 409
   },
   "无机盐": {
    "board_code": "",
@@ -2793,7 +2787,7 @@
    "board_code": "",
    "clid": "",
    "leaders": [],
-   "stock_count": 319
+   "stock_count": 320
   },
   "智能座舱": {
    "board_code": "",
@@ -2841,7 +2835,7 @@
    "board_code": "",
    "clid": "",
    "leaders": [],
-   "stock_count": 39
+   "stock_count": 40
   },
   "智谱AI概念": {
    "board_code": "",
@@ -2901,7 +2895,7 @@
    "board_code": "",
    "clid": "",
    "leaders": [],
-   "stock_count": 1315
+   "stock_count": 1316
   },
   "机器视觉": {
    "board_code": "",
@@ -3309,7 +3303,7 @@
    "board_code": "",
    "clid": "",
    "leaders": [],
-   "stock_count": 78
+   "stock_count": 67
   },
   "洗护用品": {
    "board_code": "",
@@ -3387,7 +3381,7 @@
    "board_code": "",
    "clid": "",
    "leaders": [],
-   "stock_count": 509
+   "stock_count": 510
   },
   "消费电子零部件及组装": {
    "board_code": "",
@@ -3573,7 +3567,7 @@
    "board_code": "",
    "clid": "",
    "leaders": [],
-   "stock_count": 184
+   "stock_count": 183
   },
   "物流": {
    "board_code": "",
@@ -3591,7 +3585,7 @@
    "board_code": "",
    "clid": "",
    "leaders": [],
-   "stock_count": 556
+   "stock_count": 557
   },
   "特斯拉概念": {
    "board_code": "",
@@ -3813,7 +3807,7 @@
    "board_code": "",
    "clid": "",
    "leaders": [],
-   "stock_count": 46
+   "stock_count": 47
   },
   "电子纸": {
    "board_code": "",
@@ -3831,7 +3825,7 @@
    "board_code": "",
    "clid": "",
    "leaders": [],
-   "stock_count": 48
+   "stock_count": 49
   },
   "电子车牌": {
    "board_code": "",
@@ -3939,7 +3933,7 @@
    "board_code": "",
    "clid": "",
    "leaders": [],
-   "stock_count": 237
+   "stock_count": 238
   },
   "百货": {
    "board_code": "",
@@ -3951,7 +3945,7 @@
    "board_code": "",
    "clid": "",
    "leaders": [],
-   "stock_count": 46
+   "stock_count": 47
   },
   "盲盒经济": {
    "board_code": "",
@@ -4017,13 +4011,13 @@
    "board_code": "",
    "clid": "",
    "leaders": [],
-   "stock_count": 86
+   "stock_count": 87
   },
   "碳中和": {
    "board_code": "",
    "clid": "",
    "leaders": [],
-   "stock_count": 279
+   "stock_count": 280
   },
   "碳交易": {
    "board_code": "",
@@ -4119,7 +4113,7 @@
    "board_code": "",
    "clid": "",
    "leaders": [],
-   "stock_count": 26
+   "stock_count": 21
   },
   "租售同权": {
    "board_code": "",
@@ -4221,7 +4215,7 @@
    "board_code": "",
    "clid": "",
    "leaders": [],
-   "stock_count": 507
+   "stock_count": 509
   },
   "粮油加工": {
    "board_code": "",
@@ -4341,7 +4335,7 @@
    "board_code": "",
    "clid": "",
    "leaders": [],
-   "stock_count": 208
+   "stock_count": 211
   },
   "网络游戏": {
    "board_code": "",
@@ -4401,7 +4395,7 @@
    "board_code": "",
    "clid": "",
    "leaders": [],
-   "stock_count": 296
+   "stock_count": 295
   },
   "胎压监测": {
    "board_code": "",
@@ -4437,7 +4431,7 @@
    "board_code": "",
    "clid": "",
    "leaders": [],
-   "stock_count": 303
+   "stock_count": 305
   },
   "膜材料": {
    "board_code": "",
@@ -4479,7 +4473,7 @@
    "board_code": "",
    "clid": "",
    "leaders": [],
-   "stock_count": 101
+   "stock_count": 102
   },
   "航空机场": {
    "board_code": "",
@@ -4581,7 +4575,7 @@
    "board_code": "",
    "clid": "",
    "leaders": [],
-   "stock_count": 178
+   "stock_count": 180
   },
   "虚拟机器人": {
    "board_code": "",
@@ -4599,7 +4593,7 @@
    "board_code": "",
    "clid": "",
    "leaders": [],
-   "stock_count": 160
+   "stock_count": 161
   },
   "蚂蚁金服概念": {
    "board_code": "",
@@ -4761,7 +4755,7 @@
    "board_code": "",
    "clid": "",
    "leaders": [],
-   "stock_count": 49
+   "stock_count": 50
   },
   "超级电容": {
    "board_code": "",
@@ -4803,7 +4797,7 @@
    "board_code": "",
    "clid": "",
    "leaders": [],
-   "stock_count": 354
+   "stock_count": 355
   },
   "车联网(车路云)": {
    "board_code": "",
@@ -5019,7 +5013,7 @@
    "board_code": "",
    "clid": "",
    "leaders": [],
-   "stock_count": 126
+   "stock_count": 129
   },
   "金属制品": {
    "board_code": "",
@@ -5295,7 +5289,7 @@
    "board_code": "",
    "clid": "",
    "leaders": [],
-   "stock_count": 46
+   "stock_count": 48
   },
   "阿里巴巴概念": {
    "board_code": "",
@@ -5547,7 +5541,7 @@
    "board_code": "",
    "clid": "",
    "leaders": [],
-   "stock_count": 284
+   "stock_count": 170
   },
   "高速公路": {
    "board_code": "",
