@@ -470,6 +470,76 @@ def rebuild(codes=None, workers=DEFAULT_WORKERS, limit=None, verbose=True,
     return rebuild_ths(codes=codes, workers=workers, limit=limit, verbose=verbose)
 
 
+def rebuild_supplement(codes=None, workers=6, limit=None, verbose=True,
+                       chunk_size=500, min_complete=0.8):
+    """刷新同花顺补充源（分批 + 增量落盘，失败沿用旧值）。
+
+    同花顺逐股 F10 单 IP 会被限流，全量约 20~40 分钟且失败率 10~30%，
+    所以按 chunk_size 分批：每批完成即落盘，中途超时/被杀也只丢最后一批。
+    成功比例 ≥ min_complete 才标记 complete=true，否则记为部分更新，
+    下游可据此判断补充源的可靠性。
+    """
+    old_data = load_supplement()
+    old = old_data.get("stock_themes") or {}
+    targets = [normalize_code(c) for c in (codes or _universe_codes())]
+    targets = sorted({c for c in targets if c})
+    if limit:
+        targets = targets[:limit]
+    if not targets:
+        raise RuntimeError("同花顺补充刷新缺少股票列表（base_universe.json 为空）")
+
+    started = time.time()
+    universe_n = len(_universe_codes())
+    full_run = len(targets) >= universe_n
+    results, ok, fail, done = dict(old), 0, 0, 0
+    for begin in range(0, len(targets), chunk_size):
+        batch = targets[begin:begin + chunk_size]
+        with ThreadPoolExecutor(max_workers=max(1, int(workers))) as pool:
+            futures = {pool.submit(fetch_concepts, c): c for c in batch}
+            for future in as_completed(futures):
+                code = futures[future]
+                done += 1
+                try:
+                    names = sorted({(x.get("name") or "").strip()
+                                    for x in (future.result() or [])} - {""})
+                except Exception:
+                    names = []
+                # 抓空/抓挂都沿用旧值，避免把已有题材洗掉
+                if names:
+                    results[code] = names
+                    ok += 1
+                else:
+                    fail += 1
+        ratio = ok / float(done) if done else 0.0
+        # 只有全市场跑完且成功率达标才算「整库刷新」；分批/limit 只更新部分，
+        # 此时保留原 generated_at，避免下游误以为全库都是最新成分。
+        whole = bool(full_run and ratio >= min_complete)
+        _write_gzip_json(SUPPLEMENT_GZ, {
+            "generated_at": (_now() if whole else old_data.get("generated_at")),
+            "updated_at": _now(),
+            "source": "ths_f10",
+            "complete": whole,
+            "coverage": round(len(targets) / float(universe_n), 3) if universe_n else 0.0,
+            "success_ratio": round(ratio, 3),
+            "stock_count": len(results),
+            "stock_themes": results,
+        })
+        if verbose:
+            print("[theme_store] 同花顺补充进度 %d/%d，成功 %d 失败 %d，%.0fs"
+                  % (done, len(targets), ok, fail, time.time() - started), flush=True)
+
+    stats = {"targets": len(targets), "success": ok, "failed": fail,
+             "stocks": len(results), "elapsed": round(time.time() - started, 1),
+             "coverage": round(len(targets) / float(universe_n), 3) if universe_n else 0.0,
+             "whole_run": bool(full_run and done and ok / float(done) >= min_complete),
+             "success_ratio": round(ok / float(done), 3) if done else 0.0,
+             "generated_at": _now()}
+    if verbose:
+        print("[theme_store] 同花顺补充完成：成功 %d / 失败 %d / 库 %d 只 / %.0fs"
+              % (ok, fail, len(results), stats["elapsed"]), flush=True)
+    return stats
+
+
 def rebuild_ths(codes=None, workers=DEFAULT_WORKERS, limit=None, verbose=True):
     """同花顺逐股全量刷新题材成员；失败的个股沿用旧库成员。"""
     old = load_membership().get("stock_themes") or {}
@@ -965,6 +1035,10 @@ def main():
                            help="em=东财全量(默认)，ths=同花顺逐股兜底")
     p_rebuild.add_argument("--workers", type=int, default=DEFAULT_WORKERS)
     p_rebuild.add_argument("--limit", type=int, default=0)
+    p_sup = sub.add_parser("supplement", help="刷新同花顺补充源（分批，失败沿用旧值）")
+    p_sup.add_argument("--workers", type=int, default=6)
+    p_sup.add_argument("--limit", type=int, default=0)
+    p_sup.add_argument("--chunk", type=int, default=500)
     p_daily = sub.add_parser("daily", help="每日计算题材行情/龙头")
     p_daily.add_argument("--date", default=None)
     p_match = sub.add_parser("match", help="个股题材匹配")
@@ -976,6 +1050,9 @@ def main():
     if args.cmd == "rebuild":
         rebuild(workers=args.workers, limit=args.limit or None,
                 source=args.source)
+    elif args.cmd == "supplement":
+        rebuild_supplement(workers=args.workers, limit=args.limit or None,
+                           chunk_size=args.chunk)
     elif args.cmd == "daily":
         compute_daily(date=args.date)
     elif args.cmd == "match":

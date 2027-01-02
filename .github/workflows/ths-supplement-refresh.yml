@@ -1,0 +1,107 @@
+name: 同花顺题材补充源刷新
+
+# 2027-01-02 新增：东财 F10 核心题材粒度偏粗（峨眉山漏掉「啤酒概念」这类细分概念），
+# 用同花顺逐股概念库补缺。同花顺单 IP 会限流（实测 2.8 只/秒、失败 10~30%），
+# 所以独立成 job：分批抓取 + 每批落盘，失败沿用旧值，不阻断东财主源。
+# 跑完自动重新合并（东财 ∪ 同花顺）并重算题材行情，然后回写仓库。
+
+on:
+  workflow_dispatch:
+    inputs:
+      workers:
+        description: "并发数（同花顺限流时调小到 3~4）"
+        required: false
+        default: "6"
+      limit:
+        description: "只刷前 N 只（0=全量，调试用）"
+        required: false
+        default: "0"
+  # 每周六 11:00（北京），与东财题材刷新（09:30）错开，避免同时抓取
+  schedule:
+    - cron: "0 3 * * 6"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: ths-supplement
+  cancel-in-progress: false
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: 安装依赖
+        run: |
+          python3 -m pip install --quiet --upgrade pip
+          python3 -m pip install --quiet requests
+
+      - name: 刷新同花顺补充源
+        env:
+          THS_WORKERS: ${{ github.event.inputs.workers || '6' }}
+          THS_LIMIT: ${{ github.event.inputs.limit || '0' }}
+        run: |
+          cd common
+          python3 -u -c "
+          import json, os, theme_store as ts
+          w = int(os.environ.get('THS_WORKERS', '6'))
+          lim = int(os.environ.get('THS_LIMIT', '0')) or None
+          print('[ths] supplement start workers=%d limit=%s' % (w, lim), flush=True)
+          r = ts.rebuild_supplement(workers=w, limit=lim, chunk_size=500, verbose=True)
+          print('[ths] supplement done', json.dumps(r, ensure_ascii=False), flush=True)
+          "
+
+      - name: 重新合并东财 + 同花顺 并重算题材行情
+        run: |
+          cd common
+          python3 -u -c "
+          import json, theme_store as ts
+          r = ts.rebuild(source='em', verbose=True)
+          print('[theme] merge done', json.dumps(r, ensure_ascii=False)[:400], flush=True)
+          d = ts.compute_daily(verbose=True)
+          print('[theme] daily done', json.dumps(d, ensure_ascii=False)[:300], flush=True)
+          "
+
+      - name: 校验结果
+        run: |
+          python3 - <<'PY'
+          import gzip, json
+          s = json.load(gzip.open("common/state/themes/ths_supplement.json.gz", "rt"))
+          r = json.load(open("common/state/themes/registry.json"))
+          m = json.load(gzip.open("common/state/themes/membership.json.gz", "rt"))
+          d = json.load(gzip.open("common/state/themes/daily.json.gz", "rt"))
+          print("补充源 generated_at =", s.get("generated_at"),
+                "| complete =", s.get("complete"),
+                "| 成功率 =", s.get("success_ratio"),
+                "| 股票 =", s.get("stock_count"))
+          print("registry.source =", r.get("source"),
+                "| 题材 =", len(r.get("themes") or {}),
+                "| supplement_at =", r.get("supplement_at"))
+          print("成员库股票 =", len(m.get("stock_themes") or {}))
+          print("题材行情 =", d.get("date"), "|", len(d.get("themes") or {}), "个题材")
+          # 峨眉山啤酒概念是补充源是否生效的探针
+          th = (m.get("stock_themes") or {}).get("000888") or []
+          print("000888 含啤酒概念 =", any("啤酒" in t for t in th), "|", len(th), "个题材")
+          PY
+
+      - name: 回写状态
+        run: |
+          git config user.name "ths-supplement-bot"
+          git config user.email "bot@users.noreply.github.com"
+          git add common/state/themes
+          if git diff --cached --quiet; then
+            echo "无变化，跳过提交"
+          else
+            git commit -m "chore(themes): 同花顺补充源刷新 $(TZ=Asia/Shanghai date +%Y-%m-%d)"
+            git pull --rebase --autostash origin main || true
+            git push origin main
+          fi
