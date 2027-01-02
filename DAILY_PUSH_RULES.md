@@ -569,3 +569,10 @@
 - **前置层要求（用户强调）**：观察组与推荐组同样必须来自前置层共同样本池。`emei/daily_emei.py`、`shanshi/daily_shanshi.py` 均只扫 `ctx.universe()`（prefilter 产出，已剔除 ST/退市/次新/立信/监管/解禁），并分别把观察数据落盘 `common/state/observe_group/emei_<date>.json` / `shanshi_<date>.json`；`daily_digest.py` 出代码前再按 `common/state/universe.json` 复核过滤（该文件为前置层当次 runner 产物，不可用则按落盘数据信任）。
 - 落盘：`common/state/ths_import/<date>/推荐组.txt`、`观察组.txt`、`_all.txt`；固定数据源 `common/state/ths_import/latest.txt`（两行 `推荐组@…` / `观察组@…`）与 `latest.json`（iPhone 快捷指令 5 步配置见 `THS_SHORTCUT.md`，弹窗只剩两项）。
 - 工作流：`emei.yml` / `shasnhi.yml` 回写清单新增 `common/state/observe_group`；`a-share-pipeline.yml` 回写新增 `common/state/observe_group`（与 `ths_import` 同步入库）。
+
+### 15.2 观察组口径收紧（2027-01-02 二次修正，用户定：当日新增 + 存续≤10日）
+
+- **问题**：原 `_obs_codes()` 把峨眉「动态分层存续 S/L1/L2」全部并入观察组，而存续规则**无期限**（只要 T+1 起收盘从未跌破 LT 就一直在池，满 10 日未破 P×0.97 升 S），结果 200+ 天前的老信号长期留在 S 层（如九阳股份 002242，2026-09-10 入选、存续 74 日为 S），12-31 观察组达 69 只、12-30 达 61 只，过多。
+- **新口径（当前生效）**：观察组 = **当日新增**（峨眉 R4.1 全量 + 山石今日）+ 峨眉存续池 **pool_days ≤ 10 日**（S/L1/L2 全层）；山石前五日仅推送明细展示、不进代码；仍自动剔除已在推荐组的票；出代码前仍过 `universe.json` 前置层复核。
+- **实现**：`common/daily_digest.py` 新增 `OBS_POOL_MAX_DAYS = 10`，`_obs_codes()` 按 `pool_days` 过滤；推送明细仍展示全量存续 S/L1/L2 计数并标注“进观察组仅取存续≤10日”。
+- **效果**：12-31 观察组 69 → **24** 只（峨眉 R4.1 5 + 山石今日 2 + 存续≤10日 17）；12-30 61 → **16** 只（4 + 0 + 12）；九阳股份等老存续已剔除。

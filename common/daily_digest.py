@@ -337,8 +337,14 @@ def _universe_allowed():
         return None
 
 
+OBS_POOL_MAX_DAYS = 10   # 存续池进观察组的最长存续交易日（2027-01-02 用户定：只取≤10日）
+
+
 def _obs_codes(today):
-    """观察组代码 = 峨眉观察（R4.1 全部 + 动态分层 S/L1/L2 存续）+ 山石观察（今日+前五日）。"""
+    """观察组代码 = 当日新增（峨眉 R4.1 全部 + 山石今日）+ 峨眉存续池≤10日（S/L1/L2）。
+    2027-01-02 用户定：存续无期限会把 200 天前的老信号一直留在 S 层（如九阳股份
+    2026-09-10 入选、存续 74 日仍为 S），故只取 pool_days ≤ OBS_POOL_MAX_DAYS；
+    山石只取今日（前五日仅推送明细展示、不进观察组代码）。"""
     em = _obs_file("emei", today) or {}
     sh = _obs_file("shanshi", today) or {}
     em_codes = []
@@ -346,11 +352,15 @@ def _obs_codes(today):
         em_codes += ths_import.codes_of([g])
     for tier in ("S", "L1", "L2"):
         for g in (em.get("pool") or {}).get(tier) or []:
-            em_codes += ths_import.codes_of([g])
+            try:
+                days = int(g.get("pool_days") or 0)
+            except (TypeError, ValueError):
+                days = 0
+            if days <= OBS_POOL_MAX_DAYS:
+                em_codes += ths_import.codes_of([g])
     sh_codes = []
-    for key in ("today", "prev5"):
-        for g in sh.get(key) or []:
-            sh_codes += ths_import.codes_of([g])
+    for g in sh.get("today") or []:
+        sh_codes += ths_import.codes_of([g])
     return ths_import.merge_codes(em_codes, sh_codes)
 
 
@@ -413,11 +423,12 @@ def observe_section(today):
         r41 = em.get("r41") or []
         n_r41 = int(c.get("r41") or len(r41))
         n_branch = len([g for g in r41 if g.get("branch")])
-        out.append("- **峨眉观察**：R4.1 %d只（未入主榜分支 %d只）｜动态分层存续 S %d / L1 %d / L2 %d" % (
+        out.append("- **峨眉观察**：R4.1 %d只（未入主榜分支 %d只）｜动态分层存续 S %d / L1 %d / L2 %d（进观察组仅取存续≤%d日）" % (
             n_r41, max(0, n_r41 - n_branch),
             int(c.get("S") or len(pool.get("S") or [])),
             int(c.get("L1") or len(pool.get("L1") or [])),
-            int(c.get("L2") or len(pool.get("L2") or []))))
+            int(c.get("L2") or len(pool.get("L2") or [])),
+            OBS_POOL_MAX_DAYS))
         for tier, label in (("S", "S蓄势升级"), ("L1", "L1强势承接")):
             arr = pool.get(tier) or []
             if arr:
