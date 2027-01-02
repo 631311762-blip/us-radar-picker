@@ -61,22 +61,6 @@
         "pool_days": 74
       },
       {
-        "code": "002580",
-        "name": "圣阳股份",
-        "tier": "S",
-        "tier_label": "S 蓄势升级",
-        "tip_date": "2026-03-19",
-        "pool_days": 194
-      },
-      {
-        "code": "002491",
-        "name": "通鼎互联",
-        "tier": "S",
-        "tier_label": "S 蓄势升级",
-        "tip_date": "2026-01-29",
-        "pool_days": 223
-      },
-      {
         "code": "300963",
         "name": "中洲特材",
         "tier": "S",
@@ -91,30 +75,6 @@
         "tier_label": "S 蓄势升级",
         "tip_date": "2026-10-30",
         "pool_days": 44
-      },
-      {
-        "code": "300058",
-        "name": "蓝色光标",
-        "tier": "S",
-        "tier_label": "S 蓄势升级",
-        "tip_date": "2025-12-30",
-        "pool_days": 243
-      },
-      {
-        "code": "300687",
-        "name": "赛意信息",
-        "tier": "S",
-        "tier_label": "S 蓄势升级",
-        "tip_date": "2026-04-16",
-        "pool_days": 175
-      },
-      {
-        "code": "300814",
-        "name": "中富电路",
-        "tier": "S",
-        "tier_label": "S 蓄势升级",
-        "tip_date": "2026-02-06",
-        "pool_days": 217
       },
       {
         "code": "301222",
@@ -171,22 +131,6 @@
         "tier_label": "S 蓄势升级",
         "tip_date": "2026-12-01",
         "pool_days": 22
-      },
-      {
-        "code": "688328",
-        "name": "深科达",
-        "tier": "S",
-        "tier_label": "S 蓄势升级",
-        "tip_date": "2025-12-18",
-        "pool_days": 251
-      },
-      {
-        "code": "688260",
-        "name": "昀冢科技",
-        "tier": "S",
-        "tier_label": "S 蓄势升级",
-        "tip_date": "2026-04-15",
-        "pool_days": 173
       }
     ],
     "L1": [
@@ -337,14 +281,6 @@
         "pool_days": 18
       },
       {
-        "code": "001259",
-        "name": "利仁科技",
-        "tier": "L2",
-        "tier_label": "L2 缩量守位",
-        "tip_date": "2026-01-07",
-        "pool_days": 239
-      },
-      {
         "code": "300721",
         "name": "怡达股份",
         "tier": "L2",
@@ -481,14 +417,6 @@
         "pool_days": 10
       },
       {
-        "code": "688662",
-        "name": "富信科技",
-        "tier": "L2",
-        "tier_label": "L2 缩量守位",
-        "tip_date": "2025-11-28",
-        "pool_days": 265
-      },
-      {
         "code": "688257",
         "name": "新锐股份",
         "tier": "L2",
@@ -566,10 +494,10 @@
   },
   "counts": {
     "r41": 5,
-    "S": 19,
+    "S": 12,
     "L1": 12,
-    "L2": 29,
+    "L2": 27,
     "L0": 5
   },
-  "written_at": "2027-01-02T11:50:10"
+  "written_at": "2027-01-02T14:44:51"
 }

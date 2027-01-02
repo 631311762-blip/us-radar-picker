@@ -187,6 +187,9 @@ def main():
     cfg = load_cfg()
     ctx = kit.ModelContext(emei.MODEL_KEY)
     target = args.date.strip() or ctx.today
+    if args.date.strip():
+        # 回放模式：让共享 K 线按该日截断（不改动生产路径的取数逻辑）
+        ctx.replay_end = args.date.strip()
     if not args.date and cm is not None:
         try:
             qd = cm.latest_quote_date_fast()

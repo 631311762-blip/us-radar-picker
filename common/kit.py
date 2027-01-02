@@ -91,6 +91,8 @@ class ModelContext:
         self.reco_dir = os.path.join(RECO_ROOT, self.model)
         self.review_path = os.path.join(REVIEW_ROOT, self.model, "latest.json")
         self.params_path = os.path.join(PARAMS_ROOT, self.model + ".json")
+        # 历史回放开关：设成 YYYY-MM-DD 后，kline 一律截断到该日（生产保持 None）
+        self.replay_end = None
 
     # ---- 条件①③②：样本池（ST/立信 已在 common 层物理剔除） ----
     def universe(self, board=None, price_min=None, price_max=None):
@@ -121,13 +123,25 @@ class ModelContext:
         return out
 
     # ---- 条件①：共享全市场行情 K 线 ----
-    def kline(self, code, count=None, fallback=False, end=None):
+    def kline(self, code, count=None, fallback=False):
         """读共享 K 线缓存；默认严格离线，缺失返回 None 并跳过该标的。
 
         fallback 仅供独立调试显式开启；统一流水线 COMMON_OFFLINE=1 时强制忽略。
-        end 仅用于历史日期回放（2027-01-02）：不传=最新，传则截断到该日。
+
+        历史回放（2027-01-02）：设置 self.replay_end 后，先取全量再按日期截断，
+        不能直接把 end 传给 cm.load_kline——load_kline 里 CSV 与分片库的合并
+        分支在带 end 时会返回不同长度的序列，导致同一交易日选股结果漂移
+        （12-31 实测池从 65 只变 56 只）。未设 replay_end 时行为与原实现完全一致。
         """
-        bars = cm.load_kline(code, count=count, end=end)
+        if not self.replay_end:
+            bars = cm.load_kline(code, count=count)
+        else:
+            bars = cm.load_kline(code, count=None)
+            if bars:
+                bars = [b for b in bars
+                        if str(b.get("date", ""))[:10] <= self.replay_end]
+                if count:
+                    bars = bars[-count:]
         if not bars and fallback and os.environ.get("COMMON_OFFLINE") != "1":
             raw = cm._fetch_one_kline(code, count=count or cm.KLINE_CACHE_COUNT)
             if raw:
