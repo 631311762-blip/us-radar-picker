@@ -474,13 +474,72 @@
         "tip_date": "2026-07-29",
         "pool_days": 104
       }
+    ],
+    "L0": [
+      {
+        "code": "600293",
+        "name": "三峡新材",
+        "tier": "L0",
+        "tier_label": "L0 待确认",
+        "tip_date": "2026-12-28",
+        "pool_days": 2
+      },
+      {
+        "code": "300808",
+        "name": "久量股份",
+        "tier": "L0",
+        "tier_label": "L0 待确认",
+        "tip_date": "2026-12-28",
+        "pool_days": 2
+      },
+      {
+        "code": "300213",
+        "name": "佳讯飞鸿",
+        "tier": "L0",
+        "tier_label": "L0 待确认",
+        "tip_date": "2026-12-29",
+        "pool_days": 1
+      },
+      {
+        "code": "300535",
+        "name": "达威股份",
+        "tier": "L0",
+        "tier_label": "L0 待确认",
+        "tip_date": "2026-12-28",
+        "pool_days": 2
+      },
+      {
+        "code": "300082",
+        "name": "奥克股份",
+        "tier": "L0",
+        "tier_label": "L0 待确认",
+        "tip_date": "2026-12-28",
+        "pool_days": 2
+      },
+      {
+        "code": "688308",
+        "name": "欧科亿",
+        "tier": "L0",
+        "tier_label": "L0 待确认",
+        "tip_date": "2026-12-28",
+        "pool_days": 2
+      },
+      {
+        "code": "688257",
+        "name": "新锐股份",
+        "tier": "L0",
+        "tier_label": "L0 待确认",
+        "tip_date": "2026-12-28",
+        "pool_days": 2
+      }
     ]
   },
   "counts": {
     "r41": 4,
     "S": 18,
     "L1": 11,
-    "L2": 26
+    "L2": 26,
+    "L0": 7
   },
-  "written_at": "2027-01-02T10:50:49"
+  "written_at": "2027-01-02T11:50:00"
 }

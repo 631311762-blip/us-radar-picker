@@ -350,7 +350,7 @@ def _obs_codes(today):
     em_codes = []
     for g in em.get("r41") or []:
         em_codes += ths_import.codes_of([g])
-    for tier in ("S", "L1", "L2"):
+    for tier in ("S", "L1", "L2", "L0"):
         for g in (em.get("pool") or {}).get(tier) or []:
             try:
                 days = int(g.get("pool_days") or 0)
@@ -435,11 +435,12 @@ def observe_section(today):
                     o.append(g)
             return o
 
-        ps, pl1, pl2 = _recent(pool.get("S")), _recent(pool.get("L1")), _recent(pool.get("L2"))
-        out.append("- **峨眉观察**：R4.1 %d只（未入主榜分支 %d只）｜存续≤%d日：S %d / L1 %d / L2 %d（收盘破LT已移出，>%d日不再给）" % (
+        ps, pl1, pl2, pl0 = (_recent(pool.get("S")), _recent(pool.get("L1")),
+                             _recent(pool.get("L2")), _recent(pool.get("L0")))
+        out.append("- **峨眉观察**：R4.1 %d只（未入主榜分支 %d只）｜存续≤%d日：S %d / L1 %d / L2 %d / L0待确认 %d（收盘破LT已移出，>%d日不再给）" % (
             n_r41, max(0, n_r41 - n_branch), OBS_POOL_MAX_DAYS,
-            len(ps), len(pl1), len(pl2), OBS_POOL_MAX_DAYS))
-        for label, arr in (("S蓄势升级", ps), ("L1强势承接", pl1)):
+            len(ps), len(pl1), len(pl2), len(pl0), OBS_POOL_MAX_DAYS))
+        for label, arr in (("S蓄势升级", ps), ("L1强势承接", pl1), ("L0待确认", pl0)):
             if arr:
                 out.append("  · %s：%s" % (label, _fmt(arr)))
     else:

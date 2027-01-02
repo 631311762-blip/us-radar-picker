@@ -132,7 +132,7 @@ def write_observe_group(target, observe_r4_all, observe_pool_picks, universe_n):
     仅统计前置层共同样本池（ctx.universe，已剔除 ST/立信/监管/次新）里扫出的标的。"""
     try:
         em = [g for g in (observe_r4_all or []) if g.get("code")]
-        pool = {"S": [], "L1": [], "L2": []}
+        pool = {"S": [], "L1": [], "L2": [], "L0": []}
         for g in observe_pool_picks or []:
             tier = g.get("tier")
             if tier not in pool:
@@ -149,8 +149,8 @@ def write_observe_group(target, observe_r4_all, observe_pool_picks, universe_n):
                      "tip_date": g.get("tip_date", ""),
                      "branch": g.get("r42_branch") or ""} for g in em],
             "pool": pool,
-            "counts": {"r41": len(em), "S": len(pool["S"]),
-                       "L1": len(pool["L1"]), "L2": len(pool["L2"])},
+            "counts": {"r41": len(em), "S": len(pool["S"]), "L1": len(pool["L1"]),
+                       "L2": len(pool["L2"]), "L0": len(pool["L0"])},
             "written_at": datetime.datetime.now().isoformat(timespec="seconds"),
         }
         outdir = os.path.join(REPO_ROOT, "common", "state", "observe_group")
