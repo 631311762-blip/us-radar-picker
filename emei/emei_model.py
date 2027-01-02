@@ -74,6 +74,10 @@ def merge_params(overrides=None):
     return p
 
 
+# 📏 支撑/压力线对外统一口径（2027-01-02）：common/level_lines.py::analyze / levels
+#    本文件内的压力线窗口仅为本模型信号触发的特征参数，个股诊断与「压力是否转支撑」
+#    一律以 common/level_lines.py 的统一判断为准（山石型A / 奇安信型B）。
+
 def compute_features(bars):
     """由按日期升序的K线计算因果特征（只使用当日及之前数据）。"""
     n = len(bars)

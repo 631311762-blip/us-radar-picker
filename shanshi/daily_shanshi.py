@@ -140,6 +140,7 @@ def build_push(target, today_picks, prev_picks, universe_n, prev_dates, cfg):
                  "2025-2026全市场观察回测1469条：胜率44.79%/净期望+0.166%/t0.77/"
                  "6仓回撤-28.5%，未通过六条实盘标准（V2.0同口径1236条/-0.258%）。")
     lines.append("⚠️ 本模型为观察版，仅供观察，不构成投资建议。")
+    lines.append("📏 支撑/压力线统一口径：common/level_lines.py（R=起涨前60日非冲高回落最高价，S=有效突破前10日双触及回踩平台；型A缩量回踩/型B洗盘后收复确认压力转支撑）；个股诊断一律以此为准。")
     title = "山石模型 %s 今日%d只·前五日%d只" % (mmdd, len(today_picks), len(prev_picks))
     return title, "\n".join(lines)
 
