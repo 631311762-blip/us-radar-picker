@@ -257,6 +257,33 @@ def season_of(theme, month=None):
 
 
 # ------------------------------------------------------------------ 决策卡
+def _trend_fit(code, theme, date, names=None):
+    """行业趋势研判是否认可该股/该题材。
+
+    先按主题材匹配，再退到该股所属全部题材（主题材按热度选，
+    可能不是行业趋势当日在榜的那个，如天融信主流题材是 VPN、
+    但行业趋势在榜的是数字水印）。
+    """
+    try:
+        import trend_fit as tf
+    except Exception:
+        return None
+    try:
+        res = tf.fit(code, theme=theme, date=date)
+        if res.get("level") in ("both", "board"):
+            return res
+        for n in (names or []):
+            if n == theme:
+                continue
+            alt = tf.fit(code, theme=n, date=date)
+            if alt.get("level") in ("both", "board"):
+                alt["matched_theme"] = n
+                return alt
+        return res
+    except Exception:
+        return None
+
+
 def _narrative_map():
     if "narr" not in _CACHE:
         _CACHE["narr"] = _load_json(NARRATIVE_JSON, {})
@@ -385,6 +412,7 @@ def build(code, date=None, theme=None):
         "narrative": _narrative_map().get(best),
         "season": season_of(best, month=month),
         "season_alt": _season_candidates(names, month),
+        "trend_fit": _trend_fit(code, best, quote_date, names),
     }
     card.update(hm)
     card["pre_ok"] = bool(hm.get("pre_ok"))
@@ -474,6 +502,10 @@ def render_lines(card, max_leader=2, with_narrative=True, brief=False):
                      % (alt["theme"], alt["month"], alt["rank"], alt["total"],
                         alt.get("win"), _fmt_pct(alt.get("avg")),
                         alt.get("years") or 0))
+    # ④ 行业趋势是否认可（题材在榜 / 个股已被推荐）
+    tf = card.get("trend_fit") or {}
+    if tf.get("text"):
+        lines.append(tf["text"])
     # 叙事（有则加，控制长度）
     if with_narrative and card.get("narrative"):
         n = card["narrative"]
