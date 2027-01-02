@@ -1,0 +1,532 @@
+{
+  "date": "2026-12-31",
+  "model": "emei",
+  "universe_n": 4261,
+  "r41": [
+    {
+      "code": "300893",
+      "name": "松原安全",
+      "tip_date": "2026-12-31",
+      "branch": ""
+    },
+    {
+      "code": "301208",
+      "name": "中亦科技",
+      "tip_date": "2026-12-31",
+      "branch": ""
+    },
+    {
+      "code": "688175",
+      "name": "高凌信息",
+      "tip_date": "2026-12-31",
+      "branch": ""
+    },
+    {
+      "code": "920198",
+      "name": "微创光电",
+      "tip_date": "2026-12-31",
+      "branch": ""
+    },
+    {
+      "code": "920634",
+      "name": "新威凌",
+      "tip_date": "2026-12-31",
+      "branch": ""
+    }
+  ],
+  "pool": {
+    "S": [
+      {
+        "code": "603829",
+        "name": "洛凯股份",
+        "tier": "S",
+        "tier_label": "S 蓄势升级",
+        "tip_date": "2026-12-17",
+        "pool_days": 10
+      },
+      {
+        "code": "000888",
+        "name": "峨眉山Ａ",
+        "tier": "S",
+        "tier_label": "S 蓄势升级",
+        "tip_date": "2026-12-08",
+        "pool_days": 17
+      },
+      {
+        "code": "002242",
+        "name": "九阳股份",
+        "tier": "S",
+        "tier_label": "S 蓄势升级",
+        "tip_date": "2026-09-10",
+        "pool_days": 74
+      },
+      {
+        "code": "002580",
+        "name": "圣阳股份",
+        "tier": "S",
+        "tier_label": "S 蓄势升级",
+        "tip_date": "2026-03-19",
+        "pool_days": 194
+      },
+      {
+        "code": "002491",
+        "name": "通鼎互联",
+        "tier": "S",
+        "tier_label": "S 蓄势升级",
+        "tip_date": "2026-01-29",
+        "pool_days": 223
+      },
+      {
+        "code": "300963",
+        "name": "中洲特材",
+        "tier": "S",
+        "tier_label": "S 蓄势升级",
+        "tip_date": "2026-12-03",
+        "pool_days": 20
+      },
+      {
+        "code": "301606",
+        "name": "绿联科技",
+        "tier": "S",
+        "tier_label": "S 蓄势升级",
+        "tip_date": "2026-10-30",
+        "pool_days": 44
+      },
+      {
+        "code": "300058",
+        "name": "蓝色光标",
+        "tier": "S",
+        "tier_label": "S 蓄势升级",
+        "tip_date": "2025-12-30",
+        "pool_days": 243
+      },
+      {
+        "code": "300687",
+        "name": "赛意信息",
+        "tier": "S",
+        "tier_label": "S 蓄势升级",
+        "tip_date": "2026-04-16",
+        "pool_days": 175
+      },
+      {
+        "code": "300814",
+        "name": "中富电路",
+        "tier": "S",
+        "tier_label": "S 蓄势升级",
+        "tip_date": "2026-02-06",
+        "pool_days": 217
+      },
+      {
+        "code": "301222",
+        "name": "浙江恒威",
+        "tier": "S",
+        "tier_label": "S 蓄势升级",
+        "tip_date": "2026-12-10",
+        "pool_days": 15
+      },
+      {
+        "code": "301368",
+        "name": "丰立智能",
+        "tier": "S",
+        "tier_label": "S 蓄势升级",
+        "tip_date": "2026-12-14",
+        "pool_days": 13
+      },
+      {
+        "code": "301072",
+        "name": "中捷精工",
+        "tier": "S",
+        "tier_label": "S 蓄势升级",
+        "tip_date": "2026-06-03",
+        "pool_days": 144
+      },
+      {
+        "code": "300949",
+        "name": "奥雅股份",
+        "tier": "S",
+        "tier_label": "S 蓄势升级",
+        "tip_date": "2026-10-21",
+        "pool_days": 51
+      },
+      {
+        "code": "688030",
+        "name": "山石网科",
+        "tier": "S",
+        "tier_label": "S 蓄势升级",
+        "tip_date": "2026-12-01",
+        "pool_days": 22
+      },
+      {
+        "code": "689009",
+        "name": "九号公司-WD",
+        "tier": "S",
+        "tier_label": "S 蓄势升级",
+        "tip_date": "2026-12-10",
+        "pool_days": 15
+      },
+      {
+        "code": "688561",
+        "name": "奇安信-U",
+        "tier": "S",
+        "tier_label": "S 蓄势升级",
+        "tip_date": "2026-12-01",
+        "pool_days": 22
+      },
+      {
+        "code": "688328",
+        "name": "深科达",
+        "tier": "S",
+        "tier_label": "S 蓄势升级",
+        "tip_date": "2025-12-18",
+        "pool_days": 251
+      },
+      {
+        "code": "688260",
+        "name": "昀冢科技",
+        "tier": "S",
+        "tier_label": "S 蓄势升级",
+        "tip_date": "2026-04-15",
+        "pool_days": 173
+      }
+    ],
+    "L1": [
+      {
+        "code": "603106",
+        "name": "恒银科技",
+        "tier": "L1",
+        "tier_label": "L1 强势承接",
+        "tip_date": "2026-12-23",
+        "pool_days": 6
+      },
+      {
+        "code": "002474",
+        "name": "榕基软件",
+        "tier": "L1",
+        "tier_label": "L1 强势承接",
+        "tip_date": "2026-12-24",
+        "pool_days": 5
+      },
+      {
+        "code": "002343",
+        "name": "慈文传媒",
+        "tier": "L1",
+        "tier_label": "L1 强势承接",
+        "tip_date": "2026-08-20",
+        "pool_days": 89
+      },
+      {
+        "code": "300386",
+        "name": "飞天诚信",
+        "tier": "L1",
+        "tier_label": "L1 强势承接",
+        "tip_date": "2026-12-04",
+        "pool_days": 19
+      },
+      {
+        "code": "300313",
+        "name": "天山生物",
+        "tier": "L1",
+        "tier_label": "L1 强势承接",
+        "tip_date": "2026-08-13",
+        "pool_days": 94
+      },
+      {
+        "code": "300082",
+        "name": "奥克股份",
+        "tier": "L1",
+        "tier_label": "L1 强势承接",
+        "tip_date": "2026-12-28",
+        "pool_days": 3
+      },
+      {
+        "code": "300579",
+        "name": "数字认证",
+        "tier": "L1",
+        "tier_label": "L1 强势承接",
+        "tip_date": "2026-12-02",
+        "pool_days": 21
+      },
+      {
+        "code": "301313",
+        "name": "凡拓数创",
+        "tier": "L1",
+        "tier_label": "L1 强势承接",
+        "tip_date": "2026-10-13",
+        "pool_days": 57
+      },
+      {
+        "code": "688560",
+        "name": "明冠新材",
+        "tier": "L1",
+        "tier_label": "L1 强势承接",
+        "tip_date": "2026-12-25",
+        "pool_days": 4
+      },
+      {
+        "code": "688435",
+        "name": "英方软件",
+        "tier": "L1",
+        "tier_label": "L1 强势承接",
+        "tip_date": "2026-12-18",
+        "pool_days": 9
+      },
+      {
+        "code": "920006",
+        "name": "晟楠科技",
+        "tier": "L1",
+        "tier_label": "L1 强势承接",
+        "tip_date": "2026-07-23",
+        "pool_days": 109
+      },
+      {
+        "code": "920976",
+        "name": "视声智能",
+        "tier": "L1",
+        "tier_label": "L1 强势承接",
+        "tip_date": "2026-12-17",
+        "pool_days": 10
+      }
+    ],
+    "L2": [
+      {
+        "code": "600877",
+        "name": "电科芯片",
+        "tier": "L2",
+        "tier_label": "L2 缩量守位",
+        "tip_date": "2026-12-09",
+        "pool_days": 16
+      },
+      {
+        "code": "603286",
+        "name": "日盈电子",
+        "tier": "L2",
+        "tier_label": "L2 缩量守位",
+        "tip_date": "2026-10-20",
+        "pool_days": 52
+      },
+      {
+        "code": "603159",
+        "name": "上海亚虹",
+        "tier": "L2",
+        "tier_label": "L2 缩量守位",
+        "tip_date": "2026-12-22",
+        "pool_days": 7
+      },
+      {
+        "code": "002567",
+        "name": "唐人神",
+        "tier": "L2",
+        "tier_label": "L2 缩量守位",
+        "tip_date": "2026-12-04",
+        "pool_days": 19
+      },
+      {
+        "code": "002727",
+        "name": "一心堂",
+        "tier": "L2",
+        "tier_label": "L2 缩量守位",
+        "tip_date": "2026-11-25",
+        "pool_days": 26
+      },
+      {
+        "code": "002191",
+        "name": "劲嘉股份",
+        "tier": "L2",
+        "tier_label": "L2 缩量守位",
+        "tip_date": "2026-12-07",
+        "pool_days": 18
+      },
+      {
+        "code": "001259",
+        "name": "利仁科技",
+        "tier": "L2",
+        "tier_label": "L2 缩量守位",
+        "tip_date": "2026-01-07",
+        "pool_days": 239
+      },
+      {
+        "code": "300721",
+        "name": "怡达股份",
+        "tier": "L2",
+        "tier_label": "L2 缩量守位",
+        "tip_date": "2026-11-17",
+        "pool_days": 32
+      },
+      {
+        "code": "300808",
+        "name": "久量股份",
+        "tier": "L2",
+        "tier_label": "L2 缩量守位",
+        "tip_date": "2026-12-28",
+        "pool_days": 3
+      },
+      {
+        "code": "300253",
+        "name": "卫宁健康",
+        "tier": "L2",
+        "tier_label": "L2 缩量守位",
+        "tip_date": "2026-12-21",
+        "pool_days": 8
+      },
+      {
+        "code": "301318",
+        "name": "维海德",
+        "tier": "L2",
+        "tier_label": "L2 缩量守位",
+        "tip_date": "2026-12-18",
+        "pool_days": 9
+      },
+      {
+        "code": "300692",
+        "name": "中赋科技",
+        "tier": "L2",
+        "tier_label": "L2 缩量守位",
+        "tip_date": "2026-12-21",
+        "pool_days": 8
+      },
+      {
+        "code": "300107",
+        "name": "建新股份",
+        "tier": "L2",
+        "tier_label": "L2 缩量守位",
+        "tip_date": "2026-07-14",
+        "pool_days": 116
+      },
+      {
+        "code": "301608",
+        "name": "博实结",
+        "tier": "L2",
+        "tier_label": "L2 缩量守位",
+        "tip_date": "2026-12-18",
+        "pool_days": 9
+      },
+      {
+        "code": "301138",
+        "name": "华研精机",
+        "tier": "L2",
+        "tier_label": "L2 缩量守位",
+        "tip_date": "2026-12-11",
+        "pool_days": 14
+      },
+      {
+        "code": "300314",
+        "name": "戴维医疗",
+        "tier": "L2",
+        "tier_label": "L2 缩量守位",
+        "tip_date": "2026-10-19",
+        "pool_days": 53
+      },
+      {
+        "code": "300939",
+        "name": "秋田微",
+        "tier": "L2",
+        "tier_label": "L2 缩量守位",
+        "tip_date": "2026-05-11",
+        "pool_days": 161
+      },
+      {
+        "code": "300535",
+        "name": "达威股份",
+        "tier": "L2",
+        "tier_label": "L2 缩量守位",
+        "tip_date": "2026-12-28",
+        "pool_days": 3
+      },
+      {
+        "code": "688621",
+        "name": "阳光诺和",
+        "tier": "L2",
+        "tier_label": "L2 缩量守位",
+        "tip_date": "2026-12-09",
+        "pool_days": 16
+      },
+      {
+        "code": "688237",
+        "name": "超卓航科",
+        "tier": "L2",
+        "tier_label": "L2 缩量守位",
+        "tip_date": "2026-06-12",
+        "pool_days": 132
+      },
+      {
+        "code": "688050",
+        "name": "爱博医疗",
+        "tier": "L2",
+        "tier_label": "L2 缩量守位",
+        "tip_date": "2026-12-10",
+        "pool_days": 15
+      },
+      {
+        "code": "688322",
+        "name": "奥比中光-W",
+        "tier": "L2",
+        "tier_label": "L2 缩量守位",
+        "tip_date": "2026-10-20",
+        "pool_days": 52
+      },
+      {
+        "code": "688308",
+        "name": "欧科亿",
+        "tier": "L2",
+        "tier_label": "L2 缩量守位",
+        "tip_date": "2026-12-28",
+        "pool_days": 3
+      },
+      {
+        "code": "688210",
+        "name": "统联精密",
+        "tier": "L2",
+        "tier_label": "L2 缩量守位",
+        "tip_date": "2026-12-17",
+        "pool_days": 10
+      },
+      {
+        "code": "688662",
+        "name": "富信科技",
+        "tier": "L2",
+        "tier_label": "L2 缩量守位",
+        "tip_date": "2025-11-28",
+        "pool_days": 265
+      },
+      {
+        "code": "688257",
+        "name": "新锐股份",
+        "tier": "L2",
+        "tier_label": "L2 缩量守位",
+        "tip_date": "2026-12-28",
+        "pool_days": 3
+      },
+      {
+        "code": "920564",
+        "name": "天润科技",
+        "tier": "L2",
+        "tier_label": "L2 缩量守位",
+        "tip_date": "2026-11-30",
+        "pool_days": 23
+      },
+      {
+        "code": "920021",
+        "name": "流金科技",
+        "tier": "L2",
+        "tier_label": "L2 缩量守位",
+        "tip_date": "2026-07-31",
+        "pool_days": 103
+      },
+      {
+        "code": "920779",
+        "name": "武汉蓝电",
+        "tier": "L2",
+        "tier_label": "L2 缩量守位",
+        "tip_date": "2026-07-29",
+        "pool_days": 105
+      }
+    ]
+  },
+  "counts": {
+    "r41": 5,
+    "S": 19,
+    "L1": 12,
+    "L2": 29
+  },
+  "written_at": "2027-01-02T10:51:05"
+}
