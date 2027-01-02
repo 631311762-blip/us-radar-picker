@@ -1906,9 +1906,12 @@ def leader_pipeline(radar=None, radar_ok=False, radar_err="", repo_root=None, mo
 
     # ===== 题材观察榜（2027-01-01 用户定稿）：⭐大阳线 + 📈渐进启动，每题材前二龙头
     #       （标识 + 前置层校验），纯题材视角展示，与【⭐龙头】推荐段（过全部闸）并行 =====
+    # 2027-01-02 用户定：题材榜不再只给 1 个，放开到前 3 个题材（渐进候选同步取 3 个），
+    #   供观察池共振匹配与买卖决策参考。
     try:
         theme_board = _theme_board(asof, etf_set, etf_detail, cm, members, pool,
-                                   _excl_cache, name_map, _PR, leader_codes, repo_root)
+                                   _excl_cache, name_map, _PR, leader_codes, repo_root,
+                                   max_board=3, prog_n=3)
     except Exception as e:
         print("[leader] 题材榜构建失败: %s" % str(e)[:80], file=sys.stderr)
         theme_board = []

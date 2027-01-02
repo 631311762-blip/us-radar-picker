@@ -172,6 +172,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--no-push", action="store_true", help="只选股落台账，不推送")
     ap.add_argument("--date", default="", help="调试用：指定行情日 YYYY-MM-DD")
+    ap.add_argument("--no-record", action="store_true", help="回放用：跳过推荐台账落盘")
     args = ap.parse_args()
 
     cfg = load_cfg()
@@ -242,8 +243,9 @@ def main():
 
     # 台账只登记今日新信号，避免前五日样本重复入账；15:00后且行情日=今日才写
     write_observe_group(target, today_picks, prev_picks, double_n)
-    ctx.record(today_picks, date=target, extra={"model_version": sm.VERSION,
-                                                "mode": "observation"})
+    if not args.no_record:
+        ctx.record(today_picks, date=target, extra={"model_version": sm.VERSION,
+                                                    "mode": "observation"})
 
     title, content = build_push(target, today_picks, prev_picks, double_n, prev_dates, cfg)
     print("[shanshi] ===PUSH_TITLE=== %s" % title, flush=True)

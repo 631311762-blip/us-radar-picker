@@ -179,12 +179,15 @@ def send_wechat(title, content):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--no-push", action="store_true", help="只选股落台账，不推送")
+    # 2027-01-02 观测池回溯用：指定行情日回放，且不污染当日推荐台账
+    ap.add_argument("--date", default="", help="回放用：指定行情日 YYYY-MM-DD")
+    ap.add_argument("--no-record", action="store_true", help="回放用：跳过推荐台账落盘")
     args = ap.parse_args()
 
     cfg = load_cfg()
     ctx = kit.ModelContext(emei.MODEL_KEY)
-    target = ctx.today
-    if cm is not None:
+    target = args.date.strip() or ctx.today
+    if not args.date and cm is not None:
         try:
             qd = cm.latest_quote_date_fast()
             if qd:
@@ -241,8 +244,9 @@ def main():
             g.get("pressure", 0), g.get("close", 0)), flush=True)
 
     write_observe_group(target, observe_r4_all, observe_pool_picks, len(universe))
-    ctx.record(picks, date=target, extra={"model_version": emei.PROD_VERSION,
-                                            "mode": "production"})
+    if not args.no_record:
+        ctx.record(picks, date=target, extra={"model_version": emei.PROD_VERSION,
+                                             "mode": "production"})
 
     title, content = build_push(target, picks, len(universe), (hs20, hs_date), cfg,
                                 observe_r4_picks=observe_r4_all,
