@@ -316,6 +316,7 @@ jobs:
           git add common/state/recommendations 2>/dev/null || true
           # 按天推送去重标记：跨 runner 持久化，防主流水线/兜底/补跑/重试同日重复推送
           git add common/state/push_dedup 2>/dev/null || true
+          git add common/state/ths_import 2>/dev/null || true
           # 样本失败强制回溯：失败流水/当日报告/自动保护状态，跨 runner 持久化
           git add common/state/sample_guard 2>/dev/null || true
           git add common/state/reviews 2>/dev/null || true
@@ -402,6 +403,7 @@ jobs:
           git config user.name "a-share-bot"
           git config user.email "a-share-bot@users.noreply.github.com"
           git add common/state/push_dedup 2>/dev/null || true
+          git add common/state/ths_import 2>/dev/null || true
           if git diff --cached --quiet; then
             echo "无推送标记变更"
             exit 0

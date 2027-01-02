@@ -36,6 +36,7 @@ for _p in (REPO, HERE):
 
 import push_guard                       # noqa: E402
 import notify                           # noqa: E402
+import ths_import                       # noqa: E402 同花顺批量添加分组代码块（2027-01-02）
 
 STATE = os.path.join(HERE, "state")
 RECO = os.path.join(STATE, "recommendations")
@@ -309,6 +310,31 @@ def alert_section(today, market_latest):
     return ["", "**当日异常**"] + ["- %s" % x for x in items]
 
 
+# ---------------------------------------------------------------- 同花顺分组导入
+def ths_section(today, group):
+    """同花顺「批量添加」分组代码块（2027-01-02 用户需求）。
+    同花顺无公开写自选股接口 → 推送里给按模型分组的纯代码，
+    App 内「自选→切分组→+→批量添加→粘贴→确认」3 步完成；
+    PC 端 Ctrl+F11 粘贴，同账号自动同步到手机。"""
+    picks_by_model = {}
+    for m, _lb in GROUPS[group]["models"]:
+        picks_by_model[m] = _picks_of(m, today) or []
+    try:
+        return ths_import.render_section(picks_by_model, GROUPS[group]["models"])
+    except Exception:
+        return []
+
+
+def export_ths_files(today):
+    """落盘当日分组代码（common/state/ths_import/<date>/），失败不影响推送。"""
+    try:
+        models = [(m, lb) for g in ("wx", "ft") for m, lb in GROUPS[g]["models"]]
+        picks_by_model = {m: (_picks_of(m, today) or []) for m, _ in models}
+        ths_import.write_files(today, picks_by_model, models)
+    except Exception:
+        pass
+
+
 # ---------------------------------------------------------------- 组装 / 发送
 def build(today, group="wx"):
     g = GROUPS[group]
@@ -324,6 +350,7 @@ def build(today, group="wx"):
     lines += model_section(today, group)
     lines += focus_section(today, group)
     lines += history_section(today, group)
+    lines += ths_section(today, group)
     if group == "wx":
         lines += alert_section(today, latest)
     lines += ["", "—— 模型信号，非投资建议；同组每日仅一条。"]
@@ -389,6 +416,8 @@ def main():
         title_ft = "【奥雅+峨眉·收盘信号】%s" % today
         print("\n---- %s ----" % title_ft, flush=True)
         print(body_ft, flush=True)
+
+    export_ths_files(today)      # 落盘当日同花顺分组代码（PC/文件导入用）
 
     summary = os.environ.get("GITHUB_STEP_SUMMARY")
     if summary:

@@ -73,6 +73,7 @@ jobs:
           git config user.name "daily-digest-bot"
           git config user.email "daily-digest-bot@users.noreply.github.com"
           git add common/state/push_dedup 2>/dev/null || true
+          git add common/state/ths_import 2>/dev/null || true
           if git diff --cached --quiet; then
             echo "无去重标记变更"
             exit 0
