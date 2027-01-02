@@ -68,7 +68,7 @@ def hs300_ret20_at(target):
     return (c_now / c_prev - 1) * 100, d_now
 
 
-def build_push(target, picks, universe_n, hs_used, cfg, observe_r4_picks=None):
+def build_push(target, picks, universe_n, hs_used, cfg, observe_r4_picks=None, observe_pool_picks=None):
     title = "峨眉模型(观察) %s 命中%d只" % (target, len(picks))
     lines = []
     lines.append("📈【峨眉模型(观察版) %s】试盘日+放量突破提示日" % target)
@@ -93,14 +93,32 @@ def build_push(target, picks, universe_n, hs_used, cfg, observe_r4_picks=None):
     # 观察样本 R4（压力线冲关未站稳，仅观察非买入，不进主榜/台账）
     observe_r4_picks = observe_r4_picks or []
     if observe_r4_picks:
-        lines += ["", "【峨眉观察样本R4：压力线冲关未站稳（仅观察，非买入）】"]
+        lines += ["", "【峨眉观察样本R4.1：压力线冲关未站稳（仅观察，非买入）】"]
         for g in observe_r4_picks:
-            lines.append("- %s %s ｜ 压力线%.2f(前20/30日自适应) → 高%.2f(+%.2f%%) 收%.2f(%.2f%%) ｜ 量比%.2f 上影%.2f%% 冲高%.2f%%" % (
+            lines.append("- %s %s ｜ [L0 待确认] ｜ 压力线%.2f(前20/30日自适应) → 高%.2f(+%.2f%%) 收%.2f(%.2f%%) ｜ 量比%.2f 上影%.2f%% 冲高%.2f%% ｜ LT=%.2f" % (
                 g["code"], g["name"], g["pressure"], g["high"], g["high_pct"],
-                g["close"], g["close_pct"], g["vr"], g["upper"], g["h_pct"]))
+                g["close"], g["close_pct"], g["vr"], g["upper"], g["h_pct"], g["LT"]))
         lines.append("  规则：全市场；近端20日有高于昨收的收盘压力取20日、否则回看30日，盘中破压力线而收盘未站上；量比≥2.5、上影≥3%、冲高≥9%；仅列观察，非买入。2026全市场897条，牛股率4.7%(基准2.2%)，亏>10% 14.7%。")
     else:
-        lines += ["", "【峨眉观察样本R4：压力线冲关未站稳】今日无"]
+        lines += ["", "【峨眉观察样本R4.1：压力线冲关未站稳】今日无"]
+    # 观察池动态分层（S/L1 逐条，L2 仅计数，避免刷屏；破 LT 自动移出）
+    observe_pool_picks = observe_pool_picks or []
+    if observe_pool_picks:
+        lines += ["", "【峨眉观察池动态分层（仅观察，非买入）】"]
+        by_tier = {}
+        for g in observe_pool_picks:
+            by_tier.setdefault(g["tier"], []).append(g)
+        for t in ("S", "L1"):
+            arr = sorted(by_tier.get(t, []), key=lambda z: (-z["vx3"], z["code"]))
+            for g in arr:
+                lines.append("- %s %s ｜ [%s] ｜ 入池%s(存续%d日) ｜ 压力线%.2f LT=%.2f ｜ vx1/2/3=%.2f/%.2f/%.2f" % (
+                    g["code"], g["name"], g["tier_label"], g["tip_date"], g["pool_days"],
+                    g["pressure"], g["LT"], g["vx1"], g["vx2"], g["vx3"]))
+        n_l2 = len(by_tier.get("L2", []))
+        lines.append("  分层：S蓄势升级 %d 只、L1强势承接 %d 只、L2缩量守位 %d 只(仅计数)；T+1~T+3收盘不破LT为存续底线，vx3>0.7为L1，满10日未破LT且未破P×0.97升S；任一收盘破LT即移出观察池。仅分层标注，非买入。" % (
+            len(by_tier.get("S", [])), len(by_tier.get("L1", [])), n_l2))
+    else:
+        lines += ["", "【峨眉观察池动态分层】当前存续 0 只"]
     lines.append("")
     lines.append("口径：T+1开盘买、T+5收盘卖（扣费0.16%）；全样本2024-06~2026-12-18，"
                  + str(cfg.get("回测摘要", "")))
@@ -151,6 +169,7 @@ def main():
 
     picks = []
     observe_r4_picks = []
+    observe_pool_picks = []
     for x in universe:
         code = str(x.get("code", "")).zfill(6)
         name = x.get("name", "")
@@ -169,9 +188,16 @@ def main():
                 observe_r4_picks.append(obs)
         except Exception as e:
             print("[emei] %s R4观察扫描异常: %s" % (code, e), flush=True)
+        # 2027-01-02: 观察池动态分层（存续中、非当日新入池，破LT自动移出）
+        try:
+            pool = emei.scan_observe_pool(ctx, code, name, target=target)
+            if pool and pool["tip_date"] != target:
+                observe_pool_picks.append(pool)
+        except Exception as e:
+            print("[emei] %s 观察池分层异常: %s" % (code, e), flush=True)
 
     picks.sort(key=lambda p: (-p.get("tip_vr", 0), p.get("code", "")))
-    print("[emei] 命中 %d 只；R4观察样本 %d 只" % (len(picks), len(observe_r4_picks)), flush=True)
+    print("[emei] 命中 %d 只；R4观察样本 %d 只；观察池存续 %d 只" % (len(picks), len(observe_r4_picks), len(observe_pool_picks)), flush=True)
     for p in picks:
         print("[emei] %s %s 提示=%s 试盘=%s 间隔%d 量比%.2f 上影%.2f%%" % (
             p["code"], p["name"], p["tip_date"], p["trial_date"], p["gap"],
@@ -180,7 +206,7 @@ def main():
     ctx.record(picks, date=target, extra={"model_version": emei.VERSION,
                                             "mode": "observation"})
 
-    title, content = build_push(target, picks, len(universe), (hs20, hs_date), cfg, observe_r4_picks=observe_r4_picks)
+    title, content = build_push(target, picks, len(universe), (hs20, hs_date), cfg, observe_r4_picks=observe_r4_picks, observe_pool_picks=observe_pool_picks)
     if not args.no_push:
         ok, detail = send_wechat(title, content)
         print("[emei] 推送结果: %s (%s)" % (ok, detail), flush=True)
