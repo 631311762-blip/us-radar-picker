@@ -423,25 +423,31 @@ def observe_section(today):
         r41 = em.get("r41") or []
         n_r41 = int(c.get("r41") or len(r41))
         n_branch = len([g for g in r41 if g.get("branch")])
-        out.append("- **峨眉观察**：R4.1 %d只（未入主榜分支 %d只）｜动态分层存续 S %d / L1 %d / L2 %d（进观察组仅取存续≤%d日；收盘破LT已移出）" % (
-            n_r41, max(0, n_r41 - n_branch),
-            int(c.get("S") or len(pool.get("S") or [])),
-            int(c.get("L1") or len(pool.get("L1") or [])),
-            int(c.get("L2") or len(pool.get("L2") or [])),
-            OBS_POOL_MAX_DAYS))
-        for tier, label in (("S", "S蓄势升级"), ("L1", "L1强势承接")):
-            arr = pool.get(tier) or []
+
+        def _recent(arr):
+            o = []
+            for g in arr or []:
+                try:
+                    days = int(g.get("pool_days") or 0)
+                except (TypeError, ValueError):
+                    days = 0
+                if days <= OBS_POOL_MAX_DAYS:
+                    o.append(g)
+            return o
+
+        ps, pl1, pl2 = _recent(pool.get("S")), _recent(pool.get("L1")), _recent(pool.get("L2"))
+        out.append("- **峨眉观察**：R4.1 %d只（未入主榜分支 %d只）｜存续≤%d日：S %d / L1 %d / L2 %d（收盘破LT已移出，>%d日不再给）" % (
+            n_r41, max(0, n_r41 - n_branch), OBS_POOL_MAX_DAYS,
+            len(ps), len(pl1), len(pl2), OBS_POOL_MAX_DAYS))
+        for label, arr in (("S蓄势升级", ps), ("L1强势承接", pl1)):
             if arr:
                 out.append("  · %s：%s" % (label, _fmt(arr)))
     else:
         out.append("- **峨眉观察**：今日未落盘")
     if sh:
-        tday = sh.get("today") or []
-        prev = sh.get("prev5") or []
-        tday, prev = _filt(tday), _filt(prev)
-        out.append("- **山石观察**：今日 %d只%s ｜ 前五日 %d只%s" % (
-            len(tday), ("（%s）" % _fmt(tday)) if tday else "",
-            len(prev), ("（%s）" % _fmt(prev, 4)) if prev else ""))
+        tday = _filt(sh.get("today") or [])
+        out.append("- **山石观察**：今日 %d只%s" % (
+            len(tday), ("（%s）" % _fmt(tday)) if tday else ""))
     else:
         out.append("- **山石观察**：今日未落盘")
     return out
@@ -475,7 +481,8 @@ def build(today, group="wx"):
     if group == "wx":
         lines += alert_section(today, latest)
     lines += ["", "—— 模型信号，非投资建议；同组每日仅一条。"]
-    return "\n".join(lines), latest
+    body = "\n".join(lines).replace("**", "")     # 纯文本输出（pushplus 用 txt 模板，不渲染 markdown）
+    return body, latest
 
 
 def _seconds_to_window(now):
