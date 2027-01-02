@@ -3,14 +3,15 @@
 **用途**：点一下快捷指令 → 自动拉取当日两组代码 → 选「推荐组」或「观察组」→ 代码进剪贴板 → 自动跳到同花顺。
 之后你只做：在对应分组里点右上角「+ → 批量添加 → 粘贴 → 确认」。
 
-**数据源（固定地址，每个交易日 16:30 后自动更新；流水线收盘后自动刷新 CDN 缓存）**
+**数据源（固定地址，每个交易日 16:30 后自动更新）**
 ```
-https://cdn.jsdelivr.net/gh/631311762-blip/us-radar-picker@main/common/state/ths_import/latest.txt
+https://raw.githubusercontent.com/631311762-blip/us-radar-picker/main/common/state/ths_import/latest.txt
 ```
-> 内容每行形如 `推荐组@603221 688435`、`观察组@300777 300888`（两组各一行；某组无代码则该行不出现）。
-> 推荐组 = 六大实盘模型（怡达/莲花/破位/星环/奥雅/峨眉）当日推荐合并；观察组 = 当日新增观察（峨眉 R4.1 + 山石今日）+ 峨眉存续池近5日（S/L1/L2，收盘破LT已剔除）合并（仅观察、非买入）。
-> 备用地址（jsDelivr 打不开时替换第 1 步的 URL，GitHub 直连）：
-> `https://raw.githubusercontent.com/631311762-blip/us-radar-picker/main/common/state/ths_import/latest.txt`
+> 内容每行形如 `推荐组@603221 688435`、`观察组@300893 …`（两组各一行；某组无代码则该行不出现）。
+> 推荐组 = 六大实盘模型（怡达/莲花/破位/星环/奥雅/峨眉）当日推荐合并；
+> 观察组 = 当日新增观察（峨眉 R4.1 + 山石今日）+ 峨眉存续池近5日（S/L1/L2，收盘破LT已剔除）合并（仅观察、非买入）。
+> 备用地址（raw 打不开时替换第 1 步 URL）：`https://cdn.jsdelivr.net/gh/631311762-blip/us-radar-picker@main/common/state/ths_import/latest.txt`
+> ⚠️ jsDelivr 对 @main 有缓存（可能滞后数分钟~数小时，流水线每次 purge 刷新）；raw 实时，优先用 raw。
 
 ---
 
