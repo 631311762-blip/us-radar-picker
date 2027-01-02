@@ -21,6 +21,7 @@ BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 REPO_DIR = os.path.dirname(BASE_DIR)
 TREND_DIR = os.path.join(REPO_DIR, "industry_trend", "state")
 LAST_PUSH = os.path.join(TREND_DIR, "last_push.txt")
+LAST_JUDGE = os.path.join(TREND_DIR, "last_judge.txt")
 LEDGER = os.path.join(TREND_DIR, "picks_ledger.json")
 
 # 题材榜行：  · 📈渐进 数字水印 5日+7.3%·3/5天涨
@@ -31,11 +32,23 @@ _CACHE = {}
 
 
 def _read_last_push():
-    try:
-        with open(LAST_PUSH, encoding="utf-8") as fh:
-            return fh.read()
-    except Exception:
-        return ""
+    """优先读当日研判（last_judge.txt），回退已推送正文（last_push.txt）。
+
+    2027-01-02：静默期/本地研判不推送时 last_push.txt 不更新，题材榜会停在旧日期，
+    观察池共振因此匹配不到任何题材。研判文本每次运行都落盘，按正文日期择优。
+    """
+    best, best_date = "", ""
+    for path in (LAST_JUDGE, LAST_PUSH):
+        try:
+            with open(path, encoding="utf-8") as fh:
+                text = fh.read()
+        except Exception:
+            continue
+        d = _push_date(text)
+        # 同日时保留先读的（研判），严格更新才覆盖，避免旧推送正文盖掉新研判
+        if not best or (d and d > (best_date or "")):
+            best, best_date = text, d
+    return best
 
 
 def _push_date(text):
@@ -62,12 +75,14 @@ def board(date=None):
         _CACHE[key] = {}
         return {}
     seg = text[start:]
-    end = seg.find("②无达标龙头")
-    if end > 0:
-        seg = seg[:end]
     out = {}
     for line in seg.splitlines():
         s = line.strip()
+        # 2027-01-02：原实现按「②无达标龙头」整段截断，而该行紧跟在最后一个题材
+        #   之后（无机推时尤其如此），会把第 2、3 个题材一起切掉。改为逐行扫描，
+        #   遇到推荐段/无推荐行才停。
+        if s.startswith("②") or s.startswith("⭐"):
+            break
         # 题材行形如「· 📈渐进 数字水印 5日+7.3%·3/5天涨」；
         # 股票行是「1. 天融信(002212) ｜ 龙头·超额…」，靠行首区分
         if not s.startswith("·"):

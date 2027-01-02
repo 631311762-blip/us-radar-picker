@@ -2921,6 +2921,16 @@ def run_daily(do_push=True, repo_root=None, use_radar=None, mode="leader"):
     report["season_themes"] = meta["season_themes"]
     report["etf_themes"] = meta["etf_themes"]
     report["blocks"] = blocks
+    # 研判正文落盘（2027-01-02）：last_push.txt 只在真正推送时更新，静默期/本地研判
+    #   不会写盘，导致 trend_fit.board / 观察池共振读到的仍是旧题材榜。
+    #   这里无条件写 last_judge.txt，trend_fit 按日期择优读取。
+    try:
+        _jd = os.path.join(HERE, "state", "last_judge.txt")
+        os.makedirs(os.path.dirname(_jd), exist_ok=True)
+        with open(_jd, "w", encoding="utf-8") as _fh:
+            _fh.write(text)
+    except Exception as _e:
+        print("[每日] 研判落盘失败(不影响结果): %s" % str(_e)[:60], file=sys.stderr)
     if do_push:
         push_weekly("行业趋势·三块共振 %s" % datetime.now().strftime("%m-%d"), text)
     return text, report

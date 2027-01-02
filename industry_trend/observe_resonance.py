@@ -162,7 +162,8 @@ def scan(asof=None):
         if not names:
             no_member += 1
             continue
-        hit = next((t for t in names if t in board), None)
+        # 按「题材榜排名」优先匹配（不是 membership 顺序），榜上越靠前越强
+        hit = next((t for t in board if t in names), None)
         if not hit:
             no_board += 1
             continue
