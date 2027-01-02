@@ -266,3 +266,42 @@ def scan_one(ctx, code, name, target=None, params=None):
     if target and str(bars[-1].get("date")) != str(target):
         return None
     return detect_at(bars, code, name, target=target, params=params)
+
+
+# 双黄金样本（2027-01-02 用户定稿：山石网科 + 奇安信，同源形态 A=12-03→触达12-04→T放量突破）
+GOLDEN_SAMPLES = [
+    {"code": "688030", "name": "山石网科", "anchor_date": "2026-12-03", "touch_date": "2026-12-04",
+     "tip_date": "2026-12-17", "resistance": 20.31, "tip_close": 20.59, "tip_pct": 10.11,
+     "gap": 10, "shrink_vr": 0.76, "anchor_vr": 4.16, "tip_vr": 1.30},
+    {"code": "688561", "name": "奇安信", "anchor_date": "2026-12-03", "touch_date": "2026-12-04",
+     "tip_date": "2026-12-21", "resistance": 31.37, "tip_close": 32.85, "tip_pct": 13.04,
+     "gap": 12, "shrink_vr": 0.83, "anchor_vr": 1.88, "tip_vr": 2.53},
+]
+
+
+def verify_golden(ctx=None):
+    """山石双黄金样本回归：2/2 必须命中，且 tip_date / resistance 与标定一致。"""
+    if ctx is None:
+        import os
+        sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+        from common.kit import ModelContext
+        ctx = ModelContext("powei")
+    out = []
+    for g in GOLDEN_SAMPLES:
+        bars = sorted(ctx.kline(g["code"], count=KLINE_COUNT), key=lambda b: b["date"])
+        sigs = scan_recent(bars, g["code"], g["name"], [g["tip_date"]])
+        got = sigs[0] if sigs else None
+        ok = bool(got) and got.get("anchor_date") == g["anchor_date"]             and got.get("tip_date") == g["tip_date"]             and abs(float(got.get("resistance", 0)) - g["resistance"]) <= 0.02
+        out.append({**g, "hit": bool(got), "pass": bool(ok), "got": got})
+    return out
+
+
+if __name__ == "__main__":
+    if "--golden" in sys.argv:
+        res = verify_golden()
+        for x in res:
+            print("%s %s T=%s A=%s 压力%.2f → %s" % (
+                x["code"], x["name"], x["tip_date"], x["anchor_date"],
+                x["resistance"], "✅PASS" if x["pass"] else "❌FAIL"))
+        print("黄金样本回归: %d/%d" % (sum(1 for x in res if x["pass"]), len(res)))
+        sys.exit(0 if all(x["pass"] for x in res) else 2)

@@ -98,7 +98,12 @@
       "label": "山石模型 V2.2（观察版·统一压力线·唯一对外口径·每日推送今日+前五日）",
       "cmd": "python3 shanshi/daily_shanshi.py",
       "enabled": true,
-      "_note": "2027-01-02 用户定稿V2.2观察版（压力线统一口径、研究版已归档；A+1放宽）：A放量(量比≥1.5/涨≥5%)→A或A+1触及0.97×前60日非冲高回落最高价(common/level_lines.py统一口径)→缩量稳定(中位量比≤0.9/回撤≥5%/贴MA10≤3%)→A+8~12日放量突破(T)，奇安信688561@12-21与山石网科688030@12-17均命中。全市场生产函数回测1469条：胜率44.79%/净期望+0.166%/t0.77/回撤-28.5%（V2.0同口径1236条/-0.258%），未过六条，仅观察。已纳入 daily-four 每日16:05 dispatch 与主流水线注册表(enabled=true)；推送与怡达一致：common/notify.py（PushPlus主+Server酱兜底）；每日推送先全市场扫描、后筛选双创板（30xxxx/688xxx）；代码/参数见 shanshi/shanshi_obs_model.py、shanshi/daily_shanshi.py、shanshi/config.json。旧V2.0观察版（R=A前15~60日最高价、A量比≥2）归档于 shanshi/config.json 历史说明。"
+      "_note": "2027-01-02 用户定稿V2.2观察版（压力线统一口径、研究版已归档；A+1放宽）：A放量(量比≥1.5/涨≥5%)→A或A+1触及0.97×前60日非冲高回落最高价(common/level_lines.py统一口径)→缩量稳定(中位量比≤0.9/回撤≥5%/贴MA10≤3%)→A+8~12日放量突破(T)，奇安信688561@12-21与山石网科688030@12-17均命中。全市场生产函数回测1469条：胜率44.79%/净期望+0.166%/t0.77/回撤-28.5%（V2.0同口径1236条/-0.258%），未过六条，仅观察。已纳入 daily-four 每日16:05 dispatch 与主流水线注册表(enabled=true)；推送与怡达一致：common/notify.py（PushPlus主+Server酱兜底）；每日推送先全市场扫描、后筛选双创板（30xxxx/688xxx）；代码/参数见 shanshi/shanshi_obs_model.py、shanshi/daily_shanshi.py、shanshi/config.json。旧V2.0观察版（R=A前15~60日最高价、A量比≥2）归档于 shanshi/config.json 历史说明。",
+      "黄金样本": [
+        "688030 山石网科(2026-12-17，压力20.31)",
+        "688561 奇安信(2026-12-21，压力31.37)"
+      ],
+      "黄金回归": "python3 shanshi/shanshi_obs_model.py --golden"
     },
     {
       "name": "high_shadow",
