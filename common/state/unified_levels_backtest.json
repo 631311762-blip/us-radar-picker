@@ -1,0 +1,64 @@
+{
+  "generated_at": "2027-01-02 17:47:38",
+  "unified_definition": "common/level_lines.py::_pressure（前60日非冲高回落最高价，收盘/最高>0.95）",
+  "emei_r42": {
+    "baseline": {
+      "n_signals": 404,
+      "n_eval": 396,
+      "win": 56.06,
+      "exp": 3.194,
+      "t": 5.413,
+      "m_pos": 26.0,
+      "m_total": 31.0,
+      "mdd": -11.26,
+      "score": 7.0,
+      "level": "可实盘",
+      "production_qualified": true,
+      "tradable": null
+    },
+    "unified": {
+      "n_signals": 387,
+      "n_eval": 387,
+      "win": 54.52,
+      "exp": 2.337,
+      "t": 4.043,
+      "m_pos": 23.0,
+      "m_total": 31.0,
+      "mdd": -10.95,
+      "score": 5.0,
+      "level": "小仓观察",
+      "production_qualified": false,
+      "tradable": null
+    }
+  },
+  "shanshi_research": {
+    "baseline": {
+      "n_signals": 39,
+      "n_eval": null,
+      "win": 28.21,
+      "exp": -4.95,
+      "t": -3.551,
+      "m_pos": 1,
+      "m_total": 11,
+      "mdd": -29.79,
+      "score": 1,
+      "level": "暂缓",
+      "production_qualified": false,
+      "tradable": false
+    },
+    "unified": {
+      "n_signals": 121,
+      "n_eval": null,
+      "win": 42.15,
+      "exp": -0.491,
+      "t": -0.516,
+      "m_pos": 10,
+      "m_total": 23,
+      "mdd": -28.76,
+      "score": 2,
+      "level": "暂缓",
+      "production_qualified": false,
+      "tradable": false
+    }
+  }
+}
