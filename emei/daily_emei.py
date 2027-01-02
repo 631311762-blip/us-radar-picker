@@ -14,6 +14,7 @@
   python3 emei/daily_emei.py --no-push    # 调试：只扫描+台账
 """
 import argparse
+import datetime
 import importlib.util
 import json
 import os
@@ -125,6 +126,41 @@ def build_push(target, picks, universe_n, hs_used, cfg, observe_r4_picks=None,
     return title, "\n".join(lines)
 
 
+
+def write_observe_group(target, observe_r4_all, observe_pool_picks, universe_n):
+    """落盘峨眉观察数据（供 daily_digest「观察组」/同花顺观察组使用）。
+    仅统计前置层共同样本池（ctx.universe，已剔除 ST/立信/监管/次新）里扫出的标的。"""
+    try:
+        em = [g for g in (observe_r4_all or []) if g.get("code")]
+        pool = {"S": [], "L1": [], "L2": []}
+        for g in observe_pool_picks or []:
+            tier = g.get("tier")
+            if tier not in pool:
+                continue
+            pool[tier].append({
+                "code": str(g.get("code")), "name": g.get("name", ""),
+                "tier": tier, "tier_label": g.get("tier_label", ""),
+                "tip_date": g.get("tip_date", ""), "pool_days": g.get("pool_days", 0),
+            })
+        data = {
+            "date": str(target), "model": "emei",
+            "universe_n": int(universe_n or 0),
+            "r41": [{"code": str(g.get("code")), "name": g.get("name", ""),
+                     "tip_date": g.get("tip_date", ""),
+                     "branch": g.get("r42_branch") or ""} for g in em],
+            "pool": pool,
+            "counts": {"r41": len(em), "S": len(pool["S"]),
+                       "L1": len(pool["L1"]), "L2": len(pool["L2"])},
+            "written_at": datetime.datetime.now().isoformat(timespec="seconds"),
+        }
+        outdir = os.path.join(REPO_ROOT, "common", "state", "observe_group")
+        os.makedirs(outdir, exist_ok=True)
+        with open(os.path.join(outdir, "emei_%s.json" % target), "w", encoding="utf-8") as fh:
+            json.dump(data, fh, ensure_ascii=False, indent=2)
+    except Exception as e:
+        print("[emei] 观察组落盘失败(不影响主流程): %s" % e, flush=True)
+
+
 def send_wechat(title, content):
     """与奥雅同一推送通道：stock-v3/wechat_push.py（Server酱）+ push_guard(tag=emei)。"""
     spec = importlib.util.spec_from_file_location("wechat_push", WECHAT_PUSH_PATH)
@@ -204,6 +240,7 @@ def main():
             g.get("vr", 0), g.get("v_vs_prev", 0), g.get("upper", 0),
             g.get("pressure", 0), g.get("close", 0)), flush=True)
 
+    write_observe_group(target, observe_r4_all, observe_pool_picks, len(universe))
     ctx.record(picks, date=target, extra={"model_version": emei.PROD_VERSION,
                                             "mode": "production"})
 

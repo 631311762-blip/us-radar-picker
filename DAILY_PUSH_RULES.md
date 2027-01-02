@@ -557,3 +557,15 @@
 - **落盘**：当日分组代码写入 `common/state/ths_import/<date>/<model>.txt` 与 `_all.txt`（workflow 回写入库）。
 - **注意**：同花顺「批量添加」只增不删，分组会累积历史样本；只看当日可在分组内多选删除旧票。若某组当日无命中，则推送不含该分组。
 - **固定数据源（2027-01-02 增）**：`common/state/ths_import/latest.txt`（每行「分组@代码 代码」）与 `latest.json`，每个交易日随摘要推送写入并入库；iPhone 快捷指令 5 步配置见根目录 `THS_SHORTCUT.md`（获取 URL → 按行拆分 → 从列表选择 → 按 @ 拆分取第 2 项 → 拷贝并打开同花顺）。
+
+
+### 15.1 二改（2027-01-02 当日生效）：同花顺由「按模型分组」改为「推荐组 / 观察组」两组
+
+- 用户定：**六大实盘模型（怡达/莲花/破位/星环/奥雅/峨眉）当日推荐合并为「推荐组」；峨眉观察池 + 山石观察合并为「观察组」**，两组都属于「仅观察/推荐」推送的一部分：推荐组=当日实盘信号，观察组=仅观察非买入。
+- 推送（微信组 + 方糖组均带）末尾「📲 同花顺批量添加（自选分组）」改为两行代码：
+  - `〔分组·推荐组〕` → 六模型当日 picks 合并去重（空格分隔 6 位代码）；
+  - `〔分组·观察组〕` → 峨眉观察（R4.1 全量 + 动态分层 S/L1/L2 存续）+ 山石观察（今日 + 前五日）合并去重，**并剔除已在推荐组里的票**。
+- 新增观察组明细段「👁 观察组（仅观察，非买入）」：峨眉观察 R4.1 数/未入分支数/分层 S·L1·L2 数 + S/L1 明细；山石今日/前五日数量与代码（最多各列 6/4 只）。
+- **前置层要求（用户强调）**：观察组与推荐组同样必须来自前置层共同样本池。`emei/daily_emei.py`、`shanshi/daily_shanshi.py` 均只扫 `ctx.universe()`（prefilter 产出，已剔除 ST/退市/次新/立信/监管/解禁），并分别把观察数据落盘 `common/state/observe_group/emei_<date>.json` / `shanshi_<date>.json`；`daily_digest.py` 出代码前再按 `common/state/universe.json` 复核过滤（该文件为前置层当次 runner 产物，不可用则按落盘数据信任）。
+- 落盘：`common/state/ths_import/<date>/推荐组.txt`、`观察组.txt`、`_all.txt`；固定数据源 `common/state/ths_import/latest.txt`（两行 `推荐组@…` / `观察组@…`）与 `latest.json`（iPhone 快捷指令 5 步配置见 `THS_SHORTCUT.md`，弹窗只剩两项）。
+- 工作流：`emei.yml` / `shasnhi.yml` 回写清单新增 `common/state/observe_group`；`a-share-pipeline.yml` 回写新增 `common/state/observe_group`（与 `ths_import` 同步入库）。

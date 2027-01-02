@@ -117,30 +117,6 @@ def market_section(today):
 
 
 # ---------------------------------------------------------------- 四模型
-def _theme_block(picks, today, full_first=True):
-    """题材决策栏：每只推荐股附题材行，首只给完整三行（含龙头/季节性）。
-
-    用户 2027-01-02 定稿：行业趋势不再作为选股入口，改为买卖决策的关键一栏。
-    """
-    out = []
-    try:
-        import theme_card as tc
-    except Exception:
-        return out
-    for i, p in enumerate(picks):
-        code = _digits(p.get("code") or p.get("symbol") or p.get("代码") or "")
-        if not code:
-            continue
-        try:
-            card = tc.build(code, date=today)
-            lines = tc.render_lines(card, brief=not (full_first and i == 0))
-        except Exception:
-            continue
-        for ln in lines:
-            out.append("  " + ln)
-    return out
-
-
 def _rec_model(model, today, label):
     f = os.path.join(RECO, model, "%s.json" % today)
     d = _load(f)
@@ -158,8 +134,7 @@ def _rec_model(model, today, label):
         return ["- **%s**：今日无信号（0 只）" % label]
     shown = "、".join(_pick_line(p, today) for p in picks[:TOP_N])
     more = "（另有 %d 只）" % (len(picks) - TOP_N) if len(picks) > TOP_N else ""
-    return (["- **%s**：%d 只｜%s%s" % (label, count, shown, more)]
-            + _theme_block(picks[:TOP_N], today))
+    return ["- **%s**：%d 只｜%s%s" % (label, count, shown, more)]
 
 
 def _powei(today, label):
@@ -183,8 +158,7 @@ def _powei(today, label):
         return ["- **%s**：今日无信号（0 只）" % label]
     shown = "、".join(_pick_line(p, today) for p in top[:TOP_N])
     more = "（另有 %d 只）" % (len(top) - TOP_N) if len(top) > TOP_N else ""
-    return (["- **%s**：%d 只｜%s%s" % (label, len(top), shown, more)]
-            + _theme_block(top[:TOP_N], today))
+    return ["- **%s**：%d 只｜%s%s" % (label, len(top), shown, more)]
 
 
 def _oya(today, label):
@@ -197,8 +171,7 @@ def _oya(today, label):
         return ["- **%s**：今日无主推（0 只）" % label]
     shown = "、".join(_pick_line(p, today) for p in picks[:TOP_N])
     more = "（另有 %d 只）" % (len(picks) - TOP_N) if len(picks) > TOP_N else ""
-    return (["- **%s**：%d 只｜%s%s" % (label, len(picks), shown, more)]
-            + _theme_block(picks[:TOP_N], today))
+    return ["- **%s**：%d 只｜%s%s" % (label, len(picks), shown, more)]
 
 
 def model_section(today, group="wx"):
@@ -337,27 +310,136 @@ def alert_section(today, market_latest):
     return ["", "**当日异常**"] + ["- %s" % x for x in items]
 
 
-# ---------------------------------------------------------------- 同花顺分组导入
-def ths_section(today, group):
-    """同花顺「批量添加」分组代码块（2027-01-02 用户需求）。
-    同花顺无公开写自选股接口 → 推送里给按模型分组的纯代码，
-    App 内「自选→切分组→+→批量添加→粘贴→确认」3 步完成；
-    PC 端 Ctrl+F11 粘贴，同账号自动同步到手机。"""
-    picks_by_model = {}
-    for m, _lb in GROUPS[group]["models"]:
-        picks_by_model[m] = _picks_of(m, today) or []
+# ---------------------------------------------------------------- 同花顺分组 / 观察组
+SIX_MODELS = [("yida", "怡达"), ("lotus", "莲花"), ("powei", "破位"),
+              ("xinghuan", "星环"), ("oya", "奥雅"), ("emei", "峨眉")]
+OBS_DIR = os.path.join(STATE, "observe_group")
+
+
+def _obs_file(model, today):
+    d = _load(os.path.join(OBS_DIR, "%s_%s.json" % (model, today)))
+    return d if isinstance(d, dict) else None
+
+
+def _universe_allowed():
+    """前置层共同样本池（当前 runner 有产出且非空时返回 code 集合，用于复核过滤；否则 None）。
+    universe.json 在前置层 prefilter 产出，已剔除 ST/退市/次新/立信/监管/解禁等。"""
     try:
-        return ths_import.render_section(picks_by_model, GROUPS[group]["models"])
+        d = _load(os.path.join(STATE, "universe.json")) or []
+        codes = set()
+        for x in d:
+            if isinstance(x, dict):
+                dig = "".join(ch for ch in str(x.get("code") or "") if ch.isdigit())[-6:]
+                if len(dig) == 6:
+                    codes.add(dig)
+        return codes or None
+    except Exception:
+        return None
+
+
+def _obs_codes(today):
+    """观察组代码 = 峨眉观察（R4.1 全部 + 动态分层 S/L1/L2 存续）+ 山石观察（今日+前五日）。"""
+    em = _obs_file("emei", today) or {}
+    sh = _obs_file("shanshi", today) or {}
+    em_codes = []
+    for g in em.get("r41") or []:
+        em_codes += ths_import.codes_of([g])
+    for tier in ("S", "L1", "L2"):
+        for g in (em.get("pool") or {}).get(tier) or []:
+            em_codes += ths_import.codes_of([g])
+    sh_codes = []
+    for key in ("today", "prev5"):
+        for g in sh.get(key) or []:
+            sh_codes += ths_import.codes_of([g])
+    return ths_import.merge_codes(em_codes, sh_codes)
+
+
+def ths_groups(today):
+    """同花顺两组代码：推荐组（六实盘模型合并）、观察组（峨眉观察+山石观察）。
+    所有代码再过一遍前置层样本池（universe.json 可用时），确保满足前置层要求。"""
+    allowed = _universe_allowed()
+    rec = []
+    for m, _lb in SIX_MODELS:
+        rec += ths_import.codes_of(_picks_of(m, today))
+    rec = ths_import.merge_codes(rec)
+    obs = ths_import.merge_codes(_obs_codes(today))
+    if allowed is not None:
+        rec = [c for c in rec if c in allowed]
+        obs = [c for c in obs if c in allowed]
+    recset = set(rec)
+    obs = [c for c in obs if c not in recset]     # 已在推荐组的，不重复进观察组
+    return [(ths_import.GROUP_RECO, rec), (ths_import.GROUP_OBS, obs)]
+
+
+def ths_section(today, group=None):
+    """同花顺「批量添加」代码块（推荐组 + 观察组）。"""
+    try:
+        return ths_import.render_groups(ths_groups(today))
     except Exception:
         return []
 
 
+def observe_section(today):
+    """观察组明细段：峨眉观察池（R4.1+动态分层）+ 山石观察（今日+前五日）。"""
+    em = _obs_file("emei", today)
+    sh = _obs_file("shanshi", today)
+    if not em and not sh:
+        return []
+
+    allowed = _universe_allowed()
+
+    def _filt(arr):
+        out = []
+        for g in (arr or []):
+            cs = ths_import.codes_of([g])
+            if allowed is None or (cs and cs[0] in allowed) or not cs:
+                out.append(g)
+        return out
+
+    def _fmt(arr, limit=6):
+        arr = _filt(arr)
+        parts = []
+        for g in arr[:limit]:
+            cs = ths_import.codes_of([g])
+            parts.append("%s %s" % (cs[0] if cs else "?", g.get("name") or ""))
+        s = "、".join(parts)
+        more = " 等%d只" % len(arr) if len(arr) > limit else ""
+        return s + more
+
+    out = ["", "**👁 观察组（仅观察，非买入）**"]
+    if em:
+        c = em.get("counts") or {}
+        pool = em.get("pool") or {}
+        r41 = em.get("r41") or []
+        n_r41 = int(c.get("r41") or len(r41))
+        n_branch = len([g for g in r41 if g.get("branch")])
+        out.append("- **峨眉观察**：R4.1 %d只（未入主榜分支 %d只）｜动态分层存续 S %d / L1 %d / L2 %d" % (
+            n_r41, max(0, n_r41 - n_branch),
+            int(c.get("S") or len(pool.get("S") or [])),
+            int(c.get("L1") or len(pool.get("L1") or [])),
+            int(c.get("L2") or len(pool.get("L2") or []))))
+        for tier, label in (("S", "S蓄势升级"), ("L1", "L1强势承接")):
+            arr = pool.get(tier) or []
+            if arr:
+                out.append("  · %s：%s" % (label, _fmt(arr)))
+    else:
+        out.append("- **峨眉观察**：今日未落盘")
+    if sh:
+        tday = sh.get("today") or []
+        prev = sh.get("prev5") or []
+        tday, prev = _filt(tday), _filt(prev)
+        out.append("- **山石观察**：今日 %d只%s ｜ 前五日 %d只%s" % (
+            len(tday), ("（%s）" % _fmt(tday)) if tday else "",
+            len(prev), ("（%s）" % _fmt(prev, 4)) if prev else ""))
+    else:
+        out.append("- **山石观察**：今日未落盘")
+    return out
+
+
 def export_ths_files(today):
-    """落盘当日分组代码（common/state/ths_import/<date>/），失败不影响推送。"""
+    """落盘当日分组代码（common/state/ths_import/），失败不影响推送。"""
     try:
-        models = [(m, lb) for g in ("wx", "ft") for m, lb in GROUPS[g]["models"]]
-        picks_by_model = {m: (_picks_of(m, today) or []) for m, _ in models}
-        ths_import.write_files(today, picks_by_model, models)
+        ths_import.write_files(today, ths_groups(today))
     except Exception:
         pass
 
@@ -377,6 +459,7 @@ def build(today, group="wx"):
     lines += model_section(today, group)
     lines += focus_section(today, group)
     lines += history_section(today, group)
+    lines += observe_section(today)
     lines += ths_section(today, group)
     if group == "wx":
         lines += alert_section(today, latest)

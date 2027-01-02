@@ -57,6 +57,7 @@ jobs:
           git config user.name "emei-bot"
           git config user.email "emei-bot@users.noreply.github.com"
           for p in common/state/recommendations/emei \
+                   common/state/observe_group \
                    common/state/review/emei common/state/params/emei.json \
                    common/state/push_dedup; do
             [ -e "$p" ] && git add "$p"

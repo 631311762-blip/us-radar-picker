@@ -59,6 +59,7 @@ jobs:
           git config user.name "shanshi-bot"
           git config user.email "shanshi-bot@users.noreply.github.com"
           for p in common/state/recommendations/shasnhi \
+                   common/state/observe_group \
                    common/state/reviews/shasnhi common/state/params/shasnhi.json \
                    common/state/push_dedup; do
             [ -e "$p" ] && git add "$p"

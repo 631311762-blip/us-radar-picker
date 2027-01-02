@@ -144,6 +144,30 @@ def build_push(target, today_picks, prev_picks, universe_n, prev_dates, cfg):
     return title, "\n".join(lines)
 
 
+
+def write_observe_group(target, today_picks, prev_picks, universe_n):
+    """落盘山石观察数据（供 daily_digest「观察组」/同花顺观察组使用）。
+    来自前置层共同样本池（ctx.universe，已 ST/立信/监管/次新剔除）→ 双创后筛选。"""
+    try:
+        def _s(p):
+            return {"code": str(p.get("code")), "name": p.get("name", ""),
+                    "tip_date": p.get("tip_date", "")}
+        data = {
+            "date": str(target), "model": "shanshi",
+            "universe_n": int(universe_n or 0),
+            "today": [_s(p) for p in (today_picks or [])],
+            "prev5": [_s(p) for p in (prev_picks or [])],
+            "counts": {"today": len(today_picks or []), "prev5": len(prev_picks or [])},
+            "written_at": datetime.datetime.now().isoformat(timespec="seconds"),
+        }
+        outdir = os.path.join(REPO_ROOT, "common", "state", "observe_group")
+        os.makedirs(outdir, exist_ok=True)
+        with open(os.path.join(outdir, "shanshi_%s.json" % target), "w", encoding="utf-8") as fh:
+            json.dump(data, fh, ensure_ascii=False, indent=2)
+    except Exception as e:
+        print("[shanshi] 观察组落盘失败(不影响主流程): %s" % e, flush=True)
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--no-push", action="store_true", help="只选股落台账，不推送")
@@ -217,6 +241,7 @@ def main():
             flush=True)
 
     # 台账只登记今日新信号，避免前五日样本重复入账；15:00后且行情日=今日才写
+    write_observe_group(target, today_picks, prev_picks, double_n)
     ctx.record(today_picks, date=target, extra={"model_version": sm.VERSION,
                                                 "mode": "observation"})
 
